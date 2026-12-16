@@ -3,7 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pocket Arcade • 3D</title>
-<meta name="theme-color" content="#0a0c1e">
+<meta name="theme-color" content="#14162e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/arcade-192.png">
+<link rel="apple-touch-icon" href="icons/arcade-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="arcade/device.css">
 <script defer src="arcade/engine.js"></script>
 <script defer src="arcade/rules.js"></script>
@@ -16,7 +20,9 @@
 <script defer src="arcade/tactics.js"></script>
 <script defer src="arcade/party.js"></script>
 <script defer src="arcade/nusantara.js"></script>
+<script defer src="arcade/legends.js"></script>
 <script defer src="arcade/play.js"></script>
+<script defer src="arcade/install.js"></script>
 </head><body>
 <main>
 <header>
@@ -41,6 +47,7 @@
     <canvas id="sky"></canvas><canvas id="world" aria-label="Arena permainan"></canvas>
     <section id="intro"><div id="genre"></div><h1 id="heading"></h1><button id="play"><span>▶</span> Main</button></section>
     <div id="hud" hidden><b id="points"></b><strong id="stats"></strong><button id="pause" aria-label="Jeda">Ⅱ</button></div>
+    <div id="mission" hidden></div>
     <div id="modal" hidden><span id="detail"></span><h2 id="title"></h2><b id="result"></b><div id="help"></div><div><button id="resume"></button><button id="exit">Menu</button></div></div>
     <button id="expand" title="Perbesar" aria-label="Perbesar konsol"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
    </div>
@@ -55,5 +62,7 @@
  </div>
 </section>
 <div class="info"><span id="instructions"></span><span id="best"></span></div>
+<div id="appbar" hidden><span id="connection" role="status"></span><button type="button" id="install" aria-controls="howto">Pasang aplikasi</button></div>
+<div id="howto" hidden>Di iPhone atau iPad, buka di Safari lalu pilih Bagikan → Tambahkan ke Layar Utama. Di Chrome atau Edge, buka menu browser lalu pilih Instal aplikasi atau Tambahkan ke layar utama jika tersedia.</div>
 <section class="library"><div class="caption"><h2>Kartrid game</h2><div class="tools"><span id="total"></span><button id="random">Acak game</button></div></div><div id="filters" aria-label="Kelompok game"></div><div id="cards"></div></section>
 </main></body></html>

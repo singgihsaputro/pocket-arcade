@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Pocket Arcade 3D",
+  "short_name": "Pocket Arcade",
+  "description": "Konsol 3D dengan 54 game, mode berdua, monster, kebun dan duel.",
+  "lang": "id",
+  "categories": ["games", "entertainment"],
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b0d1c",
+  "theme_color": "#14162e",
+  "icons": [
+    {"src":"icons/arcade-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icons/arcade-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icons/arcade-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Jelajah monster","url":"./#rimbagem"},
+    {"name":"Kebun desa","url":"./#dewacre"},
+    {"name":"Duel arena","url":"./#titanring"}
+  ]
+}

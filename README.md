@@ -1,6 +1,16 @@
 # Pocket Arcade 3D
 
-48 real-time 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+54 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+
+## Install and play offline
+
+Serve the repository root over HTTPS, either at the origin root or in its own subdirectory. Serve `sw.js` as JavaScript with revalidation enabled and `manifest.webmanifest` as `application/manifest+json`. Keep the relative paths and use a trailing slash for a directory URL. There is no build step for a normal deployment.
+
+1. Visit the site online and wait for **Siap dimainkan offline**.
+2. Select **Pasang aplikasi**. If the browser does not offer a direct prompt, use its install menu. On iOS use Safari → Share → Add to Home Screen.
+3. All 54 3D cartridges run from local cache. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
+
+For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. An updated cache takes effect after all tabs and windows of the previous version close.
 
 ## Playing
 
@@ -23,6 +33,7 @@ Use the category buttons to filter the rack. **Acak game** picks another game in
 
 | Category | Games |
 | --- | --- |
+| Legenda | Rimba Gem, Flux Hatch, Dew Acre, Titan Ring, Neon Clash, Rune Relay |
 | Aksi | Turbo Bay, River Hop, Sky Fins, Moon Dock, Peak Stack, Glow Rally |
 | Teka-teki | Gem Twist, Glow Grid, Link Lab, Box Bot, Echo Pop, Prism Rain |
 | Olahraga | Tiny Putt, Hoop Arc, Roll Club, Goal Rush, Pond Cast, Wave Ride |
@@ -30,6 +41,8 @@ Use the category buttons to filter the rack. **Acak game** picks another game in
 | Strategi | Flux Four, Reef Flip, Last Gem, Dot Town, Isle Race, Trail Trap |
 | Berdua | Flash Duo, Air Court, Jump Jam, Lucky Roll, Ring Stop, Twin Lift |
 | Nusantara | Balap Karung, Congklak Kilat, Bola Bekel, Adu Egrang, Layang Biru, Main Engklek |
+
+**Legenda** opens with Rimba Gem. Approach a creature, press A, then time the next A inside the mint zone. B opens the persistent album. Flux Hatch evolves through care choices. Dew Acre gives you nine days to earn 80 coins. Titan Ring and Neon Clash feature arena movement and side-view combo duels respectively. Rune Relay is a turn-based elemental challenge. All use original characters and meshes.
 
 In Berdua games, two players share a single device. Use the left and right halves of the screen or Left Arrow and Space. Air Court has independent W/S and Up/Down controls. Lucky Roll uses turn-based play. The Nusantara cartridges use simplified arcade rules. Congklak Kilat distributes one handful per action with an extra move on a store finish.
 
@@ -41,17 +54,21 @@ The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL r
 node tests/arcade.cjs
 node tests/controls.cjs
 node tests/progression.cjs
+node tests/legends.cjs
+node tools/cache.cjs --check
+node tests/pwa.cjs
 node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains all 48 3D games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains all 54 3D games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
 | `index.html` | 3D handheld layout |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Offline cache, installation settings and home screen artwork |
 | `arcade/` | Renderer, world models, rules, controls, styles and fonts |
 | `classic.html` | Original 2D console and PS1 disc interface |
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |

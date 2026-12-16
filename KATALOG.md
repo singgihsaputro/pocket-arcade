@@ -1,4 +1,4 @@
-# Pocket Arcade • 48 game
+# Pocket Arcade • 54 game
 
 Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. Gunakan panah atau WASD, spasi untuk A, dan tombol B untuk aksi kedua. Di ponsel, gunakan kontrol konsol atau sentuh area permainan. Tautan di bawah ini berlaku ketika proyek dijalankan melalui server web.
 
@@ -89,3 +89,14 @@ Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. G
 | 46 | [Adu Egrang](index.html#aduegrang) | Tahan sisi kiri atau kanan layar atau ← → untuk menyeimbangkan egrang selama 30 detik. |
 | 47 | [Layang Biru](index.html#layangbiru) | Gerakkan layangan dengan panah atau seret. Ambil 16 bintang dan hindari awan gelap yang bergerak mengikuti angin. |
 | 48 | [Main Engklek](index.html#mainengklek) | Ikuti petak yang menyala dari bawah ke atas. Ketuk atau tekan ←, A, → sesuai posisi. Lewati petak batu. Tiga putaran. |
+
+## Legenda
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 49 | [Rimba Gem](index.html#rimbagem) | Dekati monster dengan stik atau ketuk monster. Tekan A saat penanda masuk zona hijau. Temukan 6 teman. B membuka album. |
+| 50 | [Flux Hatch](index.html#fluxhatch) | ← → pilih perawatan, A jalankan. Makan memberi energi, latihan memberi XP, tidur memulihkan. Raih 16 XP dalam 16 giliran. |
+| 51 | [Dew Acre](index.html#dewacre) | Kumpulkan 80 koin dalam 9 hari. A tanam, siram atau panen. B ganti benih. Enam aksi per hari, ↓ di baris akhir lalu A untuk tidur. |
+| 52 | [Titan Ring](index.html#titanring) | Stik untuk mengitari robot. A pukul dari dekat, B gelombang setelah 3 hit. Hindari lingkaran merah! Kalahkan 3 robot. |
+| 53 | [Neon Clash](index.html#neonclash) | ← → maju mundur, ↑ lompat, A kombo, tahan B untuk menangkis. Serang balik setelah tangkisan. Menangkan dua ronde. |
+| 54 | [Rune Relay](index.html#runerelay) | ← → ganti teman. Api unggul atas Daun, Daun atas Air, Air atas Api. A serang, B pulihkan 5 HP dengan 2 rune. Menang 5 duel. |

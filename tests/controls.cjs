@@ -29,7 +29,11 @@ const run=str=>vm.runInContext(str,context),tick=()=>handler.tick(time+=34);
 if(process.argv[2]){assert(!html.includes('classic.html'));assert(!html.includes('src="arcade/'));run(html.split('<script>')[1].split('</script>')[0])}
 else for(let src of html.matchAll(/script defer src="([^"]+)"/g))run(read(src[1]));
 tick();
-assert.equal(els.cards.children.length,48);
+assert.equal(els.cards.children.length,54);
+assert.equal(run('games[id].id'),'rimbagem');
+els.play.onclick();
+run("press('b')");tick();assert(run('s.album'));assert.equal(run('mode'),'play');
+els.home.onclick();
 const touch={pointerId:1,preventDefault(){},clientX:180,clientY:118};
 for(let [i,b] of els.cards.children.entries()){
  b.onclick();tick();assert.equal(run('id'),i);
@@ -49,7 +53,7 @@ assert.equal(run('mode'),'over');assert(data.get('pocket3d-foxrun')>0);
 els.resume.onclick();assert.equal(run('mode'),'play');els.home.onclick();
 els.skin.onclick();els.sound.onclick();els.expand.onclick();els.expand.onclick();tick();
 assert.equal(data.get('pocket-arcade-snd'),'0');assert.equal(data.get('pa-skin'),1);
-console.log('PASS • menu, 48 cartridges, pointer, sticks, pause, blur, restart, settings, record');
+console.log('PASS • menu, 54 cartridges, pointer, sticks, pause, blur, restart, settings, record');
 context.document.hasFocus=()=>true;
 let device={mapping:'standard',buttons:Array.from({length:16},()=>({pressed:false})),axes:[1,0]};
 context.navigator={getGamepads:()=>[device]};
@@ -61,7 +65,7 @@ context.navigator.getGamepads=()=>[];handler.gamepaddisconnected();console.log('
 els.home.onclick();
 for(let b of els.filters.children){
  b.onclick();const n=els.cards.children.filter(c=>!c.hidden).length;
- assert.equal(n,b.textContent==='Semua'?48:6);
+ assert.equal(n,b.textContent==='Semua'?54:6);
  run('browse(1)');assert(!els.cards.children[run('id')].hidden)
 }
 els.filters.children[0].onclick();

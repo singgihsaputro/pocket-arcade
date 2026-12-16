@@ -109,3 +109,9 @@ h1.extra{font-size:7.23cqw}
 #random{font-size:12px;font-weight:700;color:var(--mint);border:1px solid #72f7d169;padding:6px 13px;border-radius:18px}
 #random:hover{background:#72f7d11a}
 @media(max-aspect-ratio:1/1){#help{font-size:2.85cqw}.tools{gap:7px}#random{font-size:11px;padding:5px 9px}.caption span{letter-spacing:.03em;font-size:10px}}
+#mission{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:2.2cqw;font-weight:700;pointer-events:none;background:#11112ae6;color:#f3fffb;padding:.72cqw 1.6cqw;border-radius:2cqw}
+#appbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px;font-size:13px;color:var(--mint)}
+#install{border:1px solid #69f4d176;border-radius:18px;color:var(--mint);background:#123339;padding:8px 14px;font-weight:700;flex:none}
+#howto{font-size:14px;line-height:1.6;color:#d6e4ed;margin:-6px 0 18px}
+.zoom #appbar,.zoom #howto{display:none}
+@media(max-width:600px){#mission{font-size:2.75cqw}#appbar{font-size:11px}#install{padding:8px 10px}}

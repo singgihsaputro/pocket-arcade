@@ -5,7 +5,7 @@ let seed=1687;
 const math=Object.create(Math);
 math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const context=vm.createContext({assert,console,sfx(){},Math:math});
-for(let name of ['engine','rules','world','cartridges','action','puzzles','sport','quest','tactics','party','nusantara'])vm.runInContext(read(name),context);
+for(let name of ['engine','rules','world','cartridges','action','puzzles','sport','quest','tactics','party','nusantara','legends'])vm.runInContext(read(name),context);
 vm.runInContext(`{
  for(let id=0;id<games.length;id++){
   let game=games[id],s=game.init(),keys={a:true};

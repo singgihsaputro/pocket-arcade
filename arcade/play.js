@@ -37,7 +37,7 @@ function filterGames(category){
  [...filters.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===category)));
  $('total').textContent=visible+' / '+games.length+' GAME'
 }
-for(let title of ['Semua',...new Set(games.map(categoryOf))]){
+for(let title of ['Semua',...new Set(['Legenda',...games.map(categoryOf)])]){
  let b=document.createElement('button');b.textContent=title;
  b.onclick=()=>{filterGames(title);sfx('flip')};filters.append(b)
 }
@@ -71,6 +71,7 @@ $('random').onclick=()=>{
 const recordKey=()=> 'pocket3d-'+games[id].id;
 function setMode(next){
  mode=next;dirty=true;touch=null;fingers.clear();prevSky=-1;keys={};pads.forEach(b=>b.classList.remove('held'));
+ $('mission').hidden=true;
  $('intro').hidden=mode!=='menu';$('hud').hidden=mode!=='play';
  $('modal').hidden=!['pause','over'].includes(mode);
  if(mode==='pause'||mode==='over'){
@@ -96,7 +97,8 @@ function select(i){
 }
 function route(){
  if(location.hash==='#ps1'){location.replace('classic.html#ps1');return}
- select(Math.max(0,games.findIndex(g=>'#'+g.id===location.hash)))
+ const routeId=location.hash||'#rimbagem';
+ select(Math.max(0,games.findIndex(g=>'#'+g.id===routeId)))
 }
 function launch(){
  s=games[id].init();setMode('play');sfx('start');prev=performance.now();
@@ -120,7 +122,7 @@ function press(k){
  keys[k]=true;
  if(id===0&&k==='b')k='down';
  if(k==='b'&&games[id].undo){games[id].undo(s);return}
- if(k==='b'&&id>1){setMode('pause');return}
+ if(k==='b'&&id>1&&!games[id].secondary){setMode('pause');return}
  games[id].press(s,k)
 }
 function hold(k,on){
@@ -249,6 +251,9 @@ function loop(now){
   if(id===1)s.bank=cl((last-s.x)*.14,-.49,.49);
   $('points').textContent=games[id].two?'2P':'Skor '+s.score;
   $('stats').textContent=games[id].stats?.(s)??[s.coins+' koin','♥ '+s.lives+'  ✦ '+s.bombs,s.eaten+' apel','♥ '+s.lives+'  Lv '+s.level,s.pairs+'/8',Math.ceil(s.time)+' dtk · '+s.combo+'×'][id];
+  const tip=games[id].message?.(s);
+  $('mission').hidden=!tip;
+  if(tip&&$('mission').textContent!==tip)$('mission').textContent=tip;
   if(s.over)end()
  }
  if(prevSky<0||t-prevSky>.048){sky(bg,w,h,id,t,mode==='menu');prevSky=t}
