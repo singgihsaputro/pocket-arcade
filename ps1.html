@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PS1 player</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden}
+#game{width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<script>
+{
+/* Runs inside the Pocket Arcade screen. The console page sends the disc here with postMessage,
+   and forwards its on-screen buttons as RetroPad inputs. */
+const post = m => { try { parent.postMessage(m, '*'); } catch (e) {} };
+let booted = false;
+addEventListener('message', e => {
+  if (e.source !== parent) return;
+  const m = e.data || {};
+  if (m.type === 'load' && !booted) { booted = true; boot(m); }
+  else if (m.type === 'btn') {
+    const em = window.EJS_emulator;
+    if (em && em.gameManager && em.started) { try { em.gameManager.simulateInput(0, m.i, m.v); } catch (err) {} }
+  }
+});
+/* EmulatorJS normally downloads each core as one 7z archive (cores/<name>-wasm.data). Here the
+   cores are stored unpacked, as plain .js/.wasm/.json/.txt files in cores/<name>-wasm/, so that
+   any static host can serve them. This patch answers the archive download with a small marker,
+   then turns the marker into the same file list the archive would have held. */
+const UNPACKED = ['pcsx_rearmed_libretro.js', 'pcsx_rearmed_libretro.wasm', 'core.json', 'build.json', 'license.txt'];
+const MARK = 'PA-UNPACKED:';
+function patchEmulator(EJS) {
+  const P = EJS && EJS.prototype;
+  if (!P || P.__paPatched) return;
+  P.__paPatched = true;
+  // Its update check only logs a console note, and it calls another site, which some hosts block.
+  P.checkForUpdates = function () {};
+  const download = P.downloadFile, decompress = P.checkCompression;
+  P.downloadFile = function (path) {
+    const hit = typeof path === 'string' && /^cores\/([\w-]+-wasm)\.data$/.exec(path);
+    if (hit) return Promise.resolve({ data: new TextEncoder().encode(MARK + hit[1]).buffer, headers: {} });
+    return download.apply(this, arguments);
+  };
+  P.checkCompression = function (data, msg) {
+    if (data && data.length < 64) {
+      const s = new TextDecoder().decode(data);
+      if (s.startsWith(MARK)) return loadUnpacked(this, s.slice(MARK.length), msg);
+    }
+    return decompress.apply(this, arguments);
+  };
+}
+async function loadUnpacked(em, dir, msg) {
+  const base = em.config.dataPath + 'cores/' + dir + '/', out = {};
+  let done = 0;
+  for (const name of UNPACKED) {
+    if (msg) em.textElem.innerText = msg + ' ' + Math.round(done++ / UNPACKED.length * 100) + '%';
+    const res = await fetch(base + name);
+    if (!res.ok) { em.startGameError('Missing emulator file: ' + name); throw new Error('missing ' + base + name); }
+    out[name] = new Uint8Array(await res.arrayBuffer());
+  }
+  return out;
+}
+let ejsClass;
+Object.defineProperty(window, 'EmulatorJS', {
+  configurable: true,
+  get: () => ejsClass,
+  set: v => { patchEmulator(v); ejsClass = v; }
+});
+
+function boot(m) {
+  window.EJS_player = '#game';
+  window.EJS_core = 'psx';
+  window.EJS_pathtodata = 'emulator/data/';
+  window.EJS_gameUrl = m.game;
+  window.EJS_gameName = m.name;
+  window.EJS_color = '#2747d8';
+  window.EJS_backgroundColor = '#000000';
+  window.EJS_disableAutoLang = false;
+  window.EJS_startButtonName = 'Start game';
+  window.EJS_Buttons = { netplay: false, exitEmulation: false };
+  window.EJS_defaultOptions = { 'virtual-gamepad': 'disabled' };
+  window.EJS_cheats = (m.cheats || []).map(c => [c.desc, c.code]);
+  if (m.bios) {
+    const files = {};
+    files['/' + m.bios.name] = m.bios;
+    if (!/^scph\d+\.bin$/i.test(m.bios.name)) files['/scph5501.bin'] = m.bios;
+    window.EJS_externalFiles = files;
+  }
+  window.EJS_onGameStart = () => {
+    const em = window.EJS_emulator;
+    (m.cheats || []).forEach((c, i) => { try { em.cheats[i].checked = true; em.cheatChanged(true, em.cheats[i].code, i); } catch (err) {} });
+    post({ type: 'started' });
+  };
+  const s = document.createElement('script');
+  s.src = 'emulator/data/loader.js';
+  s.onerror = () => post({ type: 'error', msg: 'The emulator files could not be loaded.' });
+  document.body.appendChild(s);
+}
+post({ type: 'ready' });
+}
+</script>
+</body>
+</html>
