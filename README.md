@@ -1,17 +1,41 @@
-# Pocket Arcade
+# Pocket Arcade 3D
 
-A handheld-style game console that runs in the browser, with six original mini games
-(Serpent, Brickfall, Star Patrol, Fox Run, Pair Up and Mole Bonk) and a PS1 disc drive that
-plays your own PlayStation game files, with mod patches and cheat codes.
+Six real-time 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
 
-No build step and no dependencies. Best scores are saved in the player's browser
-(`localStorage`). The only thing loaded from another site is two Google Fonts.
+## Playing
+
+Choose a cartridge, then select **Main**. The palette changes the shell between pearl, graphite and lilac. The screen corner enlarges the device. Desktop uses side grips. Portrait screens place the controls below the display.
+
+| Game | Controls |
+| --- | --- |
+| Fox Run | Swipe or use left/right to change lane. Tap or press A to jump. Down shortens a jump. |
+| Star Patrol | Drag to fly and fire, or use arrows and hold A. B clears the screen while charges remain. |
+| Serpent | Swipe or steer with the arrows. Collect fruit and timed gems. |
+| Brickfall | Drag or use left/right. Press A or tap to serve after losing a ball. |
+| Pair Up | Tap matching cards, or use directions and A. |
+| Mole Bonk | Tap moles, or use directions and A. Gold is worth extra. A red cross costs three seconds. |
+
+Keyboard arrows or WASD control direction. Space or Z is the A button. B triggers the secondary action. X, P or the menu button starts, pauses or resumes play. The home button returns to cartridge selection. Standard-mapping gamepads are supported where the browser permits them. Scores use separate `pocket3d-*` local storage keys. The classic score table is preserved.
+
+## Development
+
+The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. No third-party runtime is needed. Run the checks with Node.js 18 or later.
+
+```sh
+node tests/arcade.cjs
+node tests/controls.cjs
+node tools/standalone.cjs Pocket-Arcade.html
+```
+
+The tests simulate game rules, rendering geometry and input events. The standalone file contains the six 3D games only. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The console and the six mini games |
+| `index.html` | 3D handheld layout |
+| `arcade/` | Renderer, world models, rules, controls, styles and fonts |
+| `classic.html` | Original 2D console and PS1 disc interface |
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
@@ -57,7 +81,7 @@ Every push then redeploys the site.
 
 ## The PS1 disc drive
 
-Pick the **PS1 Disc** in the cartridge list, then:
+Select **PS1 Disc** from the top bar.
 
 1. **Game file**: a backup of a game you own. Choose the `.bin` and `.cue` together, or a single
    `.chd`, `.pbp`, `.iso`, `.img`, `.zip` or `.7z`. A PS-EXE (`.exe`) also works.
@@ -86,9 +110,7 @@ Each cartridge has its own link: `#serpent`, `#brickfall`, `#starpatrol`, `#foxr
 
 ## Adding a game
 
-Every mini game is a plain object in the `GAMES` list in `index.html`, with `init`, `update`,
-`draw`, `press` (button presses), an optional `tap` (screen taps) and an `icon` for its
-cartridge. The screen is 320×240, so copy an existing game as a starting point.
+Register the simulation in `arcade/rules.js`, implement the menu model and gameplay in `arcade/world.js`, then add the title, controls and score details in `arcade/play.js`. The two test scripts exercise the six bundled cartridges.
 
 ## Licences
 
