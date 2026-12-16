@@ -8,6 +8,14 @@
 <script defer src="arcade/engine.js"></script>
 <script defer src="arcade/rules.js"></script>
 <script defer src="arcade/world.js"></script>
+<script defer src="arcade/cartridges.js"></script>
+<script defer src="arcade/action.js"></script>
+<script defer src="arcade/puzzles.js"></script>
+<script defer src="arcade/sport.js"></script>
+<script defer src="arcade/quest.js"></script>
+<script defer src="arcade/tactics.js"></script>
+<script defer src="arcade/party.js"></script>
+<script defer src="arcade/nusantara.js"></script>
 <script defer src="arcade/play.js"></script>
 </head><body>
 <main>
@@ -33,7 +41,7 @@
     <canvas id="sky"></canvas><canvas id="world" aria-label="Arena permainan"></canvas>
     <section id="intro"><div id="genre"></div><h1 id="heading"></h1><button id="play"><span>▶</span> Main</button></section>
     <div id="hud" hidden><b id="points"></b><strong id="stats"></strong><button id="pause" aria-label="Jeda">Ⅱ</button></div>
-    <div id="modal" hidden><span id="detail"></span><h2 id="title"></h2><b id="result"></b><div><button id="resume"></button><button id="exit">Menu</button></div></div>
+    <div id="modal" hidden><span id="detail"></span><h2 id="title"></h2><b id="result"></b><div id="help"></div><div><button id="resume"></button><button id="exit">Menu</button></div></div>
     <button id="expand" title="Perbesar" aria-label="Perbesar konsol"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
    </div>
    <div class="mark"><i></i> POCKET ARCADE <i></i></div>
@@ -47,5 +55,5 @@
  </div>
 </section>
 <div class="info"><span id="instructions"></span><span id="best"></span></div>
-<section class="library"><div class="caption"><h2>Kartrid game</h2><span>06 GAME</span></div><div id="cards"></div></section>
+<section class="library"><div class="caption"><h2>Kartrid game</h2><div class="tools"><span id="total"></span><button id="random">Acak game</button></div></div><div id="filters" aria-label="Kelompok game"></div><div id="cards"></div></section>
 </main></body></html>

@@ -5,14 +5,14 @@ let seed=1687;
 const math=Object.create(Math);
 math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
 const context=vm.createContext({assert,console,sfx(){},Math:math});
-for(let name of ['engine','rules','world'])vm.runInContext(read(name),context);
+for(let name of ['engine','rules','world','cartridges','action','puzzles','sport','quest','tactics','party','nusantara'])vm.runInContext(read(name),context);
 vm.runInContext(`{
- for(let id=0;id<6;id++){
+ for(let id=0;id<games.length;id++){
   let game=games[id],s=game.init(),keys={a:true};
   for(let ar of [1.2,1.53,1.88]){
    feature(id,1,ar);assert(count>0);assert(triangles.subarray(0,count).every(Number.isFinite));
    scene(id,s,1,ar);assert(count>0);assert(triangles.subarray(0,count).every(Number.isFinite));
-   if(id>=4){
+   if(id===4||id===5){
     for(let i=0;i<(id===4?16:9);i++){
      let p=id===4?project((i%4-1.5)*2.22,.19,((i>>2)-1.5)*2.43):project(wx(HOLES[i].x),.81,((i/3|0)-1)*3.37);
      assert.equal(pickCell(id,...p),i)

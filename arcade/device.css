@@ -96,3 +96,16 @@ body.zoom{overflow:hidden}body.zoom main{display:grid;place-items:center;max-wid
 }
 @media(max-width:380px){.logo svg{display:none}nav a{font-size:10px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#filters button{border-radius:2em;padding:7px 15px;background:#252641;color:#c4c8e0;font-size:13px}
+#filters button[aria-pressed=true]{background:var(--mint);color:#142338;font-weight:700}
+#cards button{position:relative}
+#cards button:before{content:attr(data-n);position:absolute;top:6px;left:7px;background:#12132799;border-radius:5px;color:#fff;padding:1px 5px;font-size:10px;font-variant-numeric:tabular-nums}
+#cards button[aria-pressed=true]:before{color:#203548;background:var(--mint)}
+@media(max-width:600px){#filters{gap:4px}#filters button{font-size:10px;padding:6px 8px}#cards button:before{font-size:8px;left:4px;top:4px}}
+h1.extra{font-size:7.23cqw}
+#help{max-width:86%;text-align:center;font-size:2.17cqw;line-height:1.42;color:#f3f3ff;margin:-.8cqw 0 1.2cqw}
+.tools{display:flex;align-items:center;gap:1em}
+#random{font-size:12px;font-weight:700;color:var(--mint);border:1px solid #72f7d169;padding:6px 13px;border-radius:18px}
+#random:hover{background:#72f7d11a}
+@media(max-aspect-ratio:1/1){#help{font-size:2.85cqw}.tools{gap:7px}#random{font-size:11px;padding:5px 9px}.caption span{letter-spacing:.03em;font-size:10px}}

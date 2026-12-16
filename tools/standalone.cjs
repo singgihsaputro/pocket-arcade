@@ -1,4 +1,4 @@
-// Generate a portable six-game edition. Classic mode and the PS1 drive
+// Generate a portable cartridge collection. Classic mode and the PS1 drive
 // remain available when serving the full project.
 const fs=require('node:fs'),path=require('node:path');
 const get=(name,encoding='utf8')=>fs.readFileSync(path.resolve(__dirname,'..',name),encoding);

@@ -1,6 +1,6 @@
 # Pocket Arcade 3D
 
-Six real-time 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+48 real-time 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
 
 ## Playing
 
@@ -17,6 +17,22 @@ Choose a cartridge, then select **Main**. The palette changes the shell between 
 
 Keyboard arrows or WASD control direction. Space or Z is the A button. B triggers the secondary action. X, P or the menu button starts, pauses or resumes play. The home button returns to cartridge selection. Standard-mapping gamepads are supported where the browser permits them. Scores use separate `pocket3d-*` local storage keys. The classic score table is preserved.
 
+## New cartridges
+
+Use the category buttons to filter the rack. **Acak game** picks another game inside the current filter. The pause screen includes instructions in Indonesian. The first six cartridges retain their classic counterparts. A full list of game links, goals and controls is in [KATALOG.md](KATALOG.md).
+
+| Category | Games |
+| --- | --- |
+| Aksi | Turbo Bay, River Hop, Sky Fins, Moon Dock, Peak Stack, Glow Rally |
+| Teka-teki | Gem Twist, Glow Grid, Link Lab, Box Bot, Echo Pop, Prism Rain |
+| Olahraga | Tiny Putt, Hoop Arc, Roll Club, Goal Rush, Pond Cast, Wave Ride |
+| Petualangan | Cloud Cat, Orbit Dash, Bloom Box, Beat Bots, Ice Slide, Maze Moon |
+| Strategi | Flux Four, Reef Flip, Last Gem, Dot Town, Isle Race, Trail Trap |
+| Berdua | Flash Duo, Air Court, Jump Jam, Lucky Roll, Ring Stop, Twin Lift |
+| Nusantara | Balap Karung, Congklak Kilat, Bola Bekel, Adu Egrang, Layang Biru, Main Engklek |
+
+In Berdua games, two players share a single device. Use the left and right halves of the screen or Left Arrow and Space. Air Court has independent W/S and Up/Down controls. Lucky Roll uses turn-based play. The Nusantara cartridges use simplified arcade rules. Congklak Kilat distributes one handful per action with an extra move on a store finish.
+
 ## Development
 
 The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. No third-party runtime is needed. Run the checks with Node.js 18 or later.
@@ -24,10 +40,12 @@ The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL r
 ```sh
 node tests/arcade.cjs
 node tests/controls.cjs
+node tests/progression.cjs
 node tools/standalone.cjs Pocket-Arcade.html
+node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains the six 3D games only. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains all 48 3D games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 
@@ -105,12 +123,13 @@ anywhere.
 
 ## Deep links
 
-Each cartridge has its own link: `#serpent`, `#brickfall`, `#starpatrol`, `#foxrun`, `#pairup`,
-`#molebonk` and `#ps1` (for example `https://pocket-arcade.pages.dev/#ps1`).
+Use a cartridge ID after the hash, e.g. `#foxrun`, `#balapkarung` or `#aircourt`. The full version also accepts `#ps1`.
 
 ## Adding a game
 
-Register the simulation in `arcade/rules.js`, implement the menu model and gameplay in `arcade/world.js`, then add the title, controls and score details in `arcade/play.js`. The two test scripts exercise the six bundled cartridges.
+Register a cartridge through `addCart` in a pack loaded after `arcade/cartridges.js` and before `arcade/play.js`. Provide a unique name, category, palette, cover model, instructions, simulation and scene. Each cart owns a new state per launch. Use world x/z for board coordinates and y for elevation. Add the pack to `tests/arcade.cjs` and include regression tests for its inputs and progression.
+
+The first six games use the original rule adapters in `arcade/rules.js` and the low-poly scenes in `arcade/world.js`. The automated tests use Node and simulated DOM elements. They do not exercise a physical gamepad, real mobile touch hardware, the browser's WebGL driver, or PS1 discs.
 
 ## Licences
 

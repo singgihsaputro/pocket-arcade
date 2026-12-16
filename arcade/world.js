@@ -179,6 +179,7 @@ function card(f,id,t,selected,matched){
 
 const candy=['#ff355b','#ff7c21','#ffca1c','#60e956','#37dfff','#974eff'];
 function feature(id,t,ar,ox=.69,oy=.5,scale=1){
+ if(games[id].poster)return games[id].poster(t,ar,ox,oy,scale);
  let spin=sin(t*1.18),hop=.085*sin(t*3);
  camera(ar,4.66/scale,.13,0,1.36,ox,oy,.085);
  if(id===0){
@@ -274,6 +275,7 @@ function board(id,s,t,ar){
  if(s.parts)for(let p of s.parts)low(wx(p.x),.53+p.l,wz(p.y),.15,.18,.15,p.c,t*7,t*3)
 }
 function scene(id,s,t,ar){
+ if(games[id].render)return games[id].render(s,t,ar);
  if(id===0){
   let span=Math.max(6.74,7.14/ar);
   camera(ar,span,ar<1?.46:.35,0,1.73,.5,.529,ar<1?.097:.134,[13,37,248,150,139]);

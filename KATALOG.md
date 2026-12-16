@@ -1,0 +1,91 @@
+# Pocket Arcade • 48 game
+
+Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. Gunakan panah atau WASD, spasi untuk A, dan tombol B untuk aksi kedua. Di ponsel, gunakan kontrol konsol atau sentuh area permainan. Tautan di bawah ini berlaku ketika proyek dijalankan melalui server web.
+
+## Awal
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 1 | [Fox Run](index.html#foxrun) | ← → pindah jalur · A / spasi lompat · Usap layar atau ketuk |
+| 2 | [Star Patrol](index.html#starpatrol) | Stik / panah untuk bergerak · Tahan A / spasi atau seret untuk menembak · B untuk ledakan |
+| 3 | [Serpent](index.html#serpent) | Arahkan dengan D-pad atau usap layar · Makan apel dan ambil permata |
+| 4 | [Brickfall](index.html#brickfall) | A / spasi untuk meluncurkan · Gerakkan pemantul dengan ← → atau seret layar |
+| 5 | [Pair Up](index.html#pairup) | Ketuk dua kartu yang sama atau pilih dengan panah dan A |
+| 6 | [Mole Bonk](index.html#molebonk) | Ketuk tikus atau pilih dengan panah dan A · Hindari tanda silang merah |
+
+## Aksi
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 7 | [Turbo Bay](index.html#turbobay) | ← → atau seret untuk menyetir. Ambil kristal biru lalu tahan A untuk turbo. |
+| 8 | [River Hop](index.html#riverhop) | Panah atau usap untuk melompat di atas kayu. Capai seberang 5 kali. |
+| 9 | [Sky Fins](index.html#skyfins) | Ketuk atau tekan A untuk mengepak. Lewati gerbang karang tanpa menyentuhnya. |
+| 10 | [Moon Dock](index.html#moondock) | Tahan A atau layar untuk melawan gravitasi. Arahkan ke landasan dengan ← → atau seret. Turun di bawah 2,5. |
+| 11 | [Peak Stack](index.html#peakstack) | Ketuk atau tekan A saat balok sejajar. Potongan yang meleset akan jatuh. Susun 25 tingkat. |
+| 12 | [Glow Rally](index.html#glowrally) | Gerakkan pemukul bawah dengan ← → atau seret. Raih 5 poin lebih dulu dari komputer. |
+
+## Teka-teki
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 13 | [Gem Twist](index.html#gemtwist) | Pilih dua permata bersebelahan dengan ketuk atau panah + A. Buat baris 3 atau lebih dalam 20 langkah. |
+| 14 | [Glow Grid](index.html#glowgrid) | Nyalakan semua ubin. Ketuk atau A membalik ubin dan empat tetangganya. B membatalkan langkah. |
+| 15 | [Link Lab](index.html#linklab) | Putar jalur dengan ketuk atau A. Sambungkan seluruh papan ke sumber kuning di tengah. |
+| 16 | [Box Bot](index.html#boxbot) | Dorong kotak ke lingkaran hijau dengan panah atau usap. B untuk mundur, A untuk mengulang ruangan. |
+| 17 | [Echo Pop](index.html#echopop) | Lihat urutan cahaya, lalu tirukan dengan mengetuk panel atau panah + A. Selesaikan 10 putaran. |
+| 18 | [Prism Rain](index.html#prismrain) | ← → untuk menggeser, A atau ketuk menukar warna, ↓ untuk menjatuhkan. Hubungkan 4 warna yang sama. |
+
+## Olahraga
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 19 | [Tiny Putt](index.html#tinyputt) | Panah mengatur sudut dan tenaga. A untuk memukul, atau seret ke tujuan dan lepas. Selesaikan 5 lubang. |
+| 20 | [Hoop Arc](index.html#hooparc) | Arahkan lintasan bertitik dengan panah atau seret ke atas. Tekan A atau lepas untuk melempar. Cetak 5 dari 10. |
+| 21 | [Roll Club](index.html#rollclub) | ← → memilih posisi, ↑ ↓ mengatur arah. Tekan A atau ketuk lintasan. Dua lemparan per ronde. |
+| 22 | [Goal Rush](index.html#goalrush) | Jaga gawang bawah. Gerakkan sarung tangan dengan ← → atau seret. Tekan A untuk menjangkau lebih lebar. |
+| 23 | [Pond Cast](index.html#pondcast) | Geser kail dengan ← →. Tekan A atau ketuk untuk menurunkan kail. Pancing ikan emas, hindari kaleng. |
+| 24 | [Wave Ride](index.html#waveride) | Lewati 20 gerbang pelampung. Tahan ← → atau seret untuk berbelok. A mengerem. |
+
+## Petualangan
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 25 | [Cloud Cat](index.html#cloudcat) | Kucing melompat otomatis. Gerakkan dengan ← → atau seret ke awan berikutnya. Raih 30 awan. |
+| 26 | [Orbit Dash](index.html#orbitdash) | Ketuk atau tekan A saat garis mengarah ke planet bercincin emas. Sambungkan 12 orbit. |
+| 27 | [Bloom Box](index.html#bloombox) | Ketuk petak atau tekan A untuk menanam, menyiram tunas, lalu memetik bunga. Panen 18 sebelum layu. |
+| 28 | [Beat Bots](index.html#beatbots) | Ketuk lajur atau tekan ← ↑ ↓ → saat nada melewati garis putih. Raih 28 hit dari 40 nada. |
+| 29 | [Ice Slide](index.html#iceslide) | Usap atau gunakan panah. Penguin terus meluncur sampai terhalang. Raih bintang emas di 6 pulau. |
+| 30 | [Maze Moon](index.html#mazemoon) | Panah atau usap untuk mengambil tiga kristal. Masuk ke portal hijau sebelum waktu habis. |
+
+## Strategi
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 31 | [Flux Four](index.html#fluxfour) | Pilih kolom dengan ketuk atau ← → dan A. Hubungkan 4 cakram toska mendatar, tegak, atau diagonal. |
+| 32 | [Reef Flip](index.html#reefflip) | Pilih titik terang untuk mengapit dan membalik keping lawan. Kuasai lebih banyak petak saat papan penuh. |
+| 33 | [Last Gem](index.html#lastgem) | Ambil 1 sampai 3 kristal dari satu baris. Panah memilih, A mengambil, atau ketuk kristal. Ambil yang terakhir! |
+| 34 | [Dot Town](index.html#dottown) | Ketuk celah di antara titik atau pilih dengan panah dan A. Tutup kotak untuk merebutnya dan bermain lagi. |
+| 35 | [Isle Race](index.html#islerace) | Mulai dari pojok toska. Pilih sel kosong di sebelah wilayahmu, atau lompat dua petak. Ubah tetangga lawan menjadi milikmu. |
+| 36 | [Trail Trap](index.html#trailtrap) | Gerakkan bot toska ke ubin di sebelahnya, termasuk diagonal. Ubin lama runtuh. Buat CPU kehabisan langkah! |
+
+## Berdua
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 37 | [Flash Duo](index.html#flashduo) | Ketuk sisi sendiri. P1 pakai ←, P2 pakai spasi. Tunggu lampu hijau. Terlalu cepat memberi poin ke lawan. Pertama sampai 5 menang. |
+| 38 | [Air Court](index.html#aircourt) | Seret pemukul masing-masing di sisi sendiri. P1 pakai W dan S, P2 pakai ↑ ↓. Masukkan 5 gol. |
+| 39 | [Jump Jam](index.html#jumpjam) | Ketuk sisi sendiri. P1 pakai ←, P2 pakai spasi. Lompati pagar di jalurmu. Siapa yang lolos 10 kali lebih dulu? |
+| 40 | [Lucky Roll](index.html#luckyroll) | Bergiliran. Kiri atau ← untuk melempar, kanan atau A untuk menyimpan. Angka 1 menghanguskan poin giliran. Target 30. |
+| 41 | [Ring Stop](index.html#ringstop) | Ketuk sisi sendiri. P1 pakai ←, P2 pakai spasi. Hentikan jarum di titik emas. Pemain terdekat mendapat poin. Raih 5 poin. |
+| 42 | [Twin Lift](index.html#twinlift) | Ketuk sisi sendiri. P1 pakai ←, P2 pakai spasi. Terbang melewati lingkaran di jalur sendiri. Raih 8 poin lebih dulu. |
+
+## Nusantara
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 43 | [Balap Karung](index.html#balapkarung) | Ketuk atau tekan A saat penanda berada di zona hijau untuk melompat jauh. Kalahkan dua pelari ke garis 50 m. |
+| 44 | [Congklak Kilat](index.html#congklakkilat) | Pilih lubang bawah dengan ketuk atau ← → dan A. Satu putaran sebar biji. Berakhir di lumbung kanan memberi giliran lagi. |
+| 45 | [Bola Bekel](index.html#bolabekel) | A atau ketuk bola untuk melambungkan. Ambil biji dengan ketuk atau panah dan A. Tangkap bola saat turun di zona hijau. |
+| 46 | [Adu Egrang](index.html#aduegrang) | Tahan sisi kiri atau kanan layar atau ← → untuk menyeimbangkan egrang selama 30 detik. |
+| 47 | [Layang Biru](index.html#layangbiru) | Gerakkan layangan dengan panah atau seret. Ambil 16 bintang dan hindari awan gelap yang bergerak mengikuti angin. |
+| 48 | [Main Engklek](index.html#mainengklek) | Ikuti petak yang menyala dari bawah ke atas. Ketuk atau tekan ←, A, → sesuai posisi. Lewati petak batu. Tiga putaran. |
