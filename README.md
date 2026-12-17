@@ -71,6 +71,7 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `sw.js`, `manifest.webmanifest`, `icons/` | Offline cache, installation settings and home screen artwork |
 | `arcade/` | Renderer, world models, rules, controls, styles and fonts |
 | `classic.html` | Original 2D console and PS1 disc interface |
+| `dukung.html`, `img/qris.jpg` | The QRIS support page and its QR code |
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
@@ -139,6 +140,14 @@ the test):
 ```bash
 npx wrangler dev --var ANALYTICS_USER:test --var ANALYTICS_PASS:test
 ```
+
+## Support page (QRIS)
+
+`dukung.html` (served at `/dukung`) asks players for support through QRIS, like the SiapBerkas
+support page. The pink "Dukung" button in the 3D header and the link above the classic console
+open it. The QR code is `img/qris.jpg`; the recipient players see is **Ayok Ngaji**, and the
+page says so. To use another QRIS, replace that image and the name in `dukung.html`. The page
+and the image are in the offline cache, so run `node tools/cache.cjs` after changing either.
 
 ## The PS1 disc drive
 

@@ -44,6 +44,10 @@ async function test(scope){
    assert.deepEqual(await fire('fetch',new Request(scope+asset)),read(asset))
   }
  }
+ for(const page of ['classic','dukung']){
+  assert.deepEqual(await fire('fetch',new Request(scope+page)),read(page+'.html'))
+ }
+ assert.deepEqual(await fire('fetch',new Request(scope+'img/qris.jpg')),read('img/qris.jpg'));
  for(const path of ['private.rom','ps1.html','emulator/loader.js','sw.js']){
   assert.equal(fire('fetch',new Request(scope+path)),undefined)
  }
