@@ -484,7 +484,7 @@ function finish(){mode='over';overT=0;const G=GAMES[cur];S.newBest=false;if(S.sc
 function press(b){const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}
  if(G.disc){if(b==='start'||b==='a')insertDisc();return}
- if(mode==='ready'){if(b==='start'||b==='a'){mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
+ if(mode==='ready'){if(b==='start'||b==='a'){if(window.PAplayer&&PAplayer.locked(G.id)){PAplayer.ask(()=>press(b));return}mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
  if(mode==='over'){if((b==='start'||b==='a')&&overT>.6){S=G.init();mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
  if(b==='start'){mode=mode==='paused'?'play':'paused';return}
  if(mode==='play'&&G.press)G.press(S,b)}
@@ -512,6 +512,7 @@ function mountPlayer(msg){const f=document.createElement('iframe');f.id='ps1f';f
  ps.pending=msg;ps.frame=f;ps.live=true;document.body.classList.add('ps1live');$('screen').appendChild(f)}
 async function insertDisc(){if(ps.busy)return;
  if(!ps.files.length){setStat('Choose a game file first.',true);$('dp').scrollIntoView({block:'nearest'});return}
+ if(window.PAplayer&&PAplayer.locked('ps1')){PAplayer.ask(insertDisc);return}
  if(ps.files.some(f=>/\.cue$/i.test(f.name))&&!ps.files.some(f=>/\.(bin|img)$/i.test(f.name))){setStat('A .cue file only lists the tracks. Select it together with its .bin file(s).',true);return}
  if(!(await checkEmu())){setStat(NOEMU,true);return}
  ps.busy=true;$('bInsert').disabled=true;eject();ps.status='Loading';
@@ -580,6 +581,7 @@ function rack(){const el=$('carts'),list=GAMES.map((g,i)=>[g,i]).filter(([g])=>!
  el.querySelectorAll('canvas').forEach((cn,k)=>list[k][0].icon(cn.getContext('2d')));
  $('discbox').innerHTML='<button class="case" type="button" data-i="'+GAMES.indexOf(PSX)+'" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas><span><b>'+PSX.name+'</b><span class="g">'+PSX.blurb+'</span></span></button>';
  PSX.icon($('discbox').querySelector('canvas').getContext('2d'));updBest();
+ if(window.PAplayer){el.querySelectorAll('.cart').forEach((b,k)=>PAplayer.mark(b,list[k][0].id));PAplayer.mark($('discbox').querySelector('.case'),'ps1')}
  document.querySelector('.rack').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;audioInit();load(+b.dataset.i);sfx('flip');if(GAMES[cur].disc)return;
   const con=$('console'),r=con.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)con.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   try{cv.focus({preventScroll:true})}catch(_){}})}

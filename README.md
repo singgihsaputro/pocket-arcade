@@ -74,7 +74,7 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
-| `arcade/player.js` | The email form shown before the first game, and the visit and game-start records |
+| `arcade/player.js` | The free games, the email form that unlocks the rest, and the visit and game-start records |
 | `worker/` | The Cloudflare Worker: `/api/player`, `/api/play` and the `/analytics` page |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare settings, and the files kept out of the upload |
 
@@ -113,9 +113,14 @@ To deploy from your own computer instead, run `npx wrangler login`, then `npx wr
 
 ## Player records and analytics
 
-Before the first game, `arcade/player.js` asks for the player's email and keeps it in that
-browser. Each visit and each game start is then sent to `/api/player` and `/api/play`, which
-store them in D1. The page at `/analytics` shows players, visits, the most played games and
+The first four cartridges, Fox Run, Star Patrol, Serpent and Brickfall, are free in both the 3D
+and the classic console. Every other game, including the PS1 drive, shows a lock: starting one
+asks once for the player's email, which unlocks all games in that browser. The free list is
+`FREE` at the top of `arcade/player.js`. Visitors without an email land on Fox Run.
+
+`arcade/player.js` keeps the email in the browser. For players with an email, each visit and each
+game start is sent to `/api/player` and `/api/play`, which store them in D1. Free games played
+without an email are not recorded. The page at `/analytics` shows players, visits, the most played games and
 the last 14 days, with a CSV download of all players. It asks for the username and password set
 in the two secrets, and shows a setup message until both exist.
 

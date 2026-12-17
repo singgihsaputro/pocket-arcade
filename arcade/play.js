@@ -61,7 +61,7 @@ games.forEach((g,i)=>{
   },{rootMargin:'240px'});
   observer.observe(thumb)
  }
- b.dataset.n=String(i+1).padStart(2,'0');b.append(thumb,g.name);b.onclick=()=>{select(i);sfx('flip');$('device').scrollIntoView({block:'nearest',behavior:reduce?'instant':'smooth'})};rack.append(b)
+ b.dataset.n=String(i+1).padStart(2,'0');b.append(thumb,g.name);globalThis.PAplayer?.mark?.(b,g.id);b.onclick=()=>{select(i);sfx('flip');$('device').scrollIntoView({block:'nearest',behavior:reduce?'instant':'smooth'})};rack.append(b)
 });
 filterGames('Semua');
 $('random').onclick=()=>{
@@ -90,6 +90,7 @@ function select(i){
  let [genre,a,b,hint]=labels[id];$('genre').textContent=genre.toUpperCase();
  $('heading').innerHTML=a+'<span>'+b+'</span>';$('heading').className=Math.max(a.length,b.length)>=8?'extra':Math.max(a.length,b.length)>=7?'wide':Math.max(a.length,b.length)>=5?'long':'';
  $('instructions').textContent=hint;
+ $('play').innerHTML=globalThis.PAplayer?.locked?.(games[id].id)?'<span>🔒</span> Buka':'<span>▶</span> Main';
  [...rack.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(j===id)));
  $('retro').href=id<6?'classic.html#'+games[id].id:'classic.html';
  try{history.replaceState(null,'','#'+games[id].id)}catch{}
@@ -97,10 +98,13 @@ function select(i){
 }
 function route(){
  if(location.hash==='#ps1'){location.replace('classic.html#ps1');return}
- const routeId=location.hash||'#rimbagem';
+ // Without an email, open on a free game rather than a locked one.
+ const home=globalThis.PAplayer?.locked?.('rimbagem')?'#'+games[0].id:'#rimbagem';
+ const routeId=location.hash||home;
  select(Math.max(0,games.findIndex(g=>'#'+g.id===routeId)))
 }
 function launch(){
+ if(globalThis.PAplayer?.locked?.(games[id].id)){PAplayer.ask(launch);return}
  s=games[id].init();setMode('play');sfx('start');prev=performance.now();
  globalThis.PAplayer?.play(games[id].id);
  if(id===3)BRICK.launch(s)
