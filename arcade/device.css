@@ -123,3 +123,8 @@ h1.extra{font-size:7.23cqw}
 .zoom .support{display:none}
 @media(max-width:600px){.support{gap:12px;padding:14px}.support .heart{width:40px;height:40px;font-size:17px}.support b{font-size:14px}.support small{font-size:12px}.support .go{padding:7px 12px;font-size:12px}}
 @media(max-width:600px){#mission{font-size:2.75cqw}#appbar{font-size:11px}#install{padding:8px 10px}}
+nav a[href$="#ps1"]{display:flex;align-items:center;gap:6px;border-radius:20px;background:#242941;border:1px solid #505579;padding:6px 11px;margin-right:0;color:#eef0ff;font-weight:700}
+nav a[href$="#ps1"]:before{content:"";width:16px;height:16px;border-radius:50%;background:radial-gradient(circle,#242941 19%,transparent 21%),conic-gradient(#a6a8ff,#fff,#74f8db,#ffd8ff,#a6a8ff)}
+nav a[href$="#ps1"]:hover{border-color:var(--mint)}
+@media(max-width:600px){nav a[href$="#ps1"]{padding:5px 7px;gap:4px}}
+@media(max-width:410px){nav a[href$="#ps1"]:before{display:none}}
