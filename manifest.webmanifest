@@ -18,6 +18,7 @@
   "shortcuts": [
     {"name":"Jelajah monster","url":"./#rimbagem"},
     {"name":"Kebun desa","url":"./#dewacre"},
-    {"name":"Duel arena","url":"./#titanring"}
+    {"name":"Duel arena","url":"./#titanring"},
+    {"name":"Dukung pengembang","url":"./dukung.html"}
   ]
 }

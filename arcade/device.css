@@ -115,4 +115,11 @@ h1.extra{font-size:7.23cqw}
 #install{border:1px solid #69f4d176;border-radius:18px;color:var(--mint);background:#123339;padding:8px 14px;font-weight:700;flex:none}
 #howto{font-size:14px;line-height:1.6;color:#d6e4ed;margin:-6px 0 18px}
 .zoom #appbar,.zoom #howto{display:none}
+.support{display:flex;align-items:center;gap:16px;margin:30px 0 0;padding:18px 20px;border-radius:22px;background:linear-gradient(120deg,#e0236f33,#5a78ff1f);border:1px solid #ff5c9a52;color:#fff}
+.support:hover{border-color:#ff5c9aa6;background:linear-gradient(120deg,#e0236f4d,#5a78ff33)}
+.support .heart{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;background:#e0236f;font-size:20px;box-shadow:0 6px 18px #e0236f4d}
+.support b{display:block;font-size:16px}.support small{display:block;margin-top:2px;color:#d6d9ee;font-size:13px;line-height:1.5}
+.support .go{flex:none;margin-left:auto;padding:9px 18px;border-radius:99px;background:#fff;color:#b0124f;font-weight:700;font-size:13px}
+.zoom .support{display:none}
+@media(max-width:600px){.support{gap:12px;padding:14px}.support .heart{width:40px;height:40px;font-size:17px}.support b{font-size:14px}.support small{font-size:12px}.support .go{padding:7px 12px;font-size:12px}}
 @media(max-width:600px){#mission{font-size:2.75cqw}#appbar{font-size:11px}#install{padding:8px 10px}}

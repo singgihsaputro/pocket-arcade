@@ -10,7 +10,7 @@ let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon
 .replace('<script defer src="arcade/install.js"></script>','')
 .replace('<script defer src="arcade/player.js"></script>','').replace(/<script defer src="(.*?)"><\/script>/g,(_,file)=>{
  scripts.push(get(file));return ''
-}).replace('<link rel="stylesheet" href="arcade/device.css">',()=>'<style>'+css+'</style>')
+}).replace(/<a class="support"[^]*?<\/a>\n/,'').replace('<link rel="stylesheet" href="arcade/device.css">',()=>'<style>'+css+'</style>')
 .replace(/<a href="classic.html".*?<\/a><a href="classic.html#ps1">.*?<\/a><a href="dukung.html".*?<\/a>/,'');
 let code=scripts.join('\n').replace(/ *\$\('retro'\).href=.*?;/,'').replace(/ *if\(location.hash==='#ps1'\).*?return\}/,'');
 html=html.replace('</body>',()=>'<script>\n'+code+'\n</script>\n<!--\n'+get('arcade/fonts/LICENSE')+'\n-->\n</body>');

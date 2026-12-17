@@ -26,7 +26,7 @@ const context=vm.createContext({console,devicePixelRatio:1,
  performance:{now:()=>time},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}}
 });
 const run=str=>vm.runInContext(str,context),tick=()=>handler.tick(time+=34);
-if(process.argv[2]){assert(!html.includes('classic.html'));assert(!html.includes('src="arcade/'));run(html.split('<script>')[1].split('</script>')[0])}
+if(process.argv[2]){assert(!html.includes('classic.html'));assert(!html.includes('dukung.html'));assert(!html.includes('src="arcade/'));run(html.split('<script>')[1].split('</script>')[0])}
 else for(let src of html.matchAll(/script defer src="([^"]+)"/g))run(read(src[1]));
 tick();
 assert.equal(els.cards.children.length,54);
