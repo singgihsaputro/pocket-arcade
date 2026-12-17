@@ -1,6 +1,6 @@
 // Precache only the public game shell. No ROM, BIOS or user file is cached.
 const PREFIX='pocket-arcade@'+self.registration.scope+'|';
-const VERSION='b2767faef337379f84aa';
+const VERSION='4696b1a3cbba9797980e';
 const ASSETS=["arcade/action.js","arcade/cartridges.js","arcade/device.css","arcade/disc.css","arcade/engine.js","arcade/fonts/poppins-latin-500-normal.woff2","arcade/fonts/poppins-latin-700-normal.woff2","arcade/fonts/poppins-latin-900-italic.woff2","arcade/install.js","arcade/lang.js","arcade/legends.js","arcade/nusantara.js","arcade/party.js","arcade/play.js","arcade/player.js","arcade/puzzles.js","arcade/quest.js","arcade/rules.js","arcade/sport.js","arcade/tactics.js","arcade/world.js","classic.html","dukung.html","icons/arcade-180.png","icons/arcade-192.png","icons/arcade-512.png","img/qris.jpg","index.html","manifest.webmanifest","mods.js"];
 const CACHE=PREFIX+VERSION;
 const urlFor=path=>new URL(path,self.registration.scope).href;

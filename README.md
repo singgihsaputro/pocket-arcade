@@ -165,8 +165,8 @@ and the image are in the offline cache, so run `node tools/cache.cjs` after chan
 ## The PS1 disc drive
 
 Select **PS1 Disc** from the top bar. In PS1 mode the console's controls are laid out like a
-PS1-style controller: L2/L1 and R2/R1 on the shoulders, the d-pad on the left, the △ ○ ✕ □
-diamond on the right, Select and Start between them, and two grips (`arcade/disc.css`).
+PS1-style controller: the d-pad on the left with L2/L1 above it, the △ ○ ✕ □ diamond on the
+right with R2/R1 above it, Select and Start between them, and two grips (`arcade/disc.css`).
 
 1. **Game file**: a backup of a game you own. Choose the `.bin` and `.cue` together, or a single
    `.chd`, `.pbp`, `.iso`, `.img`, `.zip` or `.7z`. A PS-EXE (`.exe`) also works.
@@ -182,8 +182,8 @@ diamond on the right, Select and Start between them, and two grips (`arcade/disc
 
 Press **Insert disc**, then **Start game** on the screen. Click the game screen to play with the
 keyboard: arrows, `X` ✕, `Z` ○, `S` □, `A` △, `Q`/`E` L1/R1, `Tab`/`R` L2/R2, `Enter` Start,
-`V` Select. On a phone, use the console buttons: A is ○, B is ✕, and an extra row adds □, △ and
-the shoulder buttons.
+`V` Select. On a phone, use the console's own buttons: ○, ✕, □ and △ on the right, and L1/L2 and
+R1/R2 above the two pads.
 
 Game files stay on the player's device: the page reads them in the browser and sends nothing
 anywhere.
