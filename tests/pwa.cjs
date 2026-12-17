@@ -40,14 +40,14 @@ async function test(scope){
  for(const path of ['./','index.html?source=icon',...manifest.shortcuts.map(s=>s.url).filter(u=>u.startsWith('./#'))]){
   const html=await fire('fetch',new Request(new URL(path,scope)));
   assert.deepEqual(html,read('index.html'));
-  for(const [,asset] of html.toString().matchAll(/(?:src|href)="([^"#]+)"/g)){
+  for(const [,asset] of html.toString().matchAll(/(?:src|href)="([^"#:]+)"/g)){
    assert.deepEqual(await fire('fetch',new Request(scope+asset)),read(asset))
   }
  }
  for(const shortcut of manifest.shortcuts.filter(s=>!s.url.startsWith('./#'))){
   assert.deepEqual(await fire('fetch',new Request(new URL(shortcut.url,scope))),read(shortcut.url.slice(2)))
  }
- for(const page of ['classic','dukung']){
+ for(const page of ['classic','dukung','feedback']){
   assert.deepEqual(await fire('fetch',new Request(scope+page)),read(page+'.html'))
  }
  assert.deepEqual(await fire('fetch',new Request(scope+'img/qris.jpg')),read('img/qris.jpg'));

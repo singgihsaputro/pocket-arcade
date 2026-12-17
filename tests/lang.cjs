@@ -20,7 +20,7 @@ for(const [i,g] of en.entries()){
  assert.deepEqual(other[i],g,'An unknown language falls back to English')
 }
 // Every Indonesian alternate in the pages sits next to English text.
-for(const page of ['index.html','classic.html','dukung.html']){
+for(const page of ['index.html','classic.html','dukung.html','feedback.html']){
  const html=read(page);
  assert.match(html,/<html lang="en">/,page);
  assert(html.includes('arcade/lang.js'),page+' loads lang.js');

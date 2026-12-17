@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title data-id-text="Kirim Masukan • Pocket Arcade">Send Feedback • Pocket Arcade</title>
+<meta name="description" content="Found a bug or want a new game? Send feedback straight to the Pocket Arcade developer.">
+<script src="arcade/lang.js"></script>
+<meta name="theme-color" content="#14162e">
+<link rel="icon" href="icons/arcade-192.png">
+<link rel="apple-touch-icon" href="icons/arcade-180.png">
+<style>
+@font-face{font-family:Pop;src:url(arcade/fonts/poppins-latin-900-italic.woff2);font-weight:900;font-style:italic}
+@font-face{font-family:Pop;src:url(arcade/fonts/poppins-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:Pop;src:url(arcade/fonts/poppins-latin-500-normal.woff2);font-weight:500}
+*{box-sizing:border-box}
+html{background:#0b0d1c}
+:root{color-scheme:dark;--mint:#72f7d1;--pink:#ff5c9a;--text:#d9dcef;--soft:#ffffff0d;--line:#ffffff1f}
+body{margin:0;min-height:100svh;color:#fff;font:500 15px/1.6 Pop,system-ui,sans-serif;background:radial-gradient(ellipse at 50% 30%,#323373,#14162e 55%,#0b0d1c 90%) fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(#b4c8ff15 1px,transparent 1.3px) 0 0/19px 19px;z-index:-1}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #ffc43d;outline-offset:4px}
+main{width:min(92%,940px);margin:auto;padding:0 0 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;height:clamp(72px,11vh,100px)}
+.logo{display:flex;align-items:center;gap:.18em;font:italic 900 clamp(17px,3.8vw,26px)/1 Pop,sans-serif;letter-spacing:-.045em}
+.logo svg{width:1.63em;margin-right:.2em}
+em{color:var(--mint)}
+.back{display:inline-flex;align-items:center;gap:6px;color:#cccee6;font-size:13px;padding:8px 14px;border-radius:99px;background:var(--soft);border:1px solid #ffffff24}
+.back:hover{color:#fff;background:#ffffff22}
+.top{display:flex;align-items:center;gap:8px}
+#lang{display:flex;gap:2px;height:38px;padding:0 4px;align-items:center;border-radius:99px;background:var(--soft);border:1px solid #ffffff24;color:#fff;font:700 12px Pop,sans-serif;letter-spacing:.04em;cursor:pointer}
+#lang span{padding:5px 7px;border-radius:99px;color:#9ba0c4}#lang span.on{background:var(--mint);color:#14162e}
+@media(max-width:420px){.logo svg{display:none}.back{padding:8px 11px}}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hero{text-align:center;padding:8px 0 30px}
+.badge{display:grid;place-items:center;width:58px;height:58px;margin:auto;border-radius:18px;background:#72f7d126;color:var(--mint)}
+.badge svg{width:28px;height:28px}
+h1{margin:14px 0 8px;font:italic 900 clamp(28px,5vw,40px)/1.1 Pop,sans-serif;letter-spacing:-.03em}
+.hero p{max-width:620px;margin:auto;color:var(--text)}
+.grid{display:grid;gap:20px;align-items:start}
+.card{background:var(--soft);border:1px solid var(--line);border-radius:22px;padding:20px;backdrop-filter:blur(4px)}
+.stack{display:grid;gap:16px}
+@media(min-width:760px){.grid{grid-template-columns:1fr minmax(0,300px)}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:99px;border:1px solid #ffffff2e;background:#ffffff12;color:#fff;font:700 14px Pop,sans-serif;cursor:pointer}
+.btn:hover{background:#ffffff24}
+.btn.wide{width:100%}
+.btn svg{width:18px;height:18px}
+.btn.primary{background:var(--mint);border-color:var(--mint);color:#14162e}
+.btn.primary:hover{background:#a3fce3}
+.btn[disabled]{opacity:.6;cursor:wait}
+.btn.give{background:#e0236f;border-color:#e0236f}.btn.give:hover{background:#c81c62}
+h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:17px;font-weight:700}
+.card p{margin:0 0 14px;color:var(--text);font-size:14px}
+form{display:grid;gap:18px}[hidden]{display:none!important}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.f>span{display:block;padding:0;margin-bottom:7px;color:#fff;font-size:13.5px;font-weight:700}
+.f small,legend small{color:#9aa0c3;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{position:relative;cursor:pointer}
+.chip input,.stars input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.chip span{display:inline-block;padding:7px 15px;border-radius:99px;border:1px solid #ffffff2e;background:#ffffff0d;color:var(--text);font-size:13.5px}
+.chip:hover span{background:#ffffff1c}
+.chip input:checked+span{background:var(--mint);border-color:var(--mint);color:#14162e;font-weight:700}
+.chip input:focus-visible+span,.stars input:focus-visible+span{outline:3px solid #ffc43d;outline-offset:3px}
+.two{display:grid;gap:16px}
+@media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+.f{display:block}
+.f input,.f textarea{display:block;width:100%;padding:11px 14px;border-radius:14px;border:1px solid #ffffff2e;background:#0b0d1c99;color:#fff;font:500 15px/1.5 Pop,system-ui,sans-serif}
+.f textarea{min-height:150px;resize:vertical}
+.f input:focus,.f textarea:focus{outline:2px solid var(--mint);outline-offset:1px}
+::placeholder{color:#8389ad}
+.stars{display:flex;gap:4px}
+.stars label{position:relative;cursor:pointer}
+.stars span{display:block;font-size:30px;line-height:1;color:#ffffff33;border-radius:6px}
+.stars label.on span{color:#ffc43d}
+.hp{position:absolute!important;left:-9999px;width:1px;height:1px;opacity:0}
+.small{margin:0;color:#9aa0c3;font-size:12.5px}
+#status{margin:0;font-size:14px;color:var(--text)}#status:empty{display:none}#status.err{color:#ff9db3}
+.row{display:flex;flex-wrap:wrap;gap:10px}
+.done{text-align:center;padding:26px 8px}
+.done:focus{outline:none}
+.done h2{justify-content:center;font-size:20px}
+.done p{max-width:420px;margin:0 auto 18px}
+.tick{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 12px;border-radius:50%;background:#72f7d126;color:var(--mint)}
+.tick svg{width:28px;height:28px}
+.role{color:var(--mint);font-weight:700}
+footer{margin-top:30px;text-align:center;color:#9aa0c3;font-size:13px}
+footer a{color:var(--mint)}
+</style>
+</head><body>
+<main>
+<header>
+ <a class="logo" href="index.html"><svg viewBox="0 0 48 38" aria-hidden="true"><path d="M7 10Q8 5 14 5H34Q40 5 41 11L46 29C47 36 40 38 36 34L30 28H18L12 34C7 39 0 35 2 27Z" fill="#69f4d1"/><path stroke="#14203a" stroke-width="4" d="M10 16h12m-6-6v12"/><circle cx="31" cy="18" r="2.7" fill="#14203a"/><circle cx="37" cy="13" r="2.7" fill="#14203a"/></svg>POCKET <em>ARCADE</em></a>
+ <div class="top"><button id="lang" type="button"><span class="on">EN</span><span>ID</span></button><a class="back" href="index.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg><span data-id-text="Main lagi">Play</span></a></div>
+</header>
+
+<section class="hero">
+ <div class="badge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></div>
+ <h1 data-id-text="Kirim masukan">Send feedback</h1>
+ <p data-id-text="Menemukan bug, ingin game baru, atau sekadar ingin menyapa? Pesanmu langsung masuk ke email pengembang.">Found a bug, want a new game, or just want to say hi? Your message goes straight to the developer's email.</p>
+</section>
+
+<div class="grid">
+ <section class="card">
+  <form id="fb" novalidate>
+   <fieldset><legend data-id-text="Tentang apa?">What is it about?</legend><div class="chips">
+    <label class="chip"><input type="radio" name="kind" value="Suggestion" checked><span data-id-text="Saran">Suggestion</span></label>
+    <label class="chip"><input type="radio" name="kind" value="Bug report"><span data-id-text="Laporan bug">Bug report</span></label>
+    <label class="chip"><input type="radio" name="kind" value="Game request"><span data-id-text="Usul game">Game request</span></label>
+    <label class="chip"><input type="radio" name="kind" value="Other"><span data-id-text="Lainnya">Other</span></label>
+   </div></fieldset>
+   <div class="two">
+    <label class="f"><span><span data-id-text="Nama">Name</span> <small data-id-text="(opsional)">(optional)</small></span><input id="who" type="text" maxlength="80" autocomplete="name"></label>
+    <label class="f"><span><span data-id-text="Email untuk balasan">Email for a reply</span> <small data-id-text="(opsional)">(optional)</small></span><input id="email" type="email" maxlength="120" autocomplete="email"></label>
+    <label class="f"><span><span data-id-text="Game yang mana?">Which game?</span> <small data-id-text="(opsional)">(optional)</small></span><input id="game" type="text" maxlength="60" placeholder="e.g. Fox Run" data-id-placeholder="mis. Fox Run"></label>
+    <fieldset><legend><span data-id-text="Penilaian">Rating</span> <small data-id-text="(opsional)">(optional)</small></legend><div class="stars">
+     <label><input type="radio" name="rating" value="1" aria-label="1 star" data-id-label="1 bintang"><span aria-hidden="true">★</span></label>
+     <label><input type="radio" name="rating" value="2" aria-label="2 stars" data-id-label="2 bintang"><span aria-hidden="true">★</span></label>
+     <label><input type="radio" name="rating" value="3" aria-label="3 stars" data-id-label="3 bintang"><span aria-hidden="true">★</span></label>
+     <label><input type="radio" name="rating" value="4" aria-label="4 stars" data-id-label="4 bintang"><span aria-hidden="true">★</span></label>
+     <label><input type="radio" name="rating" value="5" aria-label="5 stars" data-id-label="5 bintang"><span aria-hidden="true">★</span></label>
+    </div></fieldset>
+   </div>
+   <label class="f"><span data-id-text="Pesan">Message</span><textarea id="message" maxlength="4000" required placeholder="Tell us what you liked, what went wrong (which game, what you did, what happened) or which game you would like next." data-id-placeholder="Ceritakan yang kamu suka, kendala yang dialami (game apa, langkahnya, apa yang terjadi), atau game apa yang ingin kamu mainkan berikutnya."></textarea></label>
+   <input class="hp" id="hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+   <p class="small" data-id-text="Jangan tulis kata sandi atau data pribadi. Pesan diteruskan ke email pengembang lewat layanan FormSubmit, dan salinannya disimpan untuk pengembang.">Don't include passwords or private details. Your message is forwarded to the developer's email through FormSubmit, and a copy is kept for the developer.</p>
+   <p id="status" role="status"></p>
+   <div class="row"><button class="btn primary" id="send" type="submit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg><span data-id-text="Kirim">Send</span></button><a class="btn" id="mail" hidden data-id-text="Kirim lewat email">Send by email instead</a></div>
+  </form>
+  <div class="done" id="done" hidden tabindex="-1">
+   <div class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+   <h2 data-id-text="Terima kasih!">Thank you!</h2>
+   <p data-id-text="Pesanmu sudah terkirim. Masukanmu sangat membantu Pocket Arcade jadi lebih baik.">Your message has been sent. Feedback like yours helps make Pocket Arcade better.</p>
+   <div class="row" style="justify-content:center"><button class="btn" id="again" type="button" data-id-text="Kirim pesan lain">Send another message</button><a class="btn primary" href="index.html" data-id-text="Kembali bermain">Back to the games</a></div>
+  </div>
+ </section>
+ <div class="stack">
+  <section class="card">
+   <h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg><span data-id-text="Tentang pengembang">About the developer</span></h2>
+   <p><span data-id-text="Pocket Arcade dibuat oleh pengembang independen, seorang ">Pocket Arcade is made by an independent developer, a </span><span class="role">Senior Android Engineer &amp; Full-Stack Engineer</span><span data-id-text=". Lihat proyek lainnya di portofolio.">. See more projects in the portfolio.</span></p>
+   <a class="btn wide" href="https://singgihsaputro.github.io" target="_blank" rel="noopener"><span data-id-text="Lihat portofolio">View portfolio</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></a>
+  </section>
+  <section class="card">
+   <h2><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.4-4.5-9.5-9.1C1 8.5 3.1 4.6 6.8 4.6c2.1 0 3.6 1.1 5.2 3 1.6-1.9 3.1-3 5.2-3 3.7 0 5.8 3.9 4.3 7.3C19.4 16.5 12 21 12 21Z"/></svg><span data-id-text="Suka gamenya?">Enjoying the games?</span></h2>
+   <p data-id-text="Semua game gratis. Kalau mau, traktir kopi untuk pengembang lewat QRIS.">Every game is free. If you like, buy the developer a coffee with QRIS.</p>
+   <a class="btn wide give" href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a>
+  </section>
+ </div>
+</div>
+
+<footer><span data-id-text="Terima kasih sudah bermain ♥ ">Thanks for playing ♥ </span><a href="index.html" data-id-text="Kembali ke Pocket Arcade">Back to Pocket Arcade</a> · <a href="https://singgihsaputro.github.io" target="_blank" rel="noopener" data-id-text="Portofolio">Portfolio</a></footer>
+</main>
+<script>
+(()=>{
+ const T=globalThis.T||(en=>en),lang=globalThis.PAlang?globalThis.PAlang.code:'en',$=id=>document.getElementById(id);
+ // FormSubmit (formsubmit.co) forwards the message to this inbox. The address is put together
+ // here so it is not sitting in the HTML for simple scrapers. The very first message sends an
+ // activation link to the inbox; once activated, every message arrives as an email.
+ const to=['singgih.rochmad','gmail.com'].join('@');
+ const form=$('fb'),status=$('status'),send=$('send'),mail=$('mail'),done=$('done');
+ const stars=[...form.querySelectorAll('.stars input')];
+ let rating=0;
+ const paint=()=>{for(const s of stars)s.parentNode.classList.toggle('on',+s.value<=rating)};
+ // Choosing the same star again clears the rating.
+ for(const s of stars)s.addEventListener('click',()=>{rating=rating===+s.value?0:+s.value;s.checked=rating>0;paint()});
+ const game=new URLSearchParams(location.search).get('game');
+ if(game)$('game').value=game.slice(0,60);
+ const post=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body)});
+ const show=()=>{form.hidden=true;done.hidden=false;done.focus()};
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const kind=form.elements.kind.value,message=$('message').value.trim();
+  status.className='';status.textContent='';mail.hidden=true;
+  if(message.length<5){status.className='err';status.textContent=T('Please write your message first.','Tulis pesanmu terlebih dahulu.');$('message').focus();return}
+  if($('hp').value){show();return}
+  const name=$('who').value.trim(),email=$('email').value.trim(),about=$('game').value.trim();
+  send.disabled=true;status.textContent=T('Sending…','Mengirim…');
+  const [mailed,saved]=await Promise.all([
+   post('https://formsubmit.co/ajax/'+to,{
+    _subject:'[Pocket Arcade] '+kind+(about?' – '+about:''),_template:'table',_captcha:'false',
+    Kind:kind,Name:name||'-',...(email?{email,_replyto:email}:{}),Game:about||'-',
+    Rating:rating?'★'.repeat(rating)+'☆'.repeat(5-rating):'-',Message:message,Language:lang,Device:navigator.userAgent
+   }).then(async r=>{const d=await r.json().catch(()=>({}));return r.ok&&String(d.success)!=='false'}).catch(()=>false),
+   post('api/feedback',{kind,name,email,game:about,rating:rating||null,message,lang}).then(r=>r.ok).catch(()=>false)
+  ]);
+  send.disabled=false;status.textContent='';
+  if(mailed||saved){form.reset();rating=0;paint();show();return}
+  status.className='err';
+  status.textContent=T('Your message was not sent. Check your connection and try again, or send it by email.','Pesanmu belum terkirim. Periksa koneksi lalu coba lagi, atau kirim lewat email.');
+  mail.href='mailto:'+to+'?subject='+encodeURIComponent('[Pocket Arcade] '+kind)+'&body='+encodeURIComponent(message);
+  mail.hidden=false
+ });
+ $('again').addEventListener('click',()=>{done.hidden=true;form.hidden=false;$('message').focus()});
+})();
+</script>
+</body></html>

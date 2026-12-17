@@ -1,4 +1,4 @@
-// GET /analytics: player statistics behind a username and password.
+// GET /analytics: player statistics and feedback messages behind a username and password.
 // Set ANALYTICS_USER and ANALYTICS_PASS as secrets on the Worker in Cloudflare.
 // Never write them in this repository: it is public.
 import { database } from './store.js';
@@ -67,23 +67,28 @@ async function page(db) {
   const day = 86400000, t = Date.now();
   const today = new Date(t).toISOString().slice(0, 10);
   const since7 = new Date(t - 7 * day).toISOString(), since14 = new Date(t - 13 * day).toISOString().slice(0, 10);
-  const [totals, fresh, active, games, daily, players] = await db.batch([
+  const [totals, fresh, active, games, daily, players, notes, noteCount] = await db.batch([
     db.prepare('SELECT COUNT(*) AS players, COALESCE(SUM(visits), 0) AS visits, COALESCE(SUM(plays), 0) AS plays FROM players'),
     db.prepare('SELECT COUNT(*) AS n FROM players WHERE first_seen >= ?1').bind(since7),
     db.prepare('SELECT COUNT(*) AS n FROM players WHERE last_seen >= ?1').bind(today),
     db.prepare('SELECT game, COUNT(*) AS n, COUNT(DISTINCT email) AS p FROM plays GROUP BY game ORDER BY n DESC, game LIMIT 100'),
     db.prepare('SELECT substr(at, 1, 10) AS d, COUNT(*) AS n, COUNT(DISTINCT email) AS p FROM plays WHERE at >= ?1 GROUP BY d ORDER BY d DESC').bind(since14),
     db.prepare('SELECT email, first_seen, last_seen, visits, plays, country FROM players ORDER BY last_seen DESC LIMIT 500'),
+    db.prepare('SELECT at, kind, rating, game, name, email, message, lang, country FROM feedback ORDER BY id DESC LIMIT 200'),
+    db.prepare('SELECT COUNT(*) AS n FROM feedback'),
   ]);
   const T = totals.results[0];
   const tiles = [
     ['Players', T.players], ['New in the last 7 days', fresh.results[0].n], ['Active today (UTC)', active.results[0].n],
-    ['Visits', T.visits], ['Games started', T.plays],
+    ['Visits', T.visits], ['Games started', T.plays], ['Feedback messages', noteCount.results[0].n],
   ].map(([k, v]) => `<div class="tile"><span>${esc(k)}</span><b>${num(v)}</b></div>`).join('');
   const none = cols => `<tr><td colspan="${cols}" class="none">Nothing recorded yet.</td></tr>`;
   const gameRows = games.results.map(r => `<tr><td>${esc(r.game)}</td><td class="n">${num(r.n)}</td><td class="n">${num(r.p)}</td></tr>`).join('') || none(3);
   const dayRows = daily.results.map(r => `<tr><td>${esc(r.d)}</td><td class="n">${num(r.n)}</td><td class="n">${num(r.p)}</td></tr>`).join('') || none(3);
   const playerRows = players.results.map(r => `<tr><td class="em">${esc(r.email)}</td><td>${when(r.first_seen)}</td><td>${when(r.last_seen)}</td><td class="n">${num(r.visits)}</td><td class="n">${num(r.plays)}</td><td>${esc(r.country || '')}</td></tr>`).join('') || none(6);
+  const stars = n => (n ? '★'.repeat(n) + '☆'.repeat(5 - n) : '');
+  const from = r => [r.name && esc(r.name), r.email && `<a href="mailto:${esc(r.email)}">${esc(r.email)}</a>`].filter(Boolean).join('<br>');
+  const noteRows = notes.results.map(r => `<tr><td>${when(r.at)}</td><td>${esc(r.kind)}${r.game ? `<br><small>${esc(r.game)}</small>` : ''}</td><td class="st">${stars(r.rating)}</td><td class="msg">${esc(r.message)}</td><td class="em">${from(r)}</td><td>${esc([r.lang, r.country].filter(Boolean).join(' · '))}</td></tr>`).join('') || none(6);
   const more = T.players > 500 ? `<p class="note">Showing the 500 most recently active of ${num(T.players)} players. The CSV has everyone.</p>` : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>Pocket Arcade analytics</title><style>
@@ -99,13 +104,14 @@ a.btn{display:inline-block;padding:9px 16px;border-radius:10px;background:var(--
 .scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
 table{width:100%;border-collapse:collapse}th,td{padding:9px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:13px;color:var(--dim);font-weight:600}tr:last-child td{border-bottom:0}.n{text-align:right;font-variant-numeric:tabular-nums}
-td.em{white-space:normal;word-break:break-all;min-width:200px}.none{color:var(--dim);text-align:center}.note{color:var(--dim);font-size:13.5px}
+td.em{white-space:normal;word-break:break-all;min-width:200px}td.msg{white-space:pre-wrap;min-width:260px;max-width:520px}.st{color:#f5a623}td small{color:var(--dim)}td a{color:var(--acc)}.none{color:var(--dim);text-align:center}.note{color:var(--dim);font-size:13.5px}
 </style></head><body><main>
 <div class="top"><div><h1>Pocket Arcade analytics</h1><p>Updated ${when(new Date(t).toISOString())}</p></div>
 <a class="btn" href="?format=csv">Download players (CSV)</a></div>
 <div class="tiles">${tiles}</div>
 <div class="two"><section><h2>Most played games</h2><div class="scroll"><table><thead><tr><th>Game</th><th class="n">Starts</th><th class="n">Players</th></tr></thead><tbody>${gameRows}</tbody></table></div></section>
 <section><h2>Last 14 days (UTC)</h2><div class="scroll"><table><thead><tr><th>Day</th><th class="n">Starts</th><th class="n">Players</th></tr></thead><tbody>${dayRows}</tbody></table></div></section></div>
+<h2>Feedback</h2><div class="scroll"><table><thead><tr><th>When</th><th>About</th><th>Rating</th><th>Message</th><th>From</th><th>Lang</th></tr></thead><tbody>${noteRows}</tbody></table></div>
 <h2>Players</h2>${more}<div class="scroll"><table><thead><tr><th>Email</th><th>First visit</th><th>Last active</th><th class="n">Visits</th><th class="n">Games</th><th>Country</th></tr></thead><tbody>${playerRows}</tbody></table></div>
 </main><script>for(const el of document.querySelectorAll('time[datetime]')){const d=new Date(el.dateTime);if(!isNaN(d))el.textContent=d.toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</script></body></html>`;
   return new Response(html, {

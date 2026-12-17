@@ -73,12 +73,13 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `arcade/` | Renderer, world models, rules, controls, styles and fonts |
 | `classic.html` | Original 2D console and PS1 disc interface |
 | `dukung.html`, `img/qris.jpg` | The QRIS support page and its QR code |
+| `feedback.html` | The feedback form, emailed to the developer, and the portfolio link |
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
 | `arcade/lang.js` | English by default, Indonesian on request: the EN/ID switch and `T()` |
 | `arcade/player.js` | The free games, the email form that unlocks the rest, and the visit and game-start records |
-| `worker/` | The Cloudflare Worker: `/api/player`, `/api/play` and the `/analytics` page |
+| `worker/` | The Cloudflare Worker: `/api/player`, `/api/play`, `/api/feedback` and the `/analytics` page |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare settings, and the files kept out of the upload |
 
 No games and no BIOS files are included, and none should be uploaded with the site.
@@ -161,6 +162,23 @@ support page. The pink "Support" ("Dukung") button in the 3D header and the link
 open it. The QR code is `img/qris.jpg`; the recipient players see is **Ayok Ngaji**, and the
 page says so. To use another QRIS, replace that image and the name in `dukung.html`. The page
 and the image are in the offline cache, so run `node tools/cache.cjs` after changing either.
+
+## Feedback and portfolio
+
+`feedback.html` (served at `/feedback`) lets players send a suggestion, a bug report or a game
+request, with an optional name, reply email, game and star rating. Each message goes two ways:
+
+- **To the developer's email**, through [FormSubmit](https://formsubmit.co), the same service the
+  SiapBerkas feedback form uses. The address is put together in the page's script, not written
+  in the HTML. The **first** message sends an activation link to that inbox: open it and choose
+  **Activate Form** once, and every later message arrives as an email.
+- **To `/api/feedback`**, which keeps a copy in the D1 database. The **Feedback** table on
+  `/analytics` lists the latest 200, so a message is not lost before FormSubmit is activated.
+
+If both fail, the page offers a "Send by email instead" link. The footer of the 3D arcade, the
+classic console, the support page and the feedback page link to the developer's portfolio,
+https://singgihsaputro.github.io, and the feedback page. The standalone build leaves the
+feedback link out.
 
 ## The PS1 disc drive
 

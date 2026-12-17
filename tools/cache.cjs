@@ -2,8 +2,8 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 process.chdir(path.resolve(__dirname,'..'));
 const index=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('arcade/device.css','utf8');
-const assets=[...new Set(['index.html','classic.html','arcade/disc.css','dukung.html','img/qris.jpg','mods.js',
- ...Array.from(index.matchAll(/(?:src|href)="([^"#]+)"/g),m=>m[1]),
+const assets=[...new Set(['index.html','classic.html','arcade/disc.css','dukung.html','feedback.html','img/qris.jpg','mods.js',
+ ...Array.from(index.matchAll(/(?:src|href)="([^"#:]+)"/g),m=>m[1]),
  ...Array.from(css.matchAll(/url\((fonts\/[^)]+)\)/g),m=>'arcade/'+m[1]),
  ...JSON.parse(fs.readFileSync('manifest.webmanifest','utf8')).icons.map(icon=>icon.src)
 ])].sort();

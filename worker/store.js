@@ -16,6 +16,17 @@ const SCHEMA = [
      at TEXT NOT NULL)`,
   `CREATE INDEX IF NOT EXISTS plays_at ON plays (at)`,
   `CREATE INDEX IF NOT EXISTS plays_game ON plays (game)`,
+  `CREATE TABLE IF NOT EXISTS feedback (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     at TEXT NOT NULL,
+     kind TEXT NOT NULL,
+     rating INTEGER,
+     game TEXT,
+     name TEXT,
+     email TEXT,
+     message TEXT NOT NULL,
+     lang TEXT,
+     country TEXT)`,
 ];
 
 let ready;
@@ -35,9 +46,12 @@ export function sameOrigin(request) {
   return !origin || origin === new URL(request.url).origin;
 }
 
-export async function readJson(request) {
-  if (Number(request.headers.get('content-length') || 0) > 2048) return null;
-  try { return await request.json(); } catch { return null; }
+export async function readJson(request, max = 2048) {
+  if (Number(request.headers.get('content-length') || 0) > max) return null;
+  try {
+    const text = await request.text();
+    return text.length > max ? null : JSON.parse(text);
+  } catch { return null; }
 }
 
 export const country = request => (request.cf && typeof request.cf.country === 'string' ? request.cf.country.slice(0, 2) : null);

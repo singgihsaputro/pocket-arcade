@@ -125,7 +125,7 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .classicNav #lang,.driveNav #lang2{display:inline-flex;gap:2px;padding:3px;border-radius:99px;border:2px solid currentColor;background:none;color:inherit;font:700 12px/1 Rubik,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
 .classicNav #lang span,.driveNav #lang2 span{padding:4px 7px;border-radius:99px}.classicNav #lang span.on{background:var(--ink);color:var(--bg)}
 .driveNav #lang2{color:#d6d9f0;border-color:#ffffff40}.driveNav #lang2 span.on{background:#76f5d6;color:#10121f}
-.sup{text-align:center}.sup p{margin:0 0 12px}.sup a{display:inline-block;padding:9px 20px;border-radius:99px;background:#e0236f;color:#fff;font-weight:700;text-decoration:none}.sup a:hover{background:#c81c62}
+.sup{text-align:center}.sup p{margin:0 0 12px}.sup>a{display:inline-block;padding:9px 20px;border-radius:99px;background:#e0236f;color:#fff;font-weight:700;text-decoration:none}.sup>a:hover{background:#c81c62}.sup .credit{margin:16px 0 0;font-size:13px;opacity:.85}.sup .credit a{color:inherit;font-weight:700}
 .ctlg{display:grid;gap:28px 48px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.ctlg{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
 .ctl h2{font:800 26px/1.1 Rubik,system-ui,sans-serif;margin:0 0 12px}
@@ -226,7 +226,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
  </div>
  <p class="wrap foot" data-id-text="Keenam game mini ini orisinal dan berjalan sepenuhnya di halaman ini. Skor terbaik disimpan di browser ini. Drive PS1 memakai EmulatorJS dengan core PCSX ReARMed (keduanya GPL); tidak ada game atau file BIOS yang disertakan.">The six mini games are original and run entirely in this page. Best scores are kept in this browser. The PS1 drive runs EmulatorJS with the PCSX ReARMed core (both GPL); no games or BIOS files are included.</p>
 </section>
-<footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a></footer>
+<footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a><p class="credit"><span data-id-text="Dibuat oleh pengembang independen">Made by an independent developer</span> · <a href="https://singgihsaputro.github.io" target="_blank" rel="noopener" data-id-text="Portofolio">Portfolio</a> · <a href="feedback.html" data-id-text="Kirim masukan">Send feedback</a></p></footer>
 <script src="arcade/lang.js"></script>
 <script src="arcade/player.js"></script>
 <script src="mods.js"></script>

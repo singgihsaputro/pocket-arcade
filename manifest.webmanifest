@@ -19,6 +19,7 @@
     {"name":"Monster hunt","url":"./#rimbagem"},
     {"name":"Village farm","url":"./#dewacre"},
     {"name":"Arena duel","url":"./#titanring"},
-    {"name":"Support the developer","url":"./dukung.html"}
+    {"name":"Support the developer","url":"./dukung.html"},
+    {"name":"Send feedback","url":"./feedback.html"}
   ]
 }

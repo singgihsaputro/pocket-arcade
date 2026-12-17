@@ -124,6 +124,10 @@ h1.extra{font-size:7.23cqw}
 .support b{display:block;font-size:16px}.support small{display:block;margin-top:2px;color:#d6d9ee;font-size:13px;line-height:1.5}
 .support .go{flex:none;margin-left:auto;padding:9px 18px;border-radius:99px;background:#fff;color:#b0124f;font-weight:700;font-size:13px}
 .zoom .support{display:none}
+.credit{display:flex;flex-wrap:wrap;justify-content:center;margin:22px 0 0;color:#9aa0c3;font-size:13px;line-height:1.9}
+.credit a{color:var(--mint);font-weight:700}.credit a:hover{text-decoration:underline}
+.credit>*+*:before{content:"·";display:inline-block;margin:0 10px;color:#6c7196;font-weight:400}
+.zoom .credit{display:none}
 @media(max-width:600px){.support{gap:12px;padding:14px}.support .heart{width:40px;height:40px;font-size:17px}.support b{font-size:14px}.support small{font-size:12px}.support .go{padding:7px 12px;font-size:12px}}
 @media(max-width:600px){#mission{font-size:2.75cqw}#appbar{font-size:11px}#install{padding:8px 10px}}
 nav a[href$="#ps1"]{display:flex;align-items:center;gap:6px;border-radius:20px;background:#242941;border:1px solid #505579;padding:6px 11px;margin-right:0;color:#eef0ff;font-weight:700}
