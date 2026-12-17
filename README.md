@@ -164,7 +164,9 @@ and the image are in the offline cache, so run `node tools/cache.cjs` after chan
 
 ## The PS1 disc drive
 
-Select **PS1 Disc** from the top bar.
+Select **PS1 Disc** from the top bar. In PS1 mode the console's controls are laid out like a
+PS1-style controller: L2/L1 and R2/R1 on the shoulders, the d-pad on the left, the △ ○ ✕ □
+diamond on the right, Select and Start between them, and two grips (`arcade/disc.css`).
 
 1. **Game file**: a backup of a game you own. Choose the `.bin` and `.cue` together, or a single
    `.chd`, `.pbp`, `.iso`, `.img`, `.zip` or `.7z`. A PS-EXE (`.exe`) also works.

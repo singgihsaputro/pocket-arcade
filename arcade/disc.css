@@ -70,3 +70,64 @@ body.ps1{color-scheme:dark;--ink:#f6f7ff;--mut2:#b6bdd4;--lo:#647187;--shell:#63
 
 .driveNav a[href="dukung.html"]{color:#ff82af;font-size:20px}
 @media(max-width:360px){.ps1 .driveNav{gap:8px;flex-wrap:wrap}}
+
+/* PS1 controller look. The controls are laid out like a PS1-style pad: L2/L1 and R2/R1 on the
+   shoulders, a split d-pad on the left, the △ ○ ✕ □ diamond on the right, Select and Start in the
+   middle, and two grips below. Only CSS moves: the buttons keep their data-b roles.
+   ::before draws the body (the shoulder buttons tuck behind it), ::after the grips. */
+.ps1 .console{
+ --f:clamp(36px,10vw,56px);--body:#c9ccd3;--well:#aeb2bb;--key:linear-gradient(#555a65,#2c2f37);
+ position:relative;isolation:isolate;display:grid;
+ grid-template-columns:minmax(0,1fr) repeat(3,var(--f)) minmax(58px,1.3fr) repeat(3,var(--f)) minmax(0,1fr);
+ grid-template-rows:40px auto auto repeat(3,var(--f));
+ column-gap:2px;align-items:center;
+ margin-bottom:calc(min(100%,500px)*.3 + 8px);padding:0 4.3% 6px;
+ background:none;box-shadow:none;border-radius:0
+}
+.ps1 .console:before,.ps1 .console:after{content:"";position:absolute;left:0;right:0;z-index:-1;pointer-events:none}
+.ps1 .console:before{top:40px;bottom:0;border-radius:34px 34px 0 0;
+ background:linear-gradient(#eceef2,var(--body) 22%,var(--body) 78%,#bfc3cb);
+ box-shadow:inset 0 3px 2px #fff,0 26px 60px #030719aa}
+.ps1 .console:after{top:calc(100% - 2px);aspect-ratio:400/118;background:linear-gradient(#bfc3cb,#aab0ba);
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 118'%3E%3Cpath d='M0 0H400V16C400 68 382 116 334 116C300 116 286 95 272 70C258 47 238 38 200 38C162 38 142 47 128 70C114 95 100 116 66 116C18 116 0 68 0 16Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 118'%3E%3Cpath d='M0 0H400V16C400 68 382 116 334 116C300 116 286 95 272 70C258 47 238 38 200 38C162 38 142 47 128 70C114 95 100 116 66 116C18 116 0 68 0 16Z'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+ filter:drop-shadow(0 6px 0 #7e8696)}
+body.ps1 .ps1x,.ps1 .pad,.ps1 .ab{display:contents}
+.ps1 .bezel{grid-column:1/-1;grid-row:2;margin-top:4.3%}
+.ps1 .strip{grid-column:1/-1;grid-row:3;margin:12px 2px 14px}
+/* Shoulder buttons: L1 in front, L2 behind, both partly hidden by the body. */
+.ps1 .console [data-b=l1],.ps1 .console [data-b=l2],.ps1 .console [data-b=r1],.ps1 .console [data-b=r2]{
+ grid-row:1;align-self:start;height:44px;min-height:0;border-radius:16px 16px 4px 4px;background:var(--key);color:#d7dbe6;
+ font:700 10px/1 Arc,sans-serif;letter-spacing:.06em;display:flex;align-items:flex-start;justify-content:center;padding-top:5px;
+ box-shadow:inset 0 2px 1px #ffffff40}
+.ps1 .console [data-b=l2],.ps1 .console [data-b=r2]{z-index:-3;margin:0 14px;height:40px}
+.ps1 .console [data-b=l1],.ps1 .console [data-b=r1]{z-index:-2;margin-top:20px;background:linear-gradient(#646a76,#363a44)}
+.ps1 .console [data-b=l2],.ps1 .console [data-b=l1]{grid-column:2/5}
+.ps1 .console [data-b=r2],.ps1 .console [data-b=r1]{grid-column:6/9}
+.ps1 .console [data-b=l1][data-on],.ps1 .console [data-b=l2][data-on],.ps1 .console [data-b=r1][data-on],.ps1 .console [data-b=r2][data-on]{transform:translateY(5px)}
+/* D-pad: four separate arrows in a round well. */
+.ps1 .dpad{--d:calc(var(--f)*.86);grid-area:4/2/7/5;justify-self:center;padding:calc(var(--f)*.2);border-radius:50%;
+ background:radial-gradient(closest-side,var(--well) 93%,#9ba0aa 97%,transparent 100%);filter:none}
+.ps1 .dpad button{background:var(--key);color:#c9ceda;box-shadow:inset 0 2px 1px #ffffff38,0 2px 0 #1b1e25}
+.ps1 .dpad .u{border-radius:8px 8px 3px 3px;margin-bottom:5px}
+.ps1 .dpad .d{border-radius:3px 3px 8px 8px;margin-top:5px}
+.ps1 .dpad .l{border-radius:8px 3px 3px 8px;margin-right:5px}
+.ps1 .dpad .r{border-radius:3px 8px 8px 3px;margin-left:5px}
+.ps1 .dpad .c{background:none}
+.ps1 .dpad button[data-on]{background:#2a2d35;color:#fff;transform:none}
+/* Face buttons in a diamond, each in its own well. */
+.ps1 .console [data-b=tri],.ps1 .console [data-b=sq],.ps1 .ab button{
+ width:calc(var(--f)*.9);height:auto;aspect-ratio:1;min-height:0;margin:0;justify-self:center;border-radius:50%;
+ background:var(--key);font:700 calc(var(--f)*.44)/1 system-ui,sans-serif;
+ box-shadow:0 0 0 calc(var(--f)*.08) var(--well),inset 0 2px 1px #ffffff40,0 3px 0 calc(var(--f)*.08) #959aa4}
+.ps1 .console [data-b=tri]{grid-area:4/7;color:#4fd8a8}
+.ps1 .console [data-b=sq]{grid-area:5/6;color:#ff8fd4}
+.ps1 .ab [data-b=a]{grid-area:5/8;color:#ff6474}
+.ps1 .ab .bb{grid-area:6/7;color:#7fa8ff}
+.ps1 .console [data-b=tri][data-on],.ps1 .console [data-b=sq][data-on],.ps1 .ab button[data-on]{transform:translateY(2px);box-shadow:0 0 0 calc(var(--f)*.08) var(--well),inset 0 2px 6px #000a}
+/* Select and Start between the clusters. */
+.ps1 .mid{grid-area:4/5/7/6;flex-direction:row;flex-wrap:nowrap;justify-content:center;align-self:center;gap:6px;margin-top:calc(var(--f)*-.4)}
+.ps1 .mid button{min-width:0;padding:4px 0;gap:6px;color:#5a6172;font:700 7px Arc,sans-serif;letter-spacing:.04em}
+.ps1 .mid button span{width:clamp(24px,6vw,34px);height:10px;background:#41454f;box-shadow:inset 0 2px 1px #ffffff30,0 0 0 3px var(--well);transform:rotate(-18deg)}
+.ps1 .mid button[data-on] span{background:#24272e}
+.ps1 .strip .brandt{color:#5a6172}
