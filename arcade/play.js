@@ -102,6 +102,7 @@ function route(){
 }
 function launch(){
  s=games[id].init();setMode('play');sfx('start');prev=performance.now();
+ globalThis.PAplayer?.play(games[id].id);
  if(id===3)BRICK.launch(s)
 }
 function toggle(){

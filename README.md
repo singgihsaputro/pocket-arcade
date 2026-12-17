@@ -74,6 +74,8 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
+| `arcade/player.js` | The email form shown before the first game, and the visit and game-start records |
+| `functions/`, `server/` | Cloudflare Pages Functions: `/api/player`, `/api/play` and the `/analytics` page |
 
 No games and no BIOS files are included, and none should be uploaded with the site.
 
@@ -87,14 +89,18 @@ npx serve .
 
 ## Deploy to Cloudflare Pages
 
-Upload the whole folder, `emulator/` included. The biggest file is about 4 MB, well under
-Cloudflare's 25 MiB limit per file.
+Cloudflare Pages runs the whole site, including the player records and `/analytics`. Upload
+everything, `emulator/` included. The biggest file is about 4 MB, well under Cloudflare's 25 MiB
+limit per file.
 
-### Option A: drag and drop (no tools)
+### Option A: from the GitHub repository (recommended)
 
-1. In the Cloudflare dashboard, go to **Workers & Pages → Create → Pages → Upload assets**.
-2. Name the project (for example `pocket-arcade`) and upload this folder.
-3. Your site will be live at `https://pocket-arcade.pages.dev`.
+1. In the Cloudflare dashboard, choose **Workers & Pages → Create → Pages → Connect to Git** and
+   pick this repository.
+2. Leave the build command empty and set the build output directory to `/`. Save and deploy.
+3. Set up player records as described in [Player records and analytics](#player-records-and-analytics).
+
+Every push to `main` then redeploys the site at `https://<project>.pages.dev`.
 
 ### Option B: Wrangler CLI
 
@@ -108,11 +114,47 @@ npx wrangler pages deploy . --project-name pocket-arcade
 
 Run the second command again whenever you change the site.
 
-### Option C: from a Git repository
+A drag-and-drop upload in the dashboard (**Upload assets**) also serves the games, but it does
+not run the `functions/` folder, so no player is recorded and `/analytics` does not exist.
 
-Push this folder to GitHub or GitLab, then in Cloudflare choose **Workers & Pages → Create →
-Pages → Connect to Git**. Leave the build command empty and set the output directory to `/`.
-Every push then redeploys the site.
+## Deploy to GitHub Pages
+
+In the repository, open **Settings → Pages**, set **Source** to **Deploy from a branch**, and
+choose `main` and `/ (root)`. The site appears at `https://<user>.github.io/pocket-arcade/`.
+The `.nojekyll` file makes GitHub publish every file as it is.
+
+GitHub Pages only serves files. The email form still appears, but nothing is recorded and
+`/analytics` does not exist there. Use Cloudflare Pages for player records.
+
+## Player records and analytics
+
+Before the first game, `arcade/player.js` asks for the player's email and keeps it in that
+browser. Each visit and each game start is then sent to `/api/player` and `/api/play`, which
+store them in a Cloudflare D1 database. The page at `/analytics` shows players, visits, the
+most played games and the last 14 days, with a CSV download of all players.
+
+Set it up once in the Cloudflare dashboard:
+
+1. **Storage & Databases → D1 → Create database**, named for example `pocket-arcade`.
+2. In the Pages project, open **Settings → Bindings → Add → D1 database**. Set the variable name
+   to `DB` and choose that database. The tables are created on the first record.
+3. In **Settings → Variables and Secrets**, add `ANALYTICS_USER` and `ANALYTICS_PASS` as
+   **Secret** (encrypted) values. These are the username and password for `/analytics`.
+4. Redeploy (**Deployments → Retry deployment**) so the binding and secrets take effect.
+
+Never write the analytics username or password in this repository: it is public. Until both
+secrets are set, `/analytics` answers with a setup message and shows no data.
+
+The form only asks for an email address and does not verify it, so treat the list as what
+players typed. Emails are personal data: tell players how you use them, and delete a player's
+rows from D1 if they ask.
+
+To try the functions locally with a temporary database (the name and password here are only
+for the test):
+
+```bash
+npx wrangler pages dev . --d1 DB --binding ANALYTICS_USER=test --binding ANALYTICS_PASS=test
+```
 
 ## The PS1 disc drive
 

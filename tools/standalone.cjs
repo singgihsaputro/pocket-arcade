@@ -7,7 +7,8 @@ const css=get('arcade/device.css').replace(/url\((fonts\/[^)]+)\)/g,(_,file)=>
  'url(data:font/woff2;base64,'+get('arcade/'+file,'base64')+')');
 let scripts=[];
 let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/g,'')
-.replace('<script defer src="arcade/install.js"></script>','').replace(/<script defer src="(.*?)"><\/script>/g,(_,file)=>{
+.replace('<script defer src="arcade/install.js"></script>','')
+.replace('<script defer src="arcade/player.js"></script>','').replace(/<script defer src="(.*?)"><\/script>/g,(_,file)=>{
  scripts.push(get(file));return ''
 }).replace('<link rel="stylesheet" href="arcade/device.css">',()=>'<style>'+css+'</style>')
 .replace(/<a href="classic.html".*?<\/a><a href="classic.html#ps1">.*?<\/a>/,'');

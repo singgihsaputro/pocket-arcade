@@ -214,6 +214,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
  </div>
  <p class="wrap foot">The six mini games are original and run entirely in this page. Best scores are kept in this browser. The PS1 drive runs EmulatorJS with the PCSX ReARMed core (both GPL); no games or BIOS files are included.</p>
 </section>
+<script src="arcade/player.js"></script>
 <script src="mods.js"></script>
 <script>
 {
@@ -483,8 +484,8 @@ function finish(){mode='over';overT=0;const G=GAMES[cur];S.newBest=false;if(S.sc
 function press(b){const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}
  if(G.disc){if(b==='start'||b==='a')insertDisc();return}
- if(mode==='ready'){if(b==='start'||b==='a'){mode='play';sfx('start')}return}
- if(mode==='over'){if((b==='start'||b==='a')&&overT>.6){S=G.init();mode='play';sfx('start')}return}
+ if(mode==='ready'){if(b==='start'||b==='a'){mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
+ if(mode==='over'){if((b==='start'||b==='a')&&overT>.6){S=G.init();mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
  if(b==='start'){mode=mode==='paused'?'play':'paused';return}
  if(mode==='play'&&G.press)G.press(S,b)}
 function box(y,h){R(X,36,y,248,h,'rgba(20,18,42,.9)');X.strokeStyle=P.pap;X.lineWidth=2;X.strokeRect(37,y+1,246,h-2)}
@@ -527,7 +528,7 @@ async function insertDisc(){if(ps.busy)return;
   mountPlayer({type:'load',game,name:main.name.replace(/\.[^.]+$/,''),bios:ps.bios,cheats});
   if(cheats.length)notes.push(cheats.length+(cheats.length>1?' cheats':' cheat')+' switched on.');
   notes.push('Click Start game on the screen.');setStat(notes.join(' '),notes.some(n=>n.startsWith('Warning')));
-  ps.status='Disc in';$('bEject').hidden=false;$('bInsert').textContent='Reinsert disc';
+  ps.status='Disc in';window.PAplayer&&PAplayer.play('ps1');$('bEject').hidden=false;$('bInsert').textContent='Reinsert disc';
   if($('console').getBoundingClientRect().top<0)$('console').scrollIntoView({block:'start'});
  }catch(e){eject();ps.status='Error';setStat(e&&e.message?e.message:String(e),true)}
  finally{ps.busy=false;$('bInsert').disabled=false}}

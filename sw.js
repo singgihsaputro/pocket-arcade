@@ -1,7 +1,7 @@
 // Precache only the public game shell. No ROM, BIOS or user file is cached.
 const PREFIX='pocket-arcade@'+self.registration.scope+'|';
-const VERSION='01d563653f60d27fd2fd';
-const ASSETS=["arcade/action.js","arcade/cartridges.js","arcade/device.css","arcade/engine.js","arcade/fonts/poppins-latin-500-normal.woff2","arcade/fonts/poppins-latin-700-normal.woff2","arcade/fonts/poppins-latin-900-italic.woff2","arcade/install.js","arcade/legends.js","arcade/nusantara.js","arcade/party.js","arcade/play.js","arcade/puzzles.js","arcade/quest.js","arcade/rules.js","arcade/sport.js","arcade/tactics.js","arcade/world.js","classic.html","icons/arcade-180.png","icons/arcade-192.png","icons/arcade-512.png","index.html","manifest.webmanifest","mods.js"];
+const VERSION='f9ecd6beb9cf525b1acd';
+const ASSETS=["arcade/action.js","arcade/cartridges.js","arcade/device.css","arcade/engine.js","arcade/fonts/poppins-latin-500-normal.woff2","arcade/fonts/poppins-latin-700-normal.woff2","arcade/fonts/poppins-latin-900-italic.woff2","arcade/install.js","arcade/legends.js","arcade/nusantara.js","arcade/party.js","arcade/play.js","arcade/player.js","arcade/puzzles.js","arcade/quest.js","arcade/rules.js","arcade/sport.js","arcade/tactics.js","arcade/world.js","classic.html","icons/arcade-180.png","icons/arcade-192.png","icons/arcade-512.png","index.html","manifest.webmanifest","mods.js"];
 const CACHE=PREFIX+VERSION;
 const urlFor=path=>new URL(path,self.registration.scope).href;
 const shell=new Set(ASSETS.map(urlFor));
@@ -28,6 +28,10 @@ self.addEventListener('fetch',event=>{
  if(!shell.has(key))return;
  event.respondWith((async()=>{
   const cache=await caches.open(CACHE);
-  return (await cache.match(key))||fetch(request)
+  let response=await cache.match(key);
+  // Hosts such as Cloudflare Pages redirect index.html to the folder URL. A page load may not be
+  // answered with a redirected response, so serve a plain copy of the cached one.
+  if(response&&response.redirected)response=new Response(response.body,{status:response.status,statusText:response.statusText,headers:response.headers});
+  return response||fetch(request)
  })())
 });
