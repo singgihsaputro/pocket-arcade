@@ -174,16 +174,17 @@ footer a{color:var(--mint)}
   if($('hp').value){show();return}
   const name=$('who').value.trim(),email=$('email').value.trim(),about=$('game').value.trim();
   send.disabled=true;status.textContent=T('Sending…','Mengirim…');
-  const [mailed,saved]=await Promise.all([
-   post('https://formsubmit.co/ajax/'+to,{
-    _subject:'[Pocket Arcade] '+kind+(about?' – '+about:''),_template:'table',_captcha:'false',
-    Kind:kind,Name:name||'-',...(email?{email,_replyto:email}:{}),Game:about||'-',
-    Rating:rating?'★'.repeat(rating)+'☆'.repeat(5-rating):'-',Message:message,Language:lang,Device:navigator.userAgent
-   }).then(async r=>{const d=await r.json().catch(()=>({}));return r.ok&&String(d.success)!=='false'}).catch(()=>false),
-   post('api/feedback',{kind,name,email,game:about,rating:rating||null,message,lang}).then(r=>r.ok).catch(()=>false)
-  ]);
+  // The email can take a while. Once the copy is saved the player sees the thanks straight
+  // away, and the email keeps sending while the page stays open.
+  const mailed=post('https://formsubmit.co/ajax/'+to,{
+   _subject:'[Pocket Arcade] '+kind+(about?' – '+about:''),_template:'table',_captcha:'false',
+   Kind:kind,Name:name||'-',...(email?{email,_replyto:email}:{}),Game:about||'-',
+   Rating:rating?'★'.repeat(rating)+'☆'.repeat(5-rating):'-',Message:message,Language:lang,Device:navigator.userAgent
+  }).then(async r=>{const d=await r.json().catch(()=>({}));return r.ok&&String(d.success)!=='false'}).catch(()=>false);
+  const saved=await post('api/feedback',{kind,name,email,game:about,rating:rating||null,message,lang}).then(r=>r.ok).catch(()=>false);
+  const sent=saved||await Promise.race([mailed,new Promise(done=>setTimeout(done,45000,false))]);
   send.disabled=false;status.textContent='';
-  if(mailed||saved){form.reset();rating=0;paint();show();return}
+  if(sent){form.reset();rating=0;paint();show();return}
   status.className='err';
   status.textContent=T('Your message was not sent. Check your connection and try again, or send it by email.','Pesanmu belum terkirim. Periksa koneksi lalu coba lagi, atau kirim lewat email.');
   mail.href='mailto:'+to+'?subject='+encodeURIComponent('[Pocket Arcade] '+kind)+'&body='+encodeURIComponent(message);
