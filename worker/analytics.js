@@ -1,7 +1,7 @@
 // GET /analytics: player statistics behind a username and password.
-// Set ANALYTICS_USER and ANALYTICS_PASS as encrypted variables in the Cloudflare Pages project.
+// Set ANALYTICS_USER and ANALYTICS_PASS as secrets on the Worker in Cloudflare.
 // Never write them in this repository: it is public.
-import { database } from '../../server/store.js';
+import { database } from './store.js';
 
 const HEADERS = {
   'cache-control': 'no-store',
@@ -10,9 +10,9 @@ const HEADERS = {
   'x-frame-options': 'DENY',
 };
 
-export async function onRequestGet({ request, env }) {
+export async function analytics(request, env) {
   if (!env.ANALYTICS_USER || !env.ANALYTICS_PASS) {
-    return text(503, 'Analytics is not set up yet. Add ANALYTICS_USER and ANALYTICS_PASS to the Cloudflare Pages project.');
+    return text(503, 'Analytics is not set up yet. Add ANALYTICS_USER and ANALYTICS_PASS as secrets on the Worker.');
   }
   if (!(await authorised(request, env))) {
     return new Response('Login required.', {
@@ -20,7 +20,7 @@ export async function onRequestGet({ request, env }) {
       headers: { ...HEADERS, 'content-type': 'text/plain; charset=utf-8', 'www-authenticate': 'Basic realm="Pocket Arcade analytics", charset="UTF-8"' },
     });
   }
-  if (!env.DB) return text(503, 'No D1 database is bound to this project as DB.');
+  if (!env.DB) return text(503, 'No D1 database is bound to this Worker as DB.');
   const db = await database(env);
   if (new URL(request.url).searchParams.get('format') === 'csv') return csv(db);
   return page(db);

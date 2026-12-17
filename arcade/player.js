@@ -1,6 +1,6 @@
 // Asks for the player's email once before the first game, then records visits and game starts.
-// Records go to api/player and api/play (Cloudflare Pages Functions in functions/). On a host
-// without those endpoints, such as GitHub Pages, the requests fail quietly and play goes on.
+// Records go to api/player and api/play, answered by the Cloudflare Worker in worker/. On a host
+// without those endpoints the requests fail quietly and play goes on.
 (() => {
  const KEY='pocket-player-email',SEEN='pocket-player-visit';
  const valid=v=>v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);

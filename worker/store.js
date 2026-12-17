@@ -1,5 +1,5 @@
-// Player records for the Cloudflare Pages Functions in functions/.
-// Needs a D1 database bound to the Pages project as DB. The tables are created on first use.
+// Player records for the Worker. Needs a D1 database bound as DB (see wrangler.jsonc).
+// The tables are created on first use.
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS players (

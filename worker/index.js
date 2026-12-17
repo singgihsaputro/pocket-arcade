@@ -1,0 +1,21 @@
+// The Worker behind Pocket Arcade on Cloudflare. It answers the player records and the
+// analytics page; every other request is a file from the site, served from static assets.
+import { savePlayer, savePlay } from './api.js';
+import { analytics } from './analytics.js';
+
+const only = method => new Response(null, { status: 405, headers: { allow: method, 'cache-control': 'no-store' } });
+
+export default {
+  async fetch(request, env) {
+    const { pathname } = new URL(request.url);
+    try {
+      if (pathname === '/api/player') return request.method === 'POST' ? await savePlayer(request, env) : only('POST');
+      if (pathname === '/api/play') return request.method === 'POST' ? await savePlay(request, env) : only('POST');
+      if (pathname === '/analytics' || pathname === '/analytics/') return request.method === 'GET' ? await analytics(request, env) : only('GET');
+    } catch (error) {
+      console.error(error);
+      return new Response('Something went wrong on the server.', { status: 500, headers: { 'cache-control': 'no-store' } });
+    }
+    return env.ASSETS.fetch(request);
+  },
+};

@@ -1,0 +1,11 @@
+# Files that are not part of the website. Wrangler skips these when it uploads the site.
+/.git/
+/.gitignore
+/.assetsignore
+/.wrangler/
+/.dev.vars*
+/node_modules/
+/wrangler.jsonc
+/worker/
+/tests/
+/tools/

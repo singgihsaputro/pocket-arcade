@@ -1,0 +1,18 @@
+// Pocket Arcade on Cloudflare Workers: the site's files are served as static assets, and
+// worker/ answers the player records (/api/*) and the /analytics page.
+// Cloudflare's Git build runs `npx wrangler deploy` on every push to main.
+{
+  "name": "pocket-arcade",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/analytics", "/analytics/*"]
+  },
+  // No database_id on purpose: the first deploy creates the D1 database for DB,
+  // and later deploys keep using the one the Worker already has.
+  "d1_databases": [{ "binding": "DB" }],
+  // Keep variables set in the dashboard. The analytics login is set there as two secrets.
+  "keep_vars": true
+}
