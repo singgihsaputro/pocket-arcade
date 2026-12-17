@@ -50,8 +50,8 @@ const nests=[[-5,-3],[0,-3],[5,-3],[-5,2.35],[0,2.35],[5,2.35]];
 const marker=s=>4.35*sin(s.clock*(2.5+.32*s.found));
 const reach=s=>s.wild.findIndex(([x,z],i)=>!(s.mask>>i&1)&&dist(x-s.x,z-s.z)<1.55);
 legend({
- name:'Rimba Gem',genre:'Koleksi monster',palette:garden,scale:1.09,secondary:true,
- hint:'Dekati monster dengan stik atau ketuk monster. Tekan A saat penanda masuk zona hijau. Temukan 6 teman. B membuka album.',
+ name:'Rimba Gem',genre:T('Monster collecting','Koleksi monster'),palette:garden,scale:1.09,secondary:true,
+ hint:T('Approach a monster with the stick or tap it. Press A when the marker is in the green zone. Find 6 friends. B opens the album.','Dekati monster dengan stik atau ketuk monster. Tekan A saat penanda masuk zona hijau. Temukan 6 teman. B membuka album.'),
  cover:t=>spirit(1,t),
  start(s){
   Object.assign(s,{wild:nests.map(p=>p.slice()),x:0,z:0,target:null,mask:0,found:0,focus:-1,clock:0,book:guide(),alert:0,album:false,page:0});
@@ -59,10 +59,10 @@ legend({
  },
  stats:s=>hearts(s)+' · '+s.found+'/6',
  message(s){
-  if(s.album)return '← '+(s.book>>s.page&1?species[s.page]:'???')+' → · B Kembali';
-  if(s.alert>s.age)return 'Meleset! Coba lagi';
-  if(s.focus>=0)return species[s.focus]+' · A saat penanda di hijau';
-  return reach(s)>=0?'A · Berteman dengan '+species[reach(s)]:'Dekati monster · B Album '+popcount(s.book)+'/6'
+  if(s.album)return '← '+(s.book>>s.page&1?species[s.page]:'???')+T(' → · B Back',' → · B Kembali');
+  if(s.alert>s.age)return T('Missed! Try again','Meleset! Coba lagi');
+  if(s.focus>=0)return species[s.focus]+T(' · A when the marker is green',' · A saat penanda di hijau');
+  return reach(s)>=0?T('A · Befriend ','A · Berteman dengan ')+species[reach(s)]:T('Approach a monster · B Album ','Dekati monster · B Album ')+popcount(s.book)+'/6'
  },
  tick(s,d,k){
   if(s.album)return;
@@ -146,34 +146,34 @@ legend({
   },1+.08*sin(t*8))
  }
 });
-const care=['Makan','Latih','Tidur'];
+const care=[T('Eat','Makan'),T('Train','Latih'),T('Sleep','Tidur')];
 const form=s=>s.xp<4?0:s.xp<10?1:2;
 const breed=s=>s.xp<4?2:s.power>s.care?3:s.care>s.power?1:5;
 legend({
- name:'Flux Hatch',genre:'Evolusi digital',palette:night,scale:1.04,
- hint:'← → pilih perawatan, A jalankan. Makan memberi energi, latihan memberi XP, tidur memulihkan. Raih 16 XP dalam 16 giliran.',
+ name:'Flux Hatch',genre:T('Digital evolution','Evolusi digital'),palette:night,scale:1.04,
+ hint:T('← → picks a care action, A does it. Eating gives energy, training gives XP, sleep restores. Reach 16 XP in 16 turns.','← → pilih perawatan, A jalankan. Makan memberi energi, latihan memberi XP, tidur memulihkan. Raih 16 XP dalam 16 giliran.'),
  cover:t=>spirit(3,t,2),
  start:s=>Object.assign(s,{i:0,food:2,energy:3,care:0,power:0,xp:0,turn:0,bounce:0,note:''}),
- stats:s=>'XP '+s.xp+'/16 · Sisa '+(16-s.turn),
- message:s=>s.note&&s.age<s.bounce?s.note:'A '+care[s.i]+' · Kenyang '+s.food+'/5 · Tenaga '+s.energy+'/5',
+ stats:s=>'XP '+s.xp+T('/16 · Left ','/16 · Sisa ')+(16-s.turn),
+ message:s=>s.note&&s.age<s.bounce?s.note:'A '+care[s.i]+T(' · Full ',' · Kenyang ')+s.food+T('/5 · Energy ','/5 · Tenaga ')+s.energy+'/5',
  act(s,k){
   if(DIR[k]){s.i=wrap(s.i+DIR[k][0]+DIR[k][1],3);s.note='';return}
   if(k!=='a')return;
   let stage=form(s);
   s.bounce=s.age+.78;
   if(s.i===0){
-   if(s.food===5){s.note='Sudah kenyang';return}
+   if(s.food===5){s.note=T('Already full','Sudah kenyang');return}
    s.care++;s.food=Math.min(5,s.food+3);s.energy=Math.min(5,s.energy+1);s.xp++
   }else if(s.i===1){
-   if(!s.food||s.energy<2){s.note=!s.food?'Beri makan dulu':'Pulihkan tenaga dulu';return}
+   if(!s.food||s.energy<2){s.note=!s.food?T('Feed it first','Beri makan dulu'):T('Rest first','Pulihkan tenaga dulu');return}
    s.power++;s.food--;s.energy-=2;s.xp+=3
   }else{
-   if(s.energy===5){s.note='Tenaga penuh';return}
+   if(s.energy===5){s.note=T('Energy is full','Tenaga penuh');return}
    s.energy=5
   }
-  s.turn++;s.note=stage!==form(s)?'Evolusi · '+species[breed(s)]+'!':'';
+  s.turn++;s.note=stage!==form(s)?T('Evolved · ','Evolusi · ')+species[breed(s)]+'!':'';
   reward(s,[15,50,5][s.i],0,0,coats[breed(s)],s.note?'level':'eat');
-  if(s.xp>=16){s.verdict=species[breed(s)]+' juara!';s.score+=(16-s.turn)*50;won(s)}
+  if(s.xp>=16){s.verdict=species[breed(s)]+T(' is champion!',' juara!');s.score+=(16-s.turn)*50;won(s)}
   else if(s.turn===16)s.over=true
  },
  tapAt(s,x,z){if(z>1.8)s.i=cl(Math.round(x/3.55)+1,0,2);this.act(s,'a')},
@@ -203,9 +203,9 @@ legend({
  }
 });
 const crops=[
- {name:'Lobak',days:1,cost:0,price:4,color:cream},
- {name:'Tomat',days:2,cost:2,price:12,color:rose},
- {name:'Labu',days:3,cost:5,price:23,color:orange}
+ {name:T('Radish','Lobak'),days:1,cost:0,price:4,color:cream},
+ {name:T('Tomato','Tomat'),days:2,cost:2,price:12,color:rose},
+ {name:T('Pumpkin','Labu'),days:3,cost:5,price:23,color:orange}
 ];
 const fx=i=>i%4*2.24-4.56,fz=i=>Math.floor(i/4)*2.37-1.9;
 function produce(id,t){
@@ -225,20 +225,20 @@ function barn(x,z){
 const rain=day=>day%3===0;
 function farmAction(s){
  let p=s.plots[s.i];
- if(p===null)return 'Tanam '+crops[s.seed].name+' −'+crops[s.seed].cost;
+ if(p===null)return T('Plant ','Tanam ')+crops[s.seed].name+' −'+crops[s.seed].cost;
  let c=crops[p.id];
- return p.growth>=c.days?'Panen +'+c.price:p.wet?'Sudah disiram':'Siram '+c.name
+ return p.growth>=c.days?T('Harvest +','Panen +')+c.price:p.wet?T('Already watered','Sudah disiram'):T('Water ','Siram ')+c.name
 }
 legend({
- name:'Dew Acre',genre:'Simulasi kebun',palette:['#036f93','#5ed4e2','#fff3a5'],scale:1.19,pitch:.94,pickY:.22,
- hint:'Kumpulkan 80 koin dalam 9 hari. A tanam, siram atau panen. B ganti benih. Enam aksi per hari, ↓ di baris akhir lalu A untuk tidur.',
+ name:'Dew Acre',genre:T('Farm sim','Simulasi kebun'),palette:['#036f93','#5ed4e2','#fff3a5'],scale:1.19,pitch:.94,pickY:.22,
+ hint:T('Earn 80 coins in 9 days. A plants, waters or harvests. B changes the seed. Six actions a day; ↓ on the last row, then A to sleep.','Kumpulkan 80 koin dalam 9 hari. A tanam, siram atau panen. B ganti benih. Enam aksi per hari, ↓ di baris akhir lalu A untuk tidur.'),
  secondary:true,cover:t=>produce(2,t),
  start:s=>Object.assign(s,{i:5,seed:0,coins:10,day:1,energy:6,plots:Array(12).fill(null),notice:'',until:0}),
- stats:s=>'Hari '+s.day+' · '+s.coins+'/80 · ⚡'+s.energy,
+ stats:s=>T('Day ','Hari ')+s.day+' · '+s.coins+'/80 · ⚡'+s.energy,
  message(s){
   if(s.until>s.age)return s.notice;
-  if(s.i===12)return 'A · Tidur sampai besok';
-  return 'A '+farmAction(s)+' · B benih'+(rain(s.day)?' · Hujan':'')
+  if(s.i===12)return T('A · Sleep until tomorrow','A · Tidur sampai besok');
+  return 'A '+farmAction(s)+T(' · B seed',' · B benih')+(rain(s.day)?T(' · Rain',' · Hujan'):'')
  },
  nextDay(s){
   s.i=Math.min(11,s.i);
@@ -256,13 +256,13 @@ legend({
    s.i=Math.min(s.i,12);
    return
   }
-  if(k==='b'){s.seed=(s.seed+1)%3;s.notice=crops[s.seed].name+' · '+crops[s.seed].days+' hari · Jual '+crops[s.seed].price;s.until=s.age+1;sfx('tick');return}
+  if(k==='b'){s.seed=(s.seed+1)%3;s.notice=crops[s.seed].name+' · '+crops[s.seed].days+T(' d · Sells for ',' hari · Jual ')+crops[s.seed].price;s.until=s.age+1;sfx('tick');return}
   if(k!=='a')return;
   if(s.i===12){this.nextDay(s);return}
   const i=s.i,x=fx(i),z=fz(i),p=s.plots[i];
   if(!p){
    let cost=crops[s.seed].cost;
-   if(s.coins<cost){s.notice='Pilih lobak gratis dengan B';s.until=s.age+1.1;return}
+   if(s.coins<cost){s.notice=T('Pick the free radish with B','Pilih lobak gratis dengan B');s.until=s.age+1.1;return}
    s.coins-=cost;s.plots[i]={id:s.seed,growth:0,wet:rain(s.day)};sfx('pad');spark(s,x,z,mint,4)
   }else if(p.growth>=crops[p.id].days){
    const price=crops[p.id].price;
@@ -367,12 +367,12 @@ function matchBars(s){
 const toward=(p,q)=>Math.atan2(q.x-p.x,q.z-p.z);
 const separate=(p,q)=>dist(p.x-q.x,p.z-q.z);
 legend({
- name:'Titan Ring',genre:'Duel arena',palette:reef,pitch:.79,span:10.8,width:16.2,secondary:true,scale:.95,
- hint:'Stik untuk mengitari robot. A pukul dari dekat, B gelombang setelah 3 hit. Hindari lingkaran merah! Kalahkan 3 robot.',
+ name:'Titan Ring',genre:T('Arena duel','Duel arena'),palette:reef,pitch:.79,span:10.8,width:16.2,secondary:true,scale:.95,
+ hint:T('Use the stick to circle the robot. A punches up close, B sends a wave after 3 hits. Dodge the red rings! Beat 3 robots.','Stik untuk mengitari robot. A pukul dari dekat, B gelombang setelah 3 hit. Hindari lingkaran merah! Kalahkan 3 robot.'),
  cover:t=>group(0,-1.63,0,-.43,0,0,1,()=>fighter(true,false,t,.35,.35+.35*sin(t*4))),
  start:s=>Object.assign(s,{me:body(-3,1),cpu:body(3,-1),delay:0,wait:.85,zone:null,charge:0,wave:1,blast:0}),
  stats:s=>'♥ '+s.me.life+' · Bot '+s.wave+'/3 · '+s.cpu.life,
- message:s=>s.zone?'Keluar dari zona merah!':s.charge===3?'B · Gelombang siap!':'A · Pukul dekat · Daya '+s.charge+'/3',
+ message:s=>s.zone?T('Get out of the red zone!','Keluar dari zona merah!'):s.charge===3?T('B · Wave ready!','B · Gelombang siap!'):T('A · Close punch · Power ','A · Pukul dekat · Daya ')+s.charge+'/3',
  act(s,k){
   if(s.delay>0||!['a','b'].includes(k))return;
   let p=s.me,q=s.cpu,superMove=k==='b';
@@ -439,16 +439,16 @@ function finishRound(s){
  else s.breakTime=1.15
 }
 legend({
- name:'Neon Clash',genre:'Duel kombo',palette:sunset,pitch:.19,span:8.6,width:15.9,secondary:true,scale:.94,
- hint:'← → maju mundur, ↑ lompat, A kombo, tahan B untuk menangkis. Serang balik setelah tangkisan. Menangkan dua ronde.',
+ name:'Neon Clash',genre:T('Combo duel','Duel kombo'),palette:sunset,pitch:.19,span:8.6,width:15.9,secondary:true,scale:.94,
+ hint:T('← → step in and out, ↑ jumps, A combos, hold B to block. Strike back after a block. Win two rounds.','← → maju mundur, ↑ lompat, A kombo, tahan B untuk menangkis. Serang balik setelah tangkisan. Menangkan dua ronde.'),
  cover:t=>group(0,-1.7,0,.6,0,0,1,()=>fighter(false,false,t,.4,.5+.5*sin(t*4))),
  start(s){s.wins=0;s.losses=0;round(s)},
  stats:s=>s.me.life+' HP · '+s.wins+' vs '+s.losses+' · '+s.cpu.life+' HP',
  message(s){
-  if(s.breakTime)return s.cpu.life?'Ronde untuk rival':'Ronde untukmu!';
-  if(s.parry>0)return 'A · Serang balik!';
-  if(s.windup)return 'B · Tangkis sekarang!';
-  return s.combo&&s.age-s.last<.8?'Kombo ×'+s.combo:'↑ Lompat · A Serang · B Tangkis'
+  if(s.breakTime)return s.cpu.life?T('Round to your rival','Ronde untuk rival'):T('Round to you!','Ronde untukmu!');
+  if(s.parry>0)return T('A · Strike back!','A · Serang balik!');
+  if(s.windup)return T('B · Block now!','B · Tangkis sekarang!');
+  return s.combo&&s.age-s.last<.8?T('Combo ×','Kombo ×')+s.combo:T('↑ Jump · A Attack · B Block','↑ Lompat · A Serang · B Tangkis')
  },
  tapAt(s){this.act(s,'a')},
  act(s,k){
@@ -514,15 +514,15 @@ legend({
  }
 });
 // Element cycle: fire beats leaf, leaf beats tide, tide beats fire.
-const elements=['Api','Daun','Air'];
+const elements=[T('Fire','Api'),T('Leaf','Daun'),T('Water','Air')];
 const advantage=(a,b)=>wrap(b-a,3)===1;
 const waveHP=n=>8+2*n;
 legend({
- name:'Rune Relay',genre:'Strategi elemen',palette:candySky,scale:1.11,secondary:true,pitch:.81,
- hint:'← → ganti teman. Api unggul atas Daun, Daun atas Air, Air atas Api. A serang, B pulihkan 5 HP dengan 2 rune. Menang 5 duel.',
+ name:'Rune Relay',genre:T('Element strategy','Strategi elemen'),palette:candySky,scale:1.11,secondary:true,pitch:.81,
+ hint:T('← → switch friends. Fire beats Leaf, Leaf beats Water, Water beats Fire. A attacks, B heals 5 HP for 2 runes. Win 5 duels.','← → ganti teman. Api unggul atas Daun, Daun atas Air, Air atas Api. A serang, B pulihkan 5 HP dengan 2 rune. Menang 5 duel.'),
  cover:t=>spirit(0,t,1),
  start:s=>Object.assign(s,{i:0,foe:ri(0,2),round:1,hp:18,enemy:10,runes:0,turn:0,pulse:0,hit:false}),
- stats:s=>hearts(s)+' · Duel '+s.round+'/5 · Lawan '+s.enemy,
+ stats:s=>hearts(s)+' · Duel '+s.round+T('/5 · Rival ','/5 · Lawan ')+s.enemy,
  message(s){
   const strong=advantage(s.i,s.foe);
   return elements[s.i]+(strong?' ★':'')+' vs '+elements[s.foe]+' · A '+(strong?6:s.i===s.foe?3:1)+' DMG · B '+s.runes+'/2'

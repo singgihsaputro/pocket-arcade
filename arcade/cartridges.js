@@ -12,7 +12,7 @@ function reward(s,n,x,z,c=gold,sound='eat'){
  s.score+=n;sfx(sound);spark(s,x,z,c)
 }
 function timer(s,d){s.left=Math.max(0,s.left-d);if(!s.left)s.over=true}
-function secs(s){return Math.ceil(s.left)+' dtk'}
+function secs(s){return Math.ceil(s.left)+T(' s',' dtk')}
 const hearts=s=>'♥ '+s.hp;
 const drum=(x,y,z,r,h,c)=>shape('drum',x,y,z,r*2,h,r*2,c);
 const gem=(x,y,z,k,c,t=0)=>shape('gem',x,y,z,k,k*1.2,k,c,t,.17);

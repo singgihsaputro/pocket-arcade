@@ -6,8 +6,8 @@ function flag(x,z){
  box(x,1.29,z,.09,2.58,.09,cream);soft(x+.54,2.13,z,1.16,.78,.13,pink)
 }
 addCart({
- name:'Tiny Putt',category:'Olahraga',genre:'Golf mini',palette:garden,scale:.75,
- hint:'Panah mengatur sudut dan tenaga. A untuk memukul, atau seret ke tujuan dan lepas. Selesaikan 5 lubang.',
+ name:'Tiny Putt',category:'Olahraga',genre:T('Mini golf','Golf mini'),palette:garden,scale:.75,
+ hint:T('Arrows set the angle and power. A to putt, or drag toward the target and let go. Finish 5 holes.','Panah mengatur sudut dan tenaga. A untuk memukul, atau seret ke tujuan dan lepas. Selesaikan 5 lubang.'),
  cover(){displayModel(1.16,()=>{drum(0,-.77,0,1.51,.48,'#55c838');disk(.35,0,.46,dark,-.51);flag(.35,0);orb(-.64,-.07,.55,.94,.94,.94,cream)},.11)},
  holes:[
   [-4,3,4,-2,[]],[-5,3,5,-3,[[0,1,.65,7]]],
@@ -43,7 +43,7 @@ addCart({
   }else if(speed<.12){s.moving=false;s.dir=Math.atan2(s.gz-s.z,s.gx-s.x)}
   if(!s.moving&&s.shots>=30)s.over=true
  },
- stats:s=>'Lubang '+Math.min(5,s.hole+1)+'/5 · '+(30-s.shots)+' pukulan',
+ stats:s=>T('Hole ','Lubang ')+Math.min(5,s.hole+1)+'/5 · '+(30-s.shots)+T(' shots',' pukulan'),
  paint(s,t){
   table(14,10.15,'#3ca967','#ffd78e');
   for(let i=-3;i<=3;i++)flat('box',i*2,.016,0,.99,.02,9.81,'#4cbd71');
@@ -60,8 +60,8 @@ function basketBall(x,y,z,k=1){
  })
 }
 addCart({
- name:'Hoop Arc',category:'Olahraga',genre:'Basket',palette:sunset,pitch:PI/2,
- hint:'Arahkan lintasan bertitik dengan panah atau seret ke atas. Tekan A atau lepas untuk melempar. Cetak 5 dari 10.',
+ name:'Hoop Arc',category:'Olahraga',genre:T('Basketball','Basket'),palette:sunset,pitch:PI/2,
+ hint:T('Aim the dotted arc with the arrows or drag up. Press A or let go to shoot. Score 5 of 10.','Arahkan lintasan bertitik dengan panah atau seret ke atas. Tekan A atau lepas untuk melempar. Cetak 5 dari 10.'),
  cover(t){basketBall(-.4,.19+.21*sin(t*4),0,2.19);ring(.39,0,1.31,rose,-.82,24,.18)},
  start(s){s.made=0;s.tries=0;s.dx=6.95;s.dy=11.9;this.reset(s)},
  reset(s){s.x=-5;s.z=3.71;s.air=false;s.scored=false;s.gx=ri(19,49)/10;s.gz=rnd(-1.39,.36)},
@@ -79,7 +79,7 @@ addCart({
    if(s.tries===10){s.over=true;s.win=s.made>=5}else this.reset(s)
   }
  },
- stats:s=>s.made+' masuk · '+(10-s.tries)+' bola',
+ stats:s=>s.made+T(' in · ',' masuk · ')+(10-s.tries)+T(' balls',' bola'),
  paint(s,t){
   for(let i=-8;i<=8;i++){let h=2+sin(i*3.56);box(i,-.84,5-h/2,.98,1,h,'#643660')}
   box(0,0,4.52,15,.41,.48,'#ffb85f');
@@ -98,8 +98,8 @@ function pin(x,z,k=1,fall=0){
  })
 }
 addCart({
- name:'Roll Club',genre:'Boling',scale:.75,category:'Olahraga',palette:candySky,pitch:.99,
- hint:'← → memilih posisi, ↑ ↓ mengatur arah. Tekan A atau ketuk lintasan. Dua lemparan per ronde.',
+ name:'Roll Club',genre:T('Bowling','Boling'),scale:.75,category:'Olahraga',palette:candySky,pitch:.99,
+ hint:T('← → picks the spot, ↑ ↓ sets the angle. Press A or tap the lane. Two rolls per frame.','← → memilih posisi, ↑ ↓ mengatur arah. Tekan A atau ketuk lintasan. Dua lemparan per ronde.'),
  cover(){group(0,-.63,0,0,.45,0,1.42,()=>{for(let j of [-1,0,1])pin(j*.61,-.4,1.38);orb(-.23,.46,.59,1.28,1.28,1.28,violet)})},
  start(s){s.frame=1;s.tries=0;s.x=0;s.aim=0;this.reset(s)},
  reset(s){
@@ -128,7 +128,7 @@ addCart({
    if(s.frame>5){s.over=true;s.win=s.score>=400}else this.reset(s)
   }
  },
- stats:s=>'Ronde '+Math.min(s.frame,5)+'/5 · '+s.tries+'/2',
+ stats:s=>T('Frame ','Ronde ')+Math.min(s.frame,5)+'/5 · '+s.tries+'/2',
  paint(s,t){
   table(6.34,11.47,'#e59a58',ink);
   for(let i=-3;i<=3;i++)bar(i,-5.61,i,5.61,.04,'#cc7a48',.05);
@@ -145,8 +145,8 @@ function football(x,y,z,k){
  for(let i=0;i<5;i++)low(x+.39*k*sin(i*TAU/5),y+.25*k,z+.39*k*cos(i*TAU/5),k*.25,k*.24,k*.25,ink)
 }
 addCart({
- name:'Goal Rush',category:'Olahraga',genre:'Kiper',palette:garden,
- hint:'Jaga gawang bawah. Gerakkan sarung tangan dengan ← → atau seret. Tekan A untuk menjangkau lebih lebar.',
+ name:'Goal Rush',category:'Olahraga',genre:T('Goalkeeper','Kiper'),palette:garden,
+ hint:T('Guard the bottom goal. Move the gloves with ← → or drag. Press A to reach wider.','Jaga gawang bawah. Gerakkan sarung tangan dengan ← → atau seret. Tekan A untuk menjangkau lebih lebar.'),
  cover(t){displayModel(1,()=>football(0,0,0,2.77),1)},
  start(s){s.x=0;s.dive=0;s.cool=0;s.saved=0;this.restart(s)},
  restart(s){s.z=-4.2;s.bx=rnd(-4,4);s.target=rnd(-5,5);s.wait=.56;s.spin=rnd(-2,2)},
@@ -165,7 +165,7 @@ addCart({
    this.restart(s)
   }
  },
- stats:s=>hearts(s)+' · '+s.saved+'/20'+(s.cool<=0?' · A siap':''),
+ stats:s=>hearts(s)+' · '+s.saved+'/20'+(s.cool<=0?T(' · A ready',' · A siap'):''),
  paint(s,t){
   table(12.69,10.02,'#2aaa6a','#1b8452');
   for(let i=-4;i<=4;i+=2)bar(-6.26,i,6.26,i,.94,'#2eb574',.054);
@@ -184,8 +184,8 @@ function fish(c,t){
  orb(0,-.27,.51,.59,.45,.19,gold,0,0,-.39)
 }
 addCart({
- name:'Pond Cast',category:'Olahraga',genre:'Memancing',palette:reef,
- hint:'Geser kail dengan ← →. Tekan A atau ketuk untuk menurunkan kail. Pancing ikan emas, hindari kaleng.',
+ name:'Pond Cast',category:'Olahraga',genre:T('Fishing','Memancing'),palette:reef,
+ hint:T('Move the hook with ← →. Press A or tap to drop it. Catch golden fish, avoid the cans.','Geser kail dengan ← →. Tekan A atau ketuk untuk menurunkan kail. Pancing ikan emas, hindari kaleng.'),
  cover(t){group(0,0,0,0,0,.22,1.53,()=>fish('#ff7832',t))},
  start(s){s.x=0;s.z=-3.2;s.direction=0;s.left=45;s.fish=range(9,i=>({x:rnd(-7,7),z:.12+(i%3)*1.93,v:(i%2?1:-1)*rnd(1,3.2),type:i%4}))},
  tapAt(s,x){if(!s.direction){s.x=cl(x,-6.2,6.2);this.act(s,'a')}},
@@ -224,7 +224,7 @@ function boarder(t){
 }
 addCart({
  name:'Wave Ride',category:'Olahraga',genre:'Slalom',palette:frost,pitch:1.05,
- hint:'Lewati 20 gerbang pelampung. Tahan ← → atau seret untuk berbelok. A mengerem.',
+ hint:T('Pass 20 buoy gates. Hold ← → or drag to turn. A brakes.','Lewati 20 gerbang pelampung. Tahan ← → atau seret untuk berbelok. A mengerem.'),
  cover(t){group(0,0,0,.68,.25,-.14,1.21,()=>boarder(t))},
  start(s){Object.assign(s,{x:0,v:0,gates:range(4,i=>({x:rnd(-3,3),z:1-5.67*i})),passed:0})},
  dragAt(s,x){s.tx=x},

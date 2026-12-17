@@ -1,5 +1,5 @@
 // Local festival. These are quick arcade variants, with short rounds.
-const festival={category:'Nusantara',genre:'Pesta rakyat'};
+const festival={category:'Nusantara',genre:T('Village festival','Pesta rakyat')};
 function bunting(t){
  for(let i=-8;i<=8;i++){
   let z=-4.92+.19*cos(i*.46+t);
@@ -15,7 +15,7 @@ function sack(t,c){
 }
 addCart({
  ...festival,name:'Balap Karung',palette:sunset,pitch:.95,
- hint:'Ketuk atau tekan A saat penanda berada di zona hijau untuk melompat jauh. Kalahkan dua pelari ke garis 50 m.',
+ hint:T('Tap or press A when the marker is in the green zone to leap far. Beat two racers to the 50 m line.','Ketuk atau tekan A saat penanda berada di zona hijau untuk melompat jauh. Kalahkan dua pelari ke garis 50 m.'),
  cover(t){group(0,.16,0,0,0,0,1.22,()=>sack(t,mint))},
  start(s){s.race=[0,0,0];s.jump=[0,0,0];s.delay=[0,.86,1.03];s.power=0;s.turn=0},
  act(s,k){
@@ -59,7 +59,7 @@ function seeds(x,z,n,c){
 }
 addCart({
  ...duel,...festival,name:'Congklak Kilat',palette:garden,pitch:1.35,
- hint:'Pilih lubang bawah dengan ketuk atau ← → dan A. Satu putaran sebar biji. Berakhir di lumbung kanan memberi giliran lagi.',
+ hint:T('Pick a bottom hole by tapping or with ← → and A. Seeds are sown around the board. Ending in the right-hand store earns another turn.','Pilih lubang bawah dengan ketuk atau ← → dan A. Satu putaran sebar biji. Berakhir di lumbung kanan memberi giliran lagi.'),
  cover(t){displayModel(.88,()=>{soft(0,0,0,4.16,.81,2.82,'#b65a26');for(let i of [-1,0,1])for(let j of [-1,1]){disk(i*1.23,j*.68,.57,'#542e37',.43);seeds(i*1.23,j*.68,6,j<0?rose:mint)}},.7)},
  start(s){s.i=3;s.cells=range(16,i=>i%8===7?0:4);s.wait=0;s.side=1;s.hand=0;s.last=0},
  valid(s,p){return range(7,i=>i+(p===1?0:8)).filter(i=>s.cells[i])},
@@ -100,7 +100,7 @@ addCart({
   }
   s.score=s.cells[7]*10
  },
- stats:s=>(s.side===1?'Kamu ':'CPU ')+s.cells[7]+' : '+s.cells[15]+(s.hand?' · Sisa '+s.hand:' · Pilih '+s.cells[s.i]+' biji'),
+ stats:s=>(s.side===1?T('You ','Kamu '):'CPU ')+s.cells[7]+' : '+s.cells[15]+(s.hand?T(' · Left ',' · Sisa ')+s.hand:T(' · Pick ',' · Pilih ')+s.cells[s.i]+T(' seeds',' biji')),
  paint(s,t){
   soft(0,-.38,0,14.51,1.28,7.48,'#ad5227');
   s.cells.forEach((n,i)=>{
@@ -117,7 +117,7 @@ addCart({
 
 addCart({
  ...festival,name:'Bola Bekel',palette:candySky,
- hint:'A atau ketuk bola untuk melambungkan. Ambil biji dengan ketuk atau panah dan A. Tangkap bola saat turun di zona hijau.',
+ hint:T('A or tap the ball to bounce it. Pick up jacks by tapping or with the arrows and A. Catch the ball in the green zone as it falls.','A atau ketuk bola untuk melambungkan. Ambil biji dengan ketuk atau panah dan A. Tangkap bola saat turun di zona hijau.'),
  cover(t){orb(0,.51+sin(t*4)*.32,0,1.75,1.75,1.75,rose);for(let i of [-1,0,1])gem(i,-.89,0,.81,pieces[2+i],t)},
  start(s){s.round=1;this.reset(s)},
  reset(s){s.pieces=range(6,()=>true);s.i=0;s.air=false;s.progress=0;s.picked=[]},
@@ -148,7 +148,7 @@ addCart({
   s.i=cl(Math.round((x+1.29)/3.06),0,2)+(z>=0?3:0);this.choose(s,s.i)
  },
  tick(s,d){if(s.air){s.progress+=d/2.31;if(s.progress>=1)this.miss(s)}},
- stats:s=>hearts(s)+' · '+(s.air&&s.progress>.724?'Tangkap!':'Ambil '+Math.min(s.round,s.pieces.filter(Boolean).length)),
+ stats:s=>hearts(s)+' · '+(s.air&&s.progress>.724?T('Catch!','Tangkap!'):T('Take ','Ambil ')+Math.min(s.round,s.pieces.filter(Boolean).length)),
  paint(s,t){
   table(14.18,10.23,'#46235d');
   bar(-4.91,-3.97,-4.91,3.97,2.37,'#6d4179');bar(-4.91,.23,-4.91,4,2.37,mint,.26);
@@ -173,7 +173,7 @@ function stilt(t,lean){
 }
 addCart({
  ...festival,name:'Adu Egrang',palette:frost,pitch:1.5,
- hint:'Tahan sisi kiri atau kanan layar atau ← → untuk menyeimbangkan egrang selama 30 detik.',
+ hint:T('Hold the left or right side of the screen, or ← →, to stay balanced on the stilts for 30 seconds.','Tahan sisi kiri atau kanan layar atau ← → untuk menyeimbangkan egrang selama 30 detik.'),
  cover(t){stilt(t,.25*sin(2*t))},
  start(s){s.lean=.08;s.v=0;s.left=30;s.target=0},
  dragAt(s,x){s.target=Math.sign(x)},
@@ -202,7 +202,7 @@ function kite(t,k=1){
 }
 addCart({
  ...festival,name:'Layang Biru',palette:frost,pitch:1.4,
- hint:'Gerakkan layangan dengan panah atau seret. Ambil 16 bintang dan hindari awan gelap yang bergerak mengikuti angin.',
+ hint:T('Steer the kite with the arrows or drag. Grab 16 stars and avoid the dark clouds drifting with the wind.','Gerakkan layangan dengan panah atau seret. Ambil 16 bintang dan hindari awan gelap yang bergerak mengikuti angin.'),
  cover:kite,
  start(s){s.x=-4;s.z=0;s.count=0;s.wind=0;s.safe=0;s.clouds=range(4,i=>({x:i*5,z:rnd(-4,4)}));this.target(s)},
  target(s){s.gx=rnd(-1.45,5.38);s.gz=rnd(-3.47,3.51)},
@@ -229,7 +229,7 @@ addCart({
 
 addCart({
  ...festival,name:'Main Engklek',palette:garden,pitch:1.12,
- hint:'Ikuti petak yang menyala dari bawah ke atas. Ketuk atau tekan ←, A, → sesuai posisi. Lewati petak batu. Tiga putaran.',
+ hint:T('Follow the lit squares from bottom to top. Tap or press ←, A, → to match their place. Skip the square with the stone. Three rounds.','Ikuti petak yang menyala dari bawah ke atas. Ketuk atau tekan ←, A, → sesuai posisi. Lewati petak batu. Tiga putaran.'),
  cover(t){group(0,.15*sin(t*4),0,0,0,0,1.24,()=>frog(t))},
  start(s){s.round=1;this.reset(s)},
  reset(s){

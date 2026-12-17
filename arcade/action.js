@@ -1,8 +1,8 @@
 // Turbo Bay: curved coastal road with banked steering and boost pickups.
 const curve=z=>1.55*sin(z*.127)+.67*sin(z*.28);
 addCart({
- name:'Turbo Bay',category:'Aksi',genre:'Balap',palette:sunset,pitch:1.03,span:10.9,
- hint:'← → atau seret untuk menyetir. Ambil kristal biru lalu tahan A untuk turbo.',
+ name:'Turbo Bay',category:'Aksi',genre:T('Racing','Balap'),palette:sunset,pitch:1.03,span:10.9,
+ hint:T('← → or drag to steer. Grab blue crystals, then hold A for turbo.','← → atau seret untuk menyetir. Ambil kristal biru lalu tahan A untuk turbo.'),
  cover(){group(0,0,0,2.46,-.43,0,1.35,()=>miniCar('#ff314e'))},
  start(s){Object.assign(s,{x:0,v:0,km:0,boost:1,traffic:[],next:9,shield:0})},
  dragAt(s,x){s.to=x},
@@ -62,8 +62,8 @@ function frog(t){
  eyes(.49,.52,.65,.26,sin(t*4)>.98);orb(0,.014,.78,.44,.15,.05,dark)
 }
 addCart({
- name:'River Hop',category:'Aksi',genre:'Seberang sungai',palette:reef,scale:1.44,
- hint:'Panah atau usap untuk melompat di atas kayu. Capai seberang 5 kali.',swipe:true,
+ name:'River Hop',category:'Aksi',genre:T('River crossing','Seberang sungai'),palette:reef,scale:1.44,
+ hint:T('Arrows or swipe to hop across the logs. Reach the far bank 5 times.','Panah atau usap untuk melompat di atas kayu. Capai seberang 5 kali.'),swipe:true,
  cover:frog,
  start(s){Object.assign(s,{x:0,row:0,round:0,clock:0,hop:0,logs:[]});this.reset(s)},
  reset(s){s.x=0;s.row=0;s.hop=0;s.clock=27;s.logs=range(5,j=>({x:rnd(0,4),v:(j%2?1:-1)*(1+j*.24+s.round*.21),w:3.68-j*.14}))},
@@ -113,8 +113,8 @@ function whale(t){
  orb(-.1,-.22,.7,.79,.34,.32,'#178aec',0,0,sin(t*10)*.45)
 }
 addCart({
- name:'Sky Fins',category:'Aksi',genre:'Terbang',palette:frost,pitch:1.43,scale:1.49,
- hint:'Ketuk atau tekan A untuk mengepak. Lewati gerbang karang tanpa menyentuhnya.',
+ name:'Sky Fins',category:'Aksi',genre:T('Flying','Terbang'),palette:frost,pitch:1.43,scale:1.49,
+ hint:T('Tap or press A to flap. Pass the coral gates without touching them.','Ketuk atau tekan A untuk mengepak. Lewati gerbang karang tanpa menyentuhnya.'),
  cover:whale,
  start(s){Object.assign(s,{z:0,v:0,go:false,gates:[{x:3,z:-.5},{x:9,z:1.37}],passed:0})},
  act(s,k){if(k==='a'||k==='up'){s.go=true;s.v=-6.15;sfx('jump')}},
@@ -130,7 +130,7 @@ addCart({
   }
   if(s.gates[0].x< -9){s.gates.shift();s.gates.push({x:s.gates[0].x+6,z:rnd(-2.18,2.18)})}
  },
- stats:s=>s.go?s.passed+' gerbang':'A untuk terbang',
+ stats:s=>s.go?s.passed+T(' gates',' gerbang'):T('A to fly','A untuk terbang'),
  paint(s,t){
   for(let i=0;i<16;i++)orb(wrap(i*5.4-t*1.4,20)-10,-2,sin(i*9)*5,2.6,.83,.84,'#ffffff');
   for(let p of s.gates)for(let i of [-1,1]){
@@ -150,8 +150,8 @@ function lander(flame){
  if(flame)shape('cone',0,-1,0,.54,1.12,.55,gold,0,PI)
 }
 addCart({
- name:'Moon Dock',category:'Aksi',genre:'Pendaratan',palette:night,pitch:1.48,scale:1.27,
- hint:'Tahan A atau layar untuk melawan gravitasi. Arahkan ke landasan dengan ← → atau seret. Turun di bawah 2,5.',
+ name:'Moon Dock',category:'Aksi',genre:T('Landing','Pendaratan'),palette:night,pitch:1.48,scale:1.27,
+ hint:T('Hold A or the screen to fight gravity. Steer to the pad with ← → or drag. Touch down below 2.5.','Tahan A atau layar untuk melawan gravitasi. Arahkan ke landasan dengan ← → atau seret. Turun di bawah 2,5.'),
  cover:()=>lander(true),
  start(s){s.level=0;this.reset(s)},
  reset(s){Object.assign(s,{x:0,z:-3.6,vx:0,vz:0,tx:null,fuel:5,goal:pick([-1,1])*rnd(1.3,4.9)})},
@@ -185,8 +185,8 @@ addCart({
 });
 
 addCart({
- name:'Peak Stack',category:'Aksi',genre:'Ketepatan',palette:candySky,pitch:.65,
- hint:'Ketuk atau tekan A saat balok sejajar. Potongan yang meleset akan jatuh. Susun 25 tingkat.',
+ name:'Peak Stack',category:'Aksi',genre:T('Precision','Ketepatan'),palette:candySky,pitch:.65,
+ hint:T('Tap or press A when the block lines up. Overhanging pieces fall off. Stack 25 levels.','Ketuk atau tekan A saat balok sejajar. Potongan yang meleset akan jatuh. Susun 25 tingkat.'),
  cover(t){for(let i=0;i<5;i++)box(i===4?sin(t*3):0,i*.56-1.12,0,2.53,.54,2.16,candy[i],.51)},
  start(s){Object.assign(s,{pile:[{x:0,z:0,w:4.6,h:4.6}],fall:[],phase:-PI/2})},
  active(s){
@@ -218,8 +218,8 @@ addCart({
 });
 
 addCart({
- name:'Glow Rally',category:'Aksi',genre:'Duel neon',palette:night,
- hint:'Gerakkan pemukul bawah dengan ← → atau seret. Raih 5 poin lebih dulu dari komputer.',
+ name:'Glow Rally',category:'Aksi',genre:T('Neon duel','Duel neon'),palette:night,
+ hint:T('Move the bottom paddle with ← → or drag. Score 5 points before the computer.','Gerakkan pemukul bawah dengan ← → atau seret. Raih 5 poin lebih dulu dari komputer.'),
  cover(){for(let i of [-1,1])soft(.41*i,i*1.18,0,2.47,.41,.7,i>0?rose:aqua,0,0,.18);orb(0,0,.35,1,1,1,cream)},
  start(s){Object.assign(s,{x:0,bot:0,us:0,cpu:0});this.serve(s)},
  serve(s){s.px=0;s.z=0;s.vx=pick([-3,3]);s.vz=5;s.delay=.5},
@@ -240,7 +240,7 @@ addCart({
    if(s.us===5)won(s);else if(s.cpu===5)s.over=true;else this.serve(s)
   }
  },
- stats:s=>'Kamu '+s.us+' • '+s.cpu+' CPU',
+ stats:s=>T('You ','Kamu ')+s.us+' • '+s.cpu+' CPU',
  paint(s,t){
   table(13.6,10.32,ink,violet);ring(0,0,1.47,violet);
   for(let i=-6;i<=6;i++)bar(i-.26,0,i+.26,0,.06,violet);

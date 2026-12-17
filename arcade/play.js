@@ -2,12 +2,12 @@
 const $=id=>document.getElementById(id), world=$('world'),glass=$('glass'),back=$('sky'),bg=back.getContext('2d');
 const draw=renderer(world),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const labels=[
- ['Endless run','Fox','Run','← → pindah jalur · A / spasi lompat · Usap layar atau ketuk'],
- ['Space shooter','Star','Patrol','Stik / panah untuk bergerak · Tahan A / spasi atau seret untuk menembak · B untuk ledakan'],
- ['Survival','Serpent','','Arahkan dengan D-pad atau usap layar · Makan apel dan ambil permata'],
- ['Brick breaker','Brick','fall','A / spasi untuk meluncurkan · Gerakkan pemantul dengan ← → atau seret layar'],
- ['Memory','Pair','Up','Ketuk dua kartu yang sama atau pilih dengan panah dan A'],
- ['Reflex','Mole','Bonk','Ketuk tikus atau pilih dengan panah dan A · Hindari tanda silang merah']
+ [T('Endless run','Lari tanpa henti'),'Fox','Run',T('← → change lane · A / space to jump · Swipe or tap the screen','← → pindah jalur · A / spasi lompat · Usap layar atau ketuk')],
+ [T('Space shooter','Tembak luar angkasa'),'Star','Patrol',T('Stick / arrows to move · Hold A / space or drag to fire · B for a bomb','Stik / panah untuk bergerak · Tahan A / spasi atau seret untuk menembak · B untuk ledakan')],
+ [T('Survival','Bertahan hidup'),'Serpent','',T('Steer with the D-pad or swipe · Eat apples and grab gems','Arahkan dengan D-pad atau usap layar · Makan apel dan ambil permata')],
+ [T('Brick breaker','Pemecah bata'),'Brick','fall',T('A / space to launch · Move the paddle with ← → or drag','A / spasi untuk meluncurkan · Gerakkan pemantul dengan ← → atau seret layar')],
+ [T('Memory','Ingatan'),'Pair','Up',T('Tap two matching cards, or pick with the arrows and A','Ketuk dua kartu yang sama atau pilih dengan panah dan A')],
+ [T('Reflex','Refleks'),'Mole','Bonk',T('Tap the moles, or pick with the arrows and A · Avoid the red crosses','Ketuk tikus atau pilih dengan panah dan A · Hindari tanda silang merah')]
 ];
 for(const g of games.slice(6))labels.push([g.genre,...g.name.split(' '),g.hint]);
 function read(k,def){try{return localStorage.getItem(k)??def}catch{return def}}
@@ -27,6 +27,9 @@ let id=0,s,mode='menu',keys={},t=0,prev=0,dirty=true,best=0,prevSky=-1;
 const pads=[...document.querySelectorAll('[data-key]')],rack=$('cards');
 
 const filters=$('filters'),categoryOf=g=>g.category||'Awal';
+// Categories keep their Indonesian keys; only the button text follows the language.
+const categoryName={Semua:T('All','Semua'),Awal:T('Classics','Awal'),Legenda:T('Legends','Legenda'),Aksi:T('Action','Aksi'),'Teka-teki':T('Puzzle','Teka-teki'),
+ Olahraga:T('Sports','Olahraga'),Petualangan:T('Adventure','Petualangan'),Strategi:T('Strategy','Strategi'),Berdua:T('2 players','Berdua'),Nusantara:T('Nusantara','Nusantara')};
 function filterGames(category){
 
  let visible=0;
@@ -34,11 +37,11 @@ function filterGames(category){
   b.hidden=category!=='Semua'&&categoryOf(games[i])!==category;
   if(!b.hidden)visible++
  });
- [...filters.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===category)));
- $('total').textContent=visible+' / '+games.length+' GAME'
+ [...filters.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===category)));
+ $('total').textContent=visible+' / '+games.length+T(' GAMES',' GAME')
 }
 for(let title of ['Semua',...new Set(['Legenda',...games.map(categoryOf)])]){
- let b=document.createElement('button');b.textContent=title;
+ let b=document.createElement('button');b.dataset.category=title;b.textContent=categoryName[title]||title;
  b.onclick=()=>{filterGames(title);sfx('flip')};filters.append(b)
 }
 function browse(direction){
@@ -78,11 +81,11 @@ function setMode(next){
   $('detail').textContent=games[id].name.toUpperCase();
   $('help').hidden=mode!=='pause';
   $('help').textContent=labels[id][3];
-  $('title').textContent=mode==='pause'?'Jeda':s.verdict?s.verdict:s.win?'Berhasil!':s.newBest?'Rekor baru!':'Selesai!';
-  $('result').textContent=games[id].two?games[id].stats(s):'Skor '+s.score+'  ·  Rekor '+best;
-  $('resume').textContent=mode==='pause'?'Lanjut':'Main lagi'
+  $('title').textContent=mode==='pause'?T('Paused','Jeda'):s.verdict?s.verdict:s.win?T('Cleared!','Berhasil!'):s.newBest?T('New record!','Rekor baru!'):T('Finished!','Selesai!');
+  $('result').textContent=games[id].two?games[id].stats(s):T('Score ','Skor ')+s.score+T('  ·  Best ','  ·  Rekor ')+best;
+  $('resume').textContent=mode==='pause'?T('Resume','Lanjut'):T('Play again','Main lagi')
  }
- $('best').textContent='★ Rekor '+best
+ $('best').textContent=T('★ Best ','★ Rekor ')+best
 }
 function select(i){
  id=(i+games.length)%games.length;best=+read(recordKey(),0)||0;
@@ -90,7 +93,7 @@ function select(i){
  let [genre,a,b,hint]=labels[id];$('genre').textContent=genre.toUpperCase();
  $('heading').innerHTML=a+'<span>'+b+'</span>';$('heading').className=Math.max(a.length,b.length)>=8?'extra':Math.max(a.length,b.length)>=7?'wide':Math.max(a.length,b.length)>=5?'long':'';
  $('instructions').textContent=hint;
- $('play').innerHTML=globalThis.PAplayer?.locked?.(games[id].id)?'<span>🔒</span> Buka':'<span>▶</span> Main';
+ $('play').innerHTML=globalThis.PAplayer?.locked?.(games[id].id)?T('<span>🔒</span> Unlock','<span>🔒</span> Buka'):T('<span>▶</span> Play','<span>▶</span> Main');
  [...rack.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(j===id)));
  $('retro').href=id<6?'classic.html#'+games[id].id:'classic.html';
  try{history.replaceState(null,'','#'+games[id].id)}catch{}
@@ -208,7 +211,7 @@ function resize(){
  world.width=back.width=Math.round(r.width*d);world.height=back.height=Math.round(r.height*d);dirty=true;prevSky=-1
 }
 function zoomDevice(){
- let big=document.body.classList.toggle('zoom');$('expand').title=big?'Perkecil':'Perbesar';$('expand').setAttribute('aria-label',$('expand').title);resize()
+ let big=document.body.classList.toggle('zoom');$('expand').title=big?T('Shrink','Perkecil'):T('Enlarge','Perbesar');$('expand').setAttribute('aria-label',$('expand').title);resize()
 }
 function audioUI(){
  $('wave').setAttribute('d',sound?'M15 8q4 4 0 8m3-11q7 7 0 14':'m16 9 6 6m0-6-6 6');
@@ -254,8 +257,8 @@ function loop(now){
   games[id].update(s,dt,keys);
   if(s.score>oldScore&&id!==0&&!['turbobay','aduegrang'].includes(games[id].id)&&!reduce)$('points').animate?.([{transform:'scale(1.15)',color:'#72f7d1'},{transform:'scale(1)',color:'white'}],{duration:215});
   if(id===1)s.bank=cl((last-s.x)*.14,-.49,.49);
-  $('points').textContent=games[id].two?'2P':'Skor '+s.score;
-  $('stats').textContent=games[id].stats?.(s)??[s.coins+' koin','♥ '+s.lives+'  ✦ '+s.bombs,s.eaten+' apel','♥ '+s.lives+'  Lv '+s.level,s.pairs+'/8',Math.ceil(s.time)+' dtk · '+s.combo+'×'][id];
+  $('points').textContent=games[id].two?'2P':T('Score ','Skor ')+s.score;
+  $('stats').textContent=games[id].stats?.(s)??[s.coins+T(' coins',' koin'),'♥ '+s.lives+'  ✦ '+s.bombs,s.eaten+T(' apples',' apel'),'♥ '+s.lives+'  Lv '+s.level,s.pairs+'/8',Math.ceil(s.time)+T(' s · ',' dtk · ')+s.combo+'×'][id];
   const tip=games[id].message?.(s);
   $('mission').hidden=!tip;
   if(tip&&$('mission').textContent!==tip)$('mission').textContent=tip;

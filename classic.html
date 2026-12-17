@@ -122,6 +122,9 @@ button:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 .dp summary{cursor:pointer;font-weight:500;min-height:32px}
 .dp details p{margin-top:6px}
 .ctl{background:var(--band);color:#f6f1ff}
+.classicNav #lang,.driveNav #lang2{display:inline-flex;gap:2px;padding:3px;border-radius:99px;border:2px solid currentColor;background:none;color:inherit;font:700 12px/1 Rubik,system-ui,sans-serif;letter-spacing:.04em;cursor:pointer}
+.classicNav #lang span,.driveNav #lang2 span{padding:4px 7px;border-radius:99px}.classicNav #lang span.on{background:var(--ink);color:var(--bg)}
+.driveNav #lang2{color:#d6d9f0;border-color:#ffffff40}.driveNav #lang2 span.on{background:#76f5d6;color:#10121f}
 .sup{text-align:center}.sup p{margin:0 0 12px}.sup a{display:inline-block;padding:9px 20px;border-radius:99px;background:#e0236f;color:#fff;font-weight:700;text-decoration:none}.sup a:hover{background:#c81c62}
 .ctlg{display:grid;gap:28px 48px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.ctlg{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}}
@@ -140,49 +143,49 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
 <link rel="stylesheet" href="arcade/disc.css">
 </head>
 <body>
-<div class="classicNav" style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px 0;font-weight:bold"><a href="index.html" style="color:inherit">← Pocket Arcade 3D</a><a href="dukung.html" style="color:#fff;background:#e0236f;border-radius:99px;padding:3px 14px;text-decoration:none" title="Dukung pengembang lewat QRIS"><span aria-hidden="true">♥</span> Dukung</a></div>
+<div class="classicNav" style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px 0;font-weight:bold"><a href="index.html" style="color:inherit">← Pocket Arcade 3D</a><a href="dukung.html" style="color:#fff;background:#e0236f;border-radius:99px;padding:3px 14px;text-decoration:none" title="Support the developer with QRIS" data-id-title="Dukung pengembang lewat QRIS"><span aria-hidden="true">♥</span> <span data-id-text="Dukung">Support</span></a><button id="lang" type="button"><span class="on">EN</span><span>ID</span></button></div>
 <main class="band">
  <div class="wrap">
-  <nav class="driveNav" aria-label="Menu PS1"><b>POCKET <i>ARCADE</i></b><a href="dukung.html" aria-label="Dukung pengembang lewat QRIS">♥</a><a href="classic.html">Klasik</a><a href="index.html">← Arcade 3D</a></nav>
+  <nav class="driveNav" aria-label="PS1 menu" data-id-label="Menu PS1"><b>POCKET <i>ARCADE</i></b><a href="dukung.html" aria-label="Support the developer with QRIS" data-id-label="Dukung pengembang lewat QRIS">♥</a><a href="classic.html" data-id-text="Klasik">Classic</a><a href="index.html">← Arcade 3D</a><button id="lang2" type="button"><span class="on">EN</span><span>ID</span></button></nav>
   <header class="top">
    <h1>Pocket Arcade</h1>
-   <p>Six original mini games and a PS1 disc drive in one handheld. Pick a cartridge, press Start, and play with your keyboard or the buttons on the console.</p>
+   <p data-id-text="Enam game mini orisinal dan drive disc PS1 dalam satu konsol genggam. Pilih kartrid, tekan Start, lalu main dengan keyboard atau tombol di konsol.">Six original mini games and a PS1 disc drive in one handheld. Pick a cartridge, press Start, and play with your keyboard or the buttons on the console.</p>
   </header>
   <div class="deck">
-   <section class="console" id="console" aria-label="Game console">
+   <section class="console" id="console" aria-label="Game console" data-id-label="Konsol game">
     <div class="bezel">
      <div class="lcd"><span class="led" aria-hidden="true"></span><span id="gname">Serpent</span><span class="sc"><span id="score">Score 0</span><span id="best">Best 0</span></span></div>
-     <div class="screen" id="screen"><canvas id="scr" width="320" height="240" tabindex="0" aria-label="Game screen. Arrow keys move, Z is A, X is B, Enter is Start, Q is Select."></canvas><div class="vinyl" id="vinyl" aria-hidden="true"><i></i><b id="discName">Menunggu disc</b><small id="discHint">PILIH FILE GAME</small></div></div>
+     <div class="screen" id="screen"><canvas id="scr" width="320" height="240" tabindex="0" aria-label="Game screen. Arrow keys move, Z is A, X is B, Enter is Start, Q is Select." data-id-label="Layar game. Panah untuk bergerak, Z untuk A, X untuk B, Enter untuk Start, Q untuk Select."></canvas><div class="vinyl" id="vinyl" aria-hidden="true"><i></i><b id="discName" data-id-text="Menunggu disc">Waiting for a disc</b><small id="discHint" data-id-text="PILIH FILE GAME">CHOOSE A GAME FILE</small></div></div>
     </div>
     <div class="strip"><span class="brandt">POCKET ARCADE</span><button class="snd" id="snd" type="button" aria-pressed="true"><i aria-hidden="true"></i><span>Sound on</span></button></div>
-    <div class="ps1x" aria-label="PS1 buttons"><button type="button" data-b="l2">L2</button><button type="button" data-b="l1">L1</button><button type="button" class="fx" data-b="sq" aria-label="Square">□</button><button type="button" class="fx" data-b="tri" aria-label="Triangle">△</button><button type="button" data-b="r1">R1</button><button type="button" data-b="r2">R2</button></div>
+    <div class="ps1x" aria-label="PS1 buttons" data-id-label="Tombol PS1"><button type="button" data-b="l2">L2</button><button type="button" data-b="l1">L1</button><button type="button" class="fx" data-b="sq" aria-label="Square" data-id-label="Kotak">□</button><button type="button" class="fx" data-b="tri" aria-label="Triangle" data-id-label="Segitiga">△</button><button type="button" data-b="r1">R1</button><button type="button" data-b="r2">R2</button></div>
     <div class="pad">
-     <div class="dpad"><button type="button" class="u" data-b="up" aria-label="Up"></button><button type="button" class="l" data-b="left" aria-label="Left"></button><span class="c"></span><button type="button" class="r" data-b="right" aria-label="Right"></button><button type="button" class="d" data-b="down" aria-label="Down"></button></div>
+     <div class="dpad"><button type="button" class="u" data-b="up" aria-label="Up" data-id-label="Atas"></button><button type="button" class="l" data-b="left" aria-label="Left" data-id-label="Kiri"></button><span class="c"></span><button type="button" class="r" data-b="right" aria-label="Right" data-id-label="Kanan"></button><button type="button" class="d" data-b="down" aria-label="Down" data-id-label="Bawah"></button></div>
      <div class="mid"><button type="button" data-b="select"><span></span>SELECT</button><button type="button" data-b="start"><span></span>START</button></div>
      <div class="ab"><button type="button" class="bb" data-b="b">B</button><button type="button" data-b="a">A</button></div>
     </div>
    </section>
-   <aside class="rack" aria-label="Cartridges">
-    <h2>Cartridges</h2>
-    <p>Tap one to slot it in, or the disc to play your own PS1 games. Select on the console swaps to the next.</p>
+   <aside class="rack" aria-label="Cartridges" data-id-label="Kartrid">
+    <h2 data-id-text="Kartrid">Cartridges</h2>
+    <p data-id-text="Ketuk salah satu untuk memasangnya, atau ketuk disc untuk memainkan game PS1 milikmu. Select di konsol berganti ke kartrid berikutnya.">Tap one to slot it in, or the disc to play your own PS1 games. Select on the console swaps to the next.</p>
     <div id="discbox"></div>
-    <section class="dp" id="dp" aria-label="Disc drive" hidden>
+    <section class="dp" id="dp" aria-label="Disc drive" data-id-label="Drive disc" hidden>
      <span class="driveBrand">PS1 &nbsp; / &nbsp; DISC DRIVE</span>
-     <h3>Mainkan disc</h3>
-     <p>Pilih salinan game PS1 milikmu. File tetap di perangkatmu. Game dan BIOS tidak disertakan.</p>
-     <label class="fi mainFile"><input type="file" id="fGame" multiple accept=".bin,.cue,.img,.iso,.chd,.pbp,.zip,.7z,.m3u,.ccd,.toc,.exe"><span class="fl">File game</span><span class="pick">Pilih file</span><span class="fn" id="nGame">BIN + CUE bersama, atau satu file CHD, PBP, ISO, atau ZIP</span></label>
-     <details><summary>Patch, BIOS &amp; cheat (opsional)</summary>
-     <label class="fi"><input type="file" id="fPatch" accept=".ppf,.xdelta,.vcdiff,.delta,.bps,.ips"><span class="fl">Patch <em>opsional</em></span><span class="pick">Pilih file</span><span class="fn" id="nPatch">PPF, xdelta, BPS, atau IPS sesuai versi dan wilayah game. File asli tetap utuh.</span></label>
-     <label class="fi"><input type="file" id="fBios" accept=".bin,.rom"><span class="fl">BIOS <em>opsional</em></span><span class="pick">Pilih file</span><span class="fn" id="nBios">Sebagian besar game mendukung BIOS bawaan.</span></label>
-     <label class="cl" for="tCheat">Cheat <em>Tulis nama, lalu kode GameShark di baris berikutnya. Pisahkan tiap cheat dengan baris kosong.</em></label>
-     <textarea id="tCheat" spellcheck="false" placeholder="Contoh&#10;Max health&#10;80012345 03E7"></textarea></details>
-     <div class="drow"><button type="button" class="go" id="bInsert">Masukkan disc</button><button type="button" class="ghost" id="bEject" hidden>Keluarkan</button></div>
+     <h3 data-id-text="Mainkan disc">Play a disc</h3>
+     <p data-id-text="Pilih salinan game PS1 milikmu. File tetap di perangkatmu. Game dan BIOS tidak disertakan.">Choose a copy of a PS1 game you own. Your files stay on your device. No games or BIOS files are included.</p>
+     <label class="fi mainFile"><input type="file" id="fGame" multiple accept=".bin,.cue,.img,.iso,.chd,.pbp,.zip,.7z,.m3u,.ccd,.toc,.exe"><span class="fl" data-id-text="File game">Game file</span><span class="pick" data-id-text="Pilih file">Choose file</span><span class="fn" id="nGame" data-id-text="BIN + CUE bersama, atau satu file CHD, PBP, ISO, atau ZIP">BIN + CUE together, or one CHD, PBP, ISO or ZIP file</span></label>
+     <details><summary data-id-text="Patch, BIOS &amp; cheat (opsional)">Patch, BIOS &amp; cheats (optional)</summary>
+     <label class="fi"><input type="file" id="fPatch" accept=".ppf,.xdelta,.vcdiff,.delta,.bps,.ips"><span class="fl">Patch <em data-id-text="opsional">optional</em></span><span class="pick" data-id-text="Pilih file">Choose file</span><span class="fn" id="nPatch" data-id-text="PPF, xdelta, BPS, atau IPS sesuai versi dan wilayah game. File asli tetap utuh.">PPF, xdelta, BPS or IPS, matching the game’s version and region. Your original file stays untouched.</span></label>
+     <label class="fi"><input type="file" id="fBios" accept=".bin,.rom"><span class="fl">BIOS <em data-id-text="opsional">optional</em></span><span class="pick" data-id-text="Pilih file">Choose file</span><span class="fn" id="nBios" data-id-text="Sebagian besar game mendukung BIOS bawaan.">Most games run on the built-in BIOS.</span></label>
+     <label class="cl" for="tCheat">Cheat <em data-id-text="Tulis nama, lalu kode GameShark di baris berikutnya. Pisahkan tiap cheat dengan baris kosong.">Write a name, then GameShark codes on the next lines. Leave a blank line between cheats.</em></label>
+     <textarea id="tCheat" spellcheck="false" placeholder="Example&#10;Max health&#10;80012345 03E7" data-id-placeholder="Contoh&#10;Max health&#10;80012345 03E7"></textarea></details>
+     <div class="drow"><button type="button" class="go" id="bInsert" data-id-text="Masukkan disc">Insert disc</button><button type="button" class="ghost" id="bEject" data-id-text="Keluarkan" hidden>Eject</button></div>
      <p class="st" id="dStat" role="status"></p>
-     <details><summary>Panduan bermain</summary>
-      <p>Setelah memasukkan disc, tekan <b>Start game</b> di layar. Gunakan tombol konsol atau klik layar untuk mengaktifkan keyboard.</p>
-      <p>Panah untuk bergerak · X untuk ✕ · Z untuk ○ · S untuk □ · A untuk △</p>
-      <p>Q / E untuk L1 / R1 · Tab / R untuk L2 / R2 · Enter untuk Start · V untuk Select</p>
-      <p>Buka ☰ di layar untuk menyimpan progres, mengatur cheat, atau mengubah tampilan.</p>
+     <details><summary data-id-text="Panduan bermain">How to play</summary>
+      <p><span data-id-text="Setelah memasukkan disc, tekan ">After inserting the disc, press </span><b>Start game</b><span data-id-text=" di layar. Gunakan tombol konsol atau klik layar untuk mengaktifkan keyboard."> on the screen. Use the console buttons, or click the screen to turn on the keyboard.</span></p>
+      <p data-id-text="Panah untuk bergerak · X untuk ✕ · Z untuk ○ · S untuk □ · A untuk △">Arrows to move · X for ✕ · Z for ○ · S for □ · A for △</p>
+      <p data-id-text="Q / E untuk L1 / R1 · Tab / R untuk L2 / R2 · Enter untuk Start · V untuk Select">Q / E for L1 / R1 · Tab / R for L2 / R2 · Enter for Start · V for Select</p>
+      <p data-id-text="Buka ☰ di layar untuk menyimpan progres, mengatur cheat, atau mengubah tampilan.">Open ☰ on the screen to save progress, set cheats or change the display.</p>
      </details>
     </section>
     <div class="carts" id="carts"></div>
@@ -193,41 +196,44 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
 <section class="band ctl">
  <div class="wrap ctlg">
   <div>
-   <h2>Buttons</h2>
+   <h2 data-id-text="Tombol">Buttons</h2>
    <table class="stack">
-    <thead><tr><th>Button</th><th>Keyboard</th><th>Touch</th></tr></thead>
+    <thead><tr><th data-id-text="Tombol">Button</th><th>Keyboard</th><th data-id-text="Sentuh">Touch</th></tr></thead>
     <tbody>
-     <tr><td data-l="Button">D-pad</td><td data-l="Keyboard"><kbd>Arrows</kbd> or <kbd>WASD</kbd></td><td data-l="Touch">D-pad, or drag on the screen</td></tr>
-     <tr><td data-l="Button">A</td><td data-l="Keyboard"><kbd>Z</kbd> <kbd>Space</kbd> <kbd>J</kbd></td><td data-l="Touch">A, or tap the screen</td></tr>
-     <tr><td data-l="Button">B</td><td data-l="Keyboard"><kbd>X</kbd> <kbd>K</kbd></td><td data-l="Touch">B</td></tr>
-     <tr><td data-l="Button">Start</td><td data-l="Keyboard"><kbd>Enter</kbd> <kbd>P</kbd></td><td data-l="Touch">Start; also pauses</td></tr>
-     <tr><td data-l="Button">Select</td><td data-l="Keyboard"><kbd>Q</kbd></td><td data-l="Touch">Select, or tap a cartridge</td></tr>
+     <tr><td data-l="Button" data-id-l="Tombol">D-pad</td><td data-l="Keyboard"><kbd data-id-text="Panah">Arrows</kbd> <span data-id-text="atau">or</span> <kbd>WASD</kbd></td><td data-l="Touch" data-id-l="Sentuh" data-id-text="D-pad, atau seret di layar">D-pad, or drag on the screen</td></tr>
+     <tr><td data-l="Button" data-id-l="Tombol">A</td><td data-l="Keyboard"><kbd>Z</kbd> <kbd data-id-text="Spasi">Space</kbd> <kbd>J</kbd></td><td data-l="Touch" data-id-l="Sentuh" data-id-text="A, atau ketuk layar">A, or tap the screen</td></tr>
+     <tr><td data-l="Button" data-id-l="Tombol">B</td><td data-l="Keyboard"><kbd>X</kbd> <kbd>K</kbd></td><td data-l="Touch" data-id-l="Sentuh">B</td></tr>
+     <tr><td data-l="Button" data-id-l="Tombol">Start</td><td data-l="Keyboard"><kbd>Enter</kbd> <kbd>P</kbd></td><td data-l="Touch" data-id-l="Sentuh" data-id-text="Start; juga untuk jeda">Start; also pauses</td></tr>
+     <tr><td data-l="Button" data-id-l="Tombol">Select</td><td data-l="Keyboard"><kbd>Q</kbd></td><td data-l="Touch" data-id-l="Sentuh" data-id-text="Select, atau ketuk kartrid">Select, or tap a cartridge</td></tr>
     </tbody>
    </table>
   </div>
   <div>
-   <h2>The games</h2>
+   <h2 data-id-text="Daftar game">The games</h2>
    <table class="stack">
-    <thead><tr><th>Game</th><th>How to play</th></tr></thead>
+    <thead><tr><th>Game</th><th data-id-text="Cara main">How to play</th></tr></thead>
     <tbody>
-     <tr><td data-l="Game"><span class="dot" style="--c:#5bd35b"></span>Serpent</td><td data-l="Play">Eat apples to grow. Every fifth apple drops a gem worth 50 for six seconds. Walls and your own tail end the run. On touch, tap the side you want to turn toward.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#ff9d2e"></span>Brickfall</td><td data-l="Play">Move the paddle, launch with A, clear every brick. Silver bricks take two hits. Three balls, and each level is faster.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#3fd6ff"></span>Star Patrol</td><td data-l="Play">Fly with the d-pad or your finger, hold A to fire. Big rocks split, saucers shoot back. B sets off one of three screen-clearing bombs.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#ff7a1a"></span>Fox Run</td><td data-l="Play">A or Up jumps (hold for higher), Down or B ducks. Jump logs, rocks and low birds, duck under high ones, grab berries for 25.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#ff6fb5"></span>Pair Up</td><td data-l="Play">Find all eight pairs. You start on 1000; each move costs 12 and each second costs 2.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#ffd23f"></span>Mole Bonk</td><td data-l="Play">45 seconds. Moles score 10, hard-hat moles 50, and every four hits in a row raise the multiplier. Bombs cost three seconds. Keys 1 to 9 match the holes.</td></tr>
-     <tr><td data-l="Game"><span class="dot" style="--c:#b8bfd9"></span>PS1 disc</td><td data-l="Play">Load your own PS1 disc image, with an optional mod patch, BIOS and cheat codes. On the console, A is ○ and B is ✕, and an extra row adds □, △ and the shoulder buttons.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#5bd35b"></span>Serpent</td><td data-l="Play" data-id-l="Cara main" data-id-text="Makan apel untuk tumbuh. Setiap apel kelima memunculkan permata bernilai 50 selama enam detik. Dinding dan ekormu sendiri mengakhiri permainan. Di layar sentuh, ketuk sisi arah belokmu.">Eat apples to grow. Every fifth apple drops a gem worth 50 for six seconds. Walls and your own tail end the run. On touch, tap the side you want to turn toward.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#ff9d2e"></span>Brickfall</td><td data-l="Play" data-id-l="Cara main" data-id-text="Gerakkan pemantul, luncurkan bola dengan A, hancurkan semua bata. Bata perak perlu dua pukulan. Tiga bola, dan setiap level makin cepat.">Move the paddle, launch with A, clear every brick. Silver bricks take two hits. Three balls, and each level is faster.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#3fd6ff"></span>Star Patrol</td><td data-l="Play" data-id-l="Cara main" data-id-text="Terbang dengan d-pad atau jari, tahan A untuk menembak. Batu besar terbelah, piring terbang balas menembak. B meledakkan satu dari tiga bom pembersih layar.">Fly with the d-pad or your finger, hold A to fire. Big rocks split, saucers shoot back. B sets off one of three screen-clearing bombs.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#ff7a1a"></span>Fox Run</td><td data-l="Play" data-id-l="Cara main" data-id-text="A atau Atas untuk melompat (tahan agar lebih tinggi), Bawah atau B untuk menunduk. Lompati kayu, batu dan burung rendah, menunduk di bawah burung tinggi, ambil beri untuk 25 poin.">A or Up jumps (hold for higher), Down or B ducks. Jump logs, rocks and low birds, duck under high ones, grab berries for 25.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#ff6fb5"></span>Pair Up</td><td data-l="Play" data-id-l="Cara main" data-id-text="Temukan kedelapan pasangan. Kamu mulai dengan 1000; setiap langkah mengurangi 12 dan setiap detik mengurangi 2.">Find all eight pairs. You start on 1000; each move costs 12 and each second costs 2.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#ffd23f"></span>Mole Bonk</td><td data-l="Play" data-id-l="Cara main" data-id-text="45 detik. Tikus bernilai 10, tikus berhelm 50, dan setiap empat pukulan beruntun menaikkan pengali. Bom mengurangi tiga detik. Tombol 1 sampai 9 sesuai lubangnya.">45 seconds. Moles score 10, hard-hat moles 50, and every four hits in a row raise the multiplier. Bombs cost three seconds. Keys 1 to 9 match the holes.</td></tr>
+     <tr><td data-l="Game"><span class="dot" style="--c:#b8bfd9"></span>PS1 disc</td><td data-l="Play" data-id-l="Cara main" data-id-text="Muat image disc PS1 milikmu, dengan patch mod, BIOS dan kode cheat opsional. Di konsol, A adalah ○ dan B adalah ✕, dan baris tambahan berisi □, △ dan tombol bahu.">Load your own PS1 disc image, with an optional mod patch, BIOS and cheat codes. On the console, A is ○ and B is ✕, and an extra row adds □, △ and the shoulder buttons.</td></tr>
     </tbody>
    </table>
   </div>
  </div>
- <p class="wrap foot">The six mini games are original and run entirely in this page. Best scores are kept in this browser. The PS1 drive runs EmulatorJS with the PCSX ReARMed core (both GPL); no games or BIOS files are included.</p>
+ <p class="wrap foot" data-id-text="Keenam game mini ini orisinal dan berjalan sepenuhnya di halaman ini. Skor terbaik disimpan di browser ini. Drive PS1 memakai EmulatorJS dengan core PCSX ReARMed (keduanya GPL); tidak ada game atau file BIOS yang disertakan.">The six mini games are original and run entirely in this page. Best scores are kept in this browser. The PS1 drive runs EmulatorJS with the PCSX ReARMed core (both GPL); no games or BIOS files are included.</p>
 </section>
-<footer class="band sup"><p>Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> Dukung pengembang</a></footer>
+<footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a></footer>
+<script src="arcade/lang.js"></script>
 <script src="arcade/player.js"></script>
 <script src="mods.js"></script>
 <script>
 {
+// Text the player reads: T('English','Indonesia') from arcade/lang.js. T here draws on the canvas.
+const tr=globalThis.T||(en=>en);
 const W=320,H=240,cv=document.getElementById('scr'),X=cv.getContext('2d');
 const PX='"Press Start 2P",monospace';
 const R=(c,x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -254,7 +260,7 @@ const DIR={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const APPLE=["...gg.....","....g.....",".rrrrrrr..","rwrrrrrrr.","rwrrrrrrr.","rrrrrrrrr.","rrrrrrrrr.",".rrrrrrr..","..rr.rr..."];
 const GEM=["..cccccc..",".cwccccdd.","cwcccccddd",".ccccccdd.","..ccccdd..","...ccdd...","....cd...."];
 function sFree(s){let p,n=0;do{p={x:ri(0,19),y:ri(0,13)};n++}while(n<500&&(s.sn.some(q=>q.x===p.x&&q.y===p.y)||(s.food&&s.food.x===p.x&&s.food.y===p.y)||(s.gem&&s.gem.x===p.x&&s.gem.y===p.y)));return p}
-const SERPENT={id:'serpent',name:'Serpent',color:'#5bd35b',blurb:'Grow long, never bite your own tail',hint:'ARROWS TO STEER',py:146,
+const SERPENT={id:'serpent',name:'Serpent',color:'#5bd35b',blurb:tr('Grow long, never bite your own tail','Tumbuh panjang, jangan gigit ekor sendiri'),hint:'ARROWS TO STEER',py:146,
  init:()=>({sn:[[11,3],[10,3],[9,3],[8,3],[8,4],[8,5],[7,5],[6,5]].map(([x,y])=>({x,y})),dir:[1,0],q:[],acc:0,step:.14,grow:0,score:0,eaten:0,food:{x:15,y:3},gem:{x:3,y:2,t:6}}),
  press(s,b){const d=DIR[b];if(!d)return;const l=s.q.length?s.q[s.q.length-1]:s.dir;if((d[0]===-l[0]&&d[1]===-l[1])||(d[0]===l[0]&&d[1]===l[1])||s.q.length>2)return;s.q.push(d)},
  tap(s,x,y){const h=s.sn[0],dx=x-(h.x*16+8),dy=y-(16+h.y*16+8),l=s.q.length?s.q[s.q.length-1]:s.dir;if(l[0]!==0)SERPENT.press(s,dy<0?'up':'down');else SERPENT.press(s,dx<0?'left':'right')},
@@ -290,7 +296,7 @@ function bStep(s,h){s.bx+=s.vx*h;s.by+=s.vy*h;
   if(--b.hp<1){s.score+=(6-b.r)*10;burst(s.parts,b.x+b.w/2,b.y+b.h/2,[ROWC[b.r],P.pap],8,90);sfx('brick')}else sfx('tick');break}}
  if(s.bricks.every(b=>b.hp<1)){s.level++;s.spd+=18;s.score+=100;bricks(s);s.stuck=true;sfx('level')}
  if(s.by>H+8){s.lives--;s.stuck=true;sfx('bad');if(s.lives<1)s.over=true}}
-const BRICK={id:'brickfall',name:'Brickfall',color:'#ff9d2e',blurb:'A paddle, a ball and six rows of bricks',hint:'ARROWS MOVE, A LAUNCH',py:118,
+const BRICK={id:'brickfall',name:'Brickfall',color:'#ff9d2e',blurb:tr('A paddle, a ball and six rows of bricks','Satu pemantul, satu bola dan enam baris bata'),hint:'ARROWS MOVE, A LAUNCH',py:118,
  init(){const s={px:136,pw:48,bx:160,by:217,vx:0,vy:0,stuck:true,lives:3,level:1,score:0,spd:170,tx:null,parts:[]};bricks(s);return s},
  launch(s){if(!s.stuck)return;s.stuck=false;const a=rnd(-.5,.5);s.vx=s.spd*Math.sin(a);s.vy=-s.spd*Math.cos(a);sfx('pad')},
  press(s,b){if(b==='a'||b==='up')BRICK.launch(s)},
@@ -313,7 +319,7 @@ const UFO=["....cccccc....","...cwccccccc..",".pppppppppppp.","ppyppyppyppypp","
 const STARS=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,l:ri(0,2)}));
 const SHP={w:P.pap,b:P.blu,c:P.cyn,r:P.red};
 function rock(x,y,r){return{x,y,r,vx:rnd(-15,15),vy:rnd(28,60),hp:r>10?3:r>7?2:1,f:0}}
-const SHOOT={id:'starpatrol',name:'Star Patrol',color:'#3fd6ff',blurb:'Blast rocks and saucers in deep space',hint:'ARROWS MOVE, HOLD A FIRE',py:118,
+const SHOOT={id:'starpatrol',name:'Star Patrol',color:'#3fd6ff',blurb:tr('Blast rocks and saucers in deep space','Hancurkan batu dan piring terbang di luar angkasa'),hint:'ARROWS MOVE, HOLD A FIRE',py:118,
  init:()=>({x:160,y:206,tx:null,ty:null,shots:[{x:160,y:160},{x:160,y:112}],rocks:[rock(64,58,13),rock(226,96,9),rock(132,36,7)],ufos:[{x:250,y:44,bx:250,age:0,f:1.5,hp:2}],pells:[],parts:[],cd:0,sp:1,clock:0,lives:3,bombs:3,inv:0,flash:0,score:0}),
  press(s,b){if(b==='b'&&s.bombs>0){s.bombs--;s.flash=.3;sfx('boom');for(const r of s.rocks){s.score+=10;burst(s.parts,r.x,r.y,['#a596b5',P.org,P.yel],10,90)}for(const u of s.ufos){s.score+=25;burst(s.parts,u.x,u.y,[P.pnk,P.cyn],10,90)}s.rocks=[];s.ufos=[];s.pells=[]}},
  point(s,x,y){s.tx=x;s.ty=y-26},
@@ -354,7 +360,7 @@ const FP={o:'#ff7a1a',w:P.pap,k:P.ink,n:P.ink};
 const BIRD=[["......bbb...",".......bbb..","..bbbbbbbbb.","ykbbbbbbbbbb","..bbbbbbbb.."],["............","............","..bbbbbbbbb.","ykbbbbbbbbbb","..bbbbbbbb..",".......bbb..","......bbb..."]];
 const SKY=['#5a3a9a','#7d4aa8','#a85aa8','#d9708f','#f59a7a','#ffc07a'];
 function tri(c,cx,base,h,col){c.fillStyle=col;for(let i=0;i<h;i++)c.fillRect(Math.round(cx-i),base-h+i,i*2+1,1)}
-const FOX={id:'foxrun',name:'Fox Run',color:'#ff7a1a',blurb:'An endless dusk run over logs and birds',hint:'A JUMP, DOWN TO DUCK',py:34,
+const FOX={id:'foxrun',name:'Fox Run',color:'#ff7a1a',blurb:tr('An endless dusk run over logs and birds','Lari senja tanpa henti melewati kayu dan burung'),hint:'A JUMP, DOWN TO DUCK',py:34,
  init:()=>({y:178,vy:0,duck:false,speed:150,dist:0,off:0,legT:0,bonus:0,gap:120,score:0,obs:[{k:'log',x:178,w:18,h:14},{k:'bird',x:292,y:187,w:12}],ber:[{x:236,y:158}],parts:[]}),
  jump(s){if(s.y>=200&&s.vy>=0){s.vy=-360;sfx('jump')}},
  press(s,b){if(b==='a'||b==='up')FOX.jump(s)},
@@ -398,7 +404,7 @@ const ICONS=[
  {c:'#ff6fb5',w:'#2f9e44',r:["..r.r..",".rrrrr.","rrrkrrr",".rrrrr.","..r.r..","...w...","..ww..."]},
  {c:'#14122a',r:["..rrr..",".r...r.","..rrr..","...r...","...rr..","...r...","...rr.."]}];
 const icPal=i=>({r:ICONS[i].c,k:P.pap,w:ICONS[i].w||P.pap});
-const PAIR={id:'pairup',name:'Pair Up',color:'#ff6fb5',blurb:'Flip cards and find all eight pairs',hint:'ARROWS + A, OR TAP CARDS',py:84,
+const PAIR={id:'pairup',name:'Pair Up',color:'#ff6fb5',blurb:tr('Flip cards and find all eight pairs','Balik kartu dan temukan kedelapan pasangan'),hint:'ARROWS + A, OR TAP CARDS',py:84,
  init(){const ids=[0,1,2,3,4,5,6,7,0,1,2,3,4,5,6,7];for(let i=15;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
   const s={cards:ids.map(id=>({id,up:false,m:false,f:0})),open:[],lock:0,moves:0,pairs:0,time:0,cx:1,cy:1,score:1000};for(const i of[1,6,13])s.cards[i].f=1;return s},
  flip(s,i){const k=s.cards[i];if(!k||s.lock>0||k.up||k.m)return;k.up=true;s.open.push(i);sfx('flip');
@@ -430,7 +436,7 @@ function drawMole(c,x,y,m,t){
  R(c,x-3,y+13,6,4,'#ff8fb0');R(c,x-2,y+18,4,3,P.pap);R(c,x,y+18,1,3,'#c9b9a0');R(c,x-17,y+24,6,5,'#ffb38a');R(c,x+11,y+24,6,5,'#ffb38a');
  if(g){R(c,x-11,y-4,22,6,P.org);R(c,x-15,y+1,30,2,P.org);R(c,x-3,y-6,6,2,P.yel)}
  if(m.hit)for(let i=0;i<3;i++){const a=t*6+i*2.09;R(c,x+Math.cos(a)*13-1,y-5+Math.sin(a)*3,3,3,P.yel)}}
-const MOLE={id:'molebonk',name:'Mole Bonk',color:'#ffd23f',blurb:'Bonk moles for 45 seconds, mind the bombs',hint:'TAP MOLES, AVOID BOMBS',py:20,
+const MOLE={id:'molebonk',name:'Mole Bonk',color:'#ffd23f',blurb:tr('Bonk moles for 45 seconds, mind the bombs','Pukul tikus selama 45 detik, awas bom'),hint:'TAP MOLES, AVOID BOMBS',py:20,
  init(){const s={m:HOLES.map(()=>({on:false,h:0,k:'m',life:0,hit:false,dn:false})),time:45,sp:.5,score:0,combo:0,cx:1,cy:1,ham:null,shake:0,parts:[],pops:[]};
   [[3,'m',1],[4,'g',.85],[8,'b',1],[7,'m',.55]].forEach(([i,k,h])=>{s.m[i]={on:true,h,k,life:1,hit:false,dn:false}});return s},
  whack(s,i){s.cx=i%3;s.cy=i/3|0;s.ham={t:.14};const m=s.m[i],hx=HOLES[i].x,hy=HOLES[i].y;
@@ -459,14 +465,14 @@ const MOLE={id:'molebonk',name:'Mole Bonk',color:'#ffd23f',blurb:'Bonk moles for
  icon(c){for(let y=0;y<24;y+=4)R(c,0,y,32,4,(y/4)%2?'#7cc95a':'#86d364');OV(c,16,19,13,4,'#2a160c');R(c,10,7,12,13,'#8a5a3c');R(c,12,6,8,1,'#8a5a3c');R(c,12,9,2,2,P.ink);R(c,18,9,2,2,P.ink);R(c,15,12,2,2,'#ff8fb0');R(c,13,14,6,6,'#d9a77a');OV(c,16,20,14,3,'#8a5a2b',1)}};
 
 /* ---------- PS1 disc drive ---------- */
-const ps={files:[],patch:null,bios:null,live:false,busy:false,frame:null,pending:null,status:'Kosong'};
+const ps={files:[],patch:null,bios:null,live:false,busy:false,frame:null,pending:null,status:tr('Empty','Kosong')};
 const trim=(s,n)=>s.length>n?s.slice(0,n-2)+'..':s;
 function discArt(c,cx,cy,r,spin){OV(c,cx,cy,r,r,'#8c94b8');OV(c,cx,cy,r-2,r-2,'#d5daee');
  c.save();c.translate(cx,cy);c.rotate(spin);
  ['#ff6fb5','#ffd23f','#5bd35b','#3fd6ff','#8f5bff'].forEach((k,i)=>{c.fillStyle=k;c.globalAlpha=.5;c.beginPath();c.moveTo(0,0);c.arc(0,0,r-3,i*.32-.95,i*.32-.6);c.closePath();c.fill()});
  c.fillStyle='#fff';c.globalAlpha=.55;c.beginPath();c.moveTo(0,0);c.arc(0,0,r-3,2.25,2.6);c.closePath();c.fill();c.restore();c.globalAlpha=1;
  OV(c,cx,cy,Math.round(r*.32),Math.round(r*.32),'#8c94b8');OV(c,cx,cy,Math.round(r*.24),Math.round(r*.24),'#eef0fa');OV(c,cx,cy,Math.round(r*.11),Math.round(r*.11),'#101024')}
-const PSX={id:'ps1',name:'PS1 Disc',color:'#b8bfd9',disc:true,blurb:'Play your own PS1 game files, with mod patches and cheat codes',
+const PSX={id:'ps1',name:'PS1 Disc',color:'#b8bfd9',disc:true,blurb:tr('Play your own PS1 game files, with mod patches and cheat codes','Mainkan file game PS1 milikmu, lengkap dengan patch mod dan kode cheat'),
  init:()=>({score:0}),update(){},
  icon(c){discArt(c,16,16,15,.4)}};
 
@@ -481,7 +487,7 @@ function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];i
  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===cur)));
  document.body.classList.toggle('ps1',!!G.disc);$('dp').hidden=!G.disc;
  const A=document.querySelector('.ab [data-b="a"]'),B=document.querySelector('.ab [data-b="b"]');
- A.textContent=G.disc?'○':'A';B.textContent=G.disc?'✕':'B';A.setAttribute('aria-label',G.disc?'Circle':'A');B.setAttribute('aria-label',G.disc?'Cross':'B');
+ A.textContent=G.disc?'○':'A';B.textContent=G.disc?'✕':'B';A.setAttribute('aria-label',G.disc?tr('Circle','Lingkaran'):'A');B.setAttribute('aria-label',G.disc?tr('Cross','Silang'):'B');
  if(G.disc)checkEmu().then(ok=>{if(!ok&&GAMES[cur].disc)setStat(NOEMU,true)});
  lcdTxt='';if(!keepHash)try{history.replaceState(null,'','#'+G.id)}catch(e){}}
 function finish(){mode='over';overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
@@ -497,7 +503,7 @@ function overlay(){const G=GAMES[cur],bl=(t*2.2|0)%2===0;
  if(mode==='ready'){const y=G.py;box(y,72);T(X,G.name.toUpperCase(),W/2,y+12,G.color,16,'center');if(bl)T(X,'PRESS START',W/2,y+36,P.pap,8,'center');T(X,G.hint,W/2,y+52,P.dim,8,'center')}
  else if(mode==='paused'){box(92,56);T(X,'PAUSED',W/2,104,P.yel,16,'center');T(X,'START TO RESUME',W/2,128,P.dim,8,'center')}
  else if(mode==='over'){box(64,108);T(X,S.win?'CLEARED!':'GAME OVER',W/2,78,S.win?P.grn:P.red,16,'center');T(X,'SCORE '+S.score,W/2,104,P.pap,8,'center');T(X,S.newBest?'NEW BEST!':'BEST '+(hi[G.id]||0),W/2,120,S.newBest?P.yel:P.dim,8,'center');if(bl&&overT>.6)T(X,'START TO PLAY AGAIN',W/2,146,P.pap,8,'center')}}
-function lcd(){const G=GAMES[cur],a=G.disc?ps.status:'Score '+S.score,b=G.disc?'':'Best '+(hi[G.id]||0);if(a+b!==lcdTxt){lcdTxt=a+b;$('score').textContent=a;$('best').textContent=b}}
+function lcd(){const G=GAMES[cur],a=G.disc?ps.status:tr('Score ','Skor ')+S.score,b=G.disc?'':tr('Best ','Rekor ')+(hi[G.id]||0);if(a+b!==lcdTxt){lcdTxt=a+b;$('score').textContent=a;$('best').textContent=b}}
 function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;const G=GAMES[cur];
  try{if(mode==='play'){G.update(S,dt,held);if(S.over)finish()}else if(mode==='over')overT+=dt;
   if(!ps.live&&!G.disc){G.draw(S,X,t);overlay()}lcd()}catch(e){console.error(e)}
@@ -506,54 +512,54 @@ function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
 /* disc drive panel */
 const setStat=(msg,err)=>{const el=$('dStat');el.textContent=msg||'';el.classList.toggle('err',!!err)};
 let emuOK=null;
-const NOEMU='This copy of Pocket Arcade has no emulator files, so it cannot play PS1 games here. Run the full folder, with its emulator folder, on Cloudflare Pages or a local server.';
+const NOEMU=tr('This copy of Pocket Arcade has no emulator files, so it cannot play PS1 games here. Run the full folder, with its emulator folder, on Cloudflare or a local server.','Salinan Pocket Arcade ini tidak punya file emulator, jadi tidak bisa memainkan game PS1 di sini. Jalankan folder lengkap beserta folder emulator-nya di Cloudflare atau server lokal.');
 const checkEmu=()=>emuOK!==null?Promise.resolve(emuOK):fetch('emulator/data/loader.js',{method:'HEAD',cache:'no-store'}).then(r=>emuOK=r.ok,()=>emuOK=false);
 const mb=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(n>=10485760?0:1)+' MB';
 const psSend=(i,v)=>{try{ps.frame&&ps.frame.contentWindow.postMessage({type:'btn',i,v},'*')}catch(e){}};
 function showFile(id,list){const n=$(id);if(!n.dataset.d)n.dataset.d=n.textContent;if(list.length){n.textContent=list.map(f=>f.name+' ('+mb(f.size)+')').join(', ');n.classList.add('on')}else{n.textContent=n.dataset.d;n.classList.remove('on')}}
-function eject(){if(ps.frame)ps.frame.remove();ps.frame=null;ps.pending=null;ps.live=false;document.body.classList.remove('ps1live');$('bEject').hidden=true;$('bInsert').textContent='Masukkan disc';ps.status=ps.files.length?'Disc siap':'Kosong'}
+function eject(){if(ps.frame)ps.frame.remove();ps.frame=null;ps.pending=null;ps.live=false;document.body.classList.remove('ps1live');$('bEject').hidden=true;$('bInsert').textContent=tr('Insert disc','Masukkan disc');ps.status=ps.files.length?tr('Disc ready','Disc siap'):tr('Empty','Kosong')}
 function mountPlayer(msg){const f=document.createElement('iframe');f.id='ps1f';f.title='PS1 emulator';f.allow='fullscreen; gamepad; autoplay';f.src='ps1.html';
  ps.pending=msg;ps.frame=f;ps.live=true;document.body.classList.add('ps1live');$('screen').appendChild(f)}
 async function insertDisc(){if(ps.busy)return;
- if(!ps.files.length){setStat('Pilih file game terlebih dahulu.',true);$('dp').scrollIntoView({block:'nearest'});return}
+ if(!ps.files.length){setStat(tr('Choose a game file first.','Pilih file game terlebih dahulu.'),true);$('dp').scrollIntoView({block:'nearest'});return}
  if(window.PAplayer&&PAplayer.locked('ps1')){PAplayer.ask(insertDisc);return}
- if(ps.files.some(f=>/\.cue$/i.test(f.name))&&!ps.files.some(f=>/\.(bin|img)$/i.test(f.name))){setStat('Pilih file CUE bersama file BIN atau IMG yang sesuai.',true);return}
+ if(ps.files.some(f=>/\.cue$/i.test(f.name))&&!ps.files.some(f=>/\.(bin|img)$/i.test(f.name))){setStat(tr('Choose the CUE file together with its matching BIN or IMG file.','Pilih file CUE bersama file BIN atau IMG yang sesuai.'),true);return}
  if(!(await checkEmu())){setStat(NOEMU,true);return}
- ps.busy=true;$('bInsert').disabled=true;eject();ps.status='Loading';
+ ps.busy=true;$('bInsert').disabled=true;eject();ps.status=tr('Loading','Memuat');
  try{let files=ps.files.slice();const cheats=PAmods.parseCheats($('tCheat').value),notes=[];
   if(ps.patch){const c=files.filter(f=>/\.(bin|img|iso|exe)$/i.test(f.name));
-   if(!c.length)throw new Error('A mod patch needs the raw disc image (.bin, .img or .iso). CHD, PBP and archive files cannot be patched.');
+   if(!c.length)throw new Error(tr('A mod patch needs the raw disc image (.bin, .img or .iso). CHD, PBP and archive files cannot be patched.','Patch mod butuh image disc mentah (.bin, .img atau .iso). File CHD, PBP dan arsip tidak bisa di-patch.'));
    const tg=c.find(f=>/track\s*0*1\D/i.test(f.name+' '))||c.reduce((a,b)=>b.size>a.size?b:a);
-   ps.status='Patching';setStat('Applying '+ps.patch.name+' to '+tg.name+'...');await new Promise(r=>setTimeout(r,40));
+   ps.status=tr('Patching','Menambal');setStat(tr('Applying ','Menerapkan ')+ps.patch.name+tr(' to ',' ke ')+tg.name+'...');await new Promise(r=>setTimeout(r,40));
    const r=await PAmods.applyPatch(tg,ps.patch);files=files.map(f=>f===tg?r.file:f);
-   notes.push(r.format+' patch applied to '+tg.name+'.');if(r.warn)notes.push('Warning: '+r.warn)}
+   notes.push(r.format+tr(' patch applied to ',' patch diterapkan ke ')+tg.name+'.');if(r.warn)notes.push(tr('Warning: ','Peringatan: ')+r.warn)}
   let game=files[0];
-  if(files.length>1){ps.status='Packing';game=await PAmods.zipStore(files,x=>setStat('Packing '+files.length+' files... '+Math.round(x*100)+'%'))}
+  if(files.length>1){ps.status=tr('Packing','Mengemas');game=await PAmods.zipStore(files,x=>setStat(tr('Packing ','Mengemas ')+files.length+tr(' files... ',' file... ')+Math.round(x*100)+'%'))}
   const main=files.find(f=>/\.(cue|m3u)$/i.test(f.name))||files[0];
   mountPlayer({type:'load',game,name:main.name.replace(/\.[^.]+$/,''),bios:ps.bios,cheats});
-  if(cheats.length)notes.push(cheats.length+(cheats.length>1?' cheats':' cheat')+' switched on.');
-  notes.push('Tekan Start game di layar konsol.');setStat(notes.join(' '),notes.some(n=>n.startsWith('Warning')));
-  ps.status='Terpasang';window.PAplayer&&PAplayer.play('ps1');$('bEject').hidden=false;$('bInsert').textContent='Muat ulang disc';
+  if(cheats.length)notes.push(cheats.length+(cheats.length>1?tr(' cheats',' cheat'):tr(' cheat',' cheat'))+tr(' switched on.',' aktif.'));
+  notes.push(tr('Press Start game on the console screen.','Tekan Start game di layar konsol.'));setStat(notes.join(' '),notes.some(n=>n.startsWith(tr('Warning','Peringatan'))));
+  ps.status=tr('Inserted','Terpasang');window.PAplayer&&PAplayer.play('ps1');$('bEject').hidden=false;$('bInsert').textContent=tr('Reinsert disc','Muat ulang disc');
   if(matchMedia('(max-width:820px)').matches||$('console').getBoundingClientRect().top<0)$('console').scrollIntoView({block:'start'});
- }catch(e){eject();ps.status='Error';setStat(e&&e.message?e.message:String(e),true)}
+ }catch(e){eject();ps.status=tr('Error','Galat');setStat(e&&e.message?e.message:String(e),true)}
  finally{ps.busy=false;$('bInsert').disabled=false}}
 $('fGame').addEventListener('change',e=>{ps.files=[...e.target.files];showFile('nGame',ps.files);
  const ready=ps.files.length>0;
- $('discName').textContent=ready?ps.files[0].name:'Menunggu disc';
- $('discHint').textContent=ready?'DISC SIAP':'PILIH FILE GAME';
+ $('discName').textContent=ready?ps.files[0].name:tr('Waiting for a disc','Menunggu disc');
+ $('discHint').textContent=ready?tr('DISC READY','DISC SIAP'):tr('CHOOSE A GAME FILE','PILIH FILE GAME');
  $('vinyl').classList.toggle('ready',ready);
  $('fGame').closest('label').classList.toggle('selected',ready);
- if(!ps.live)ps.status=ps.files.length?'Disc siap':'Kosong';emuOK===false?setStat(NOEMU,true):setStat(ps.files.length?'Disc siap dimuat.':'')});
-$('fPatch').addEventListener('change',e=>{const f=e.target.files[0];ps.patch=f||null;showFile('nPatch',f?[f]:[]);if(f)setStat(ps.live?'Patch chosen. Reinsert the disc to apply it.':'Patch chosen. It is applied when the disc goes in.')});
+ if(!ps.live)ps.status=ps.files.length?tr('Disc ready','Disc siap'):tr('Empty','Kosong');emuOK===false?setStat(NOEMU,true):setStat(ps.files.length?tr('The disc is ready to load.','Disc siap dimuat.'):'')});
+$('fPatch').addEventListener('change',e=>{const f=e.target.files[0];ps.patch=f||null;showFile('nPatch',f?[f]:[]);if(f)setStat(ps.live?tr('Patch chosen. Reinsert the disc to apply it.','Patch dipilih. Masukkan ulang disc untuk menerapkannya.'):tr('Patch chosen. It is applied when the disc goes in.','Patch dipilih. Patch diterapkan saat disc dimasukkan.'))});
 $('fBios').addEventListener('change',e=>{const f=e.target.files[0];ps.bios=f||null;showFile('nBios',f?[f]:[])});
 try{$('tCheat').value=localStorage.getItem('pocket-arcade-cheats')||''}catch(e){}
 $('tCheat').addEventListener('input',()=>{try{localStorage.setItem('pocket-arcade-cheats',$('tCheat').value)}catch(e){}});
 $('bInsert').addEventListener('click',insertDisc);
-$('bEject').addEventListener('click',()=>{eject();setStat('Disc dikeluarkan.')});
+$('bEject').addEventListener('click',()=>{eject();setStat(tr('Disc ejected.','Disc dikeluarkan.'))});
 addEventListener('message',e=>{if(!ps.frame||e.source!==ps.frame.contentWindow)return;const m=e.data||{};
  if(m.type==='ready'&&ps.pending){ps.frame.contentWindow.postMessage(ps.pending,'*');ps.pending=null}
- else if(m.type==='started'){ps.status='Playing';try{ps.frame.focus()}catch(_){}}
- else if(m.type==='error'){ps.status='Error';setStat(m.msg,true)}});
+ else if(m.type==='started'){ps.status=tr('Playing','Bermain');try{ps.frame.focus()}catch(_){}}
+ else if(m.type==='error'){ps.status=tr('Error','Galat');setStat(m.msg,true)}});
 
 /* input */
 const KEYS={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyZ:'a',Space:'a',KeyJ:'a',KeyX:'b',KeyK:'b',Enter:'start',KeyP:'start',KeyQ:'select'};
@@ -587,7 +593,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* rack + sound */
 function rack(){const el=$('carts'),list=GAMES.map((g,i)=>[g,i]).filter(([g])=>!g.disc);
- el.innerHTML=list.map(([g,i])=>'<button class="cart" type="button" data-i="'+i+'" aria-pressed="false" style="--c:'+g.color+'"><span class="lab"><canvas width="32" height="24" aria-hidden="true"></canvas></span><b>'+g.name+'</b><span class="g">'+g.blurb+'</span><span class="best">Best <strong data-best="'+g.id+'">0</strong></span></button>').join('');
+ el.innerHTML=list.map(([g,i])=>'<button class="cart" type="button" data-i="'+i+'" aria-pressed="false" style="--c:'+g.color+'"><span class="lab"><canvas width="32" height="24" aria-hidden="true"></canvas></span><b>'+g.name+'</b><span class="g">'+g.blurb+'</span><span class="best">'+tr('Best','Rekor')+' <strong data-best="'+g.id+'">0</strong></span></button>').join('');
  el.querySelectorAll('canvas').forEach((cn,k)=>list[k][0].icon(cn.getContext('2d')));
  $('discbox').innerHTML='<button class="case" type="button" data-i="'+GAMES.indexOf(PSX)+'" aria-pressed="false"><canvas width="32" height="32" aria-hidden="true"></canvas><span><b>'+PSX.name+'</b><span class="g">'+PSX.blurb+'</span></span></button>';
  PSX.icon($('discbox').querySelector('canvas').getContext('2d'));updBest();
@@ -595,7 +601,7 @@ function rack(){const el=$('carts'),list=GAMES.map((g,i)=>[g,i]).filter(([g])=>!
  document.querySelector('.rack').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;audioInit();load(+b.dataset.i);sfx('flip');if(GAMES[cur].disc)return;
   const con=$('console'),r=con.getBoundingClientRect();if(r.top<0||r.top>innerHeight*.5)con.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
   try{cv.focus({preventScroll:true})}catch(_){}})}
-function sndUI(){const b=$('snd');b.setAttribute('aria-pressed',String(snd));b.querySelector('span').textContent=snd?'Sound on':'Sound off'}
+function sndUI(){const b=$('snd');b.setAttribute('aria-pressed',String(snd));b.querySelector('span').textContent=snd?tr('Sound on','Suara nyala'):tr('Sound off','Suara mati')}
 $('snd').addEventListener('click',()=>{snd=!snd;if(snd)audioInit();try{localStorage.setItem('pocket-arcade-snd',snd?'1':'0')}catch(e){}sndUI();sfx('flip')});
 addEventListener('hashchange',()=>{const i=GAMES.findIndex(g=>'#'+g.id===location.hash);if(i>=0&&i!==cur)load(i,true)});
 

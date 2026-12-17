@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head>
+<html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pocket Arcade • 3D</title>
@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="icons/arcade-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="arcade/device.css">
+<script defer src="arcade/lang.js"></script>
 <script defer src="arcade/engine.js"></script>
 <script defer src="arcade/rules.js"></script>
 <script defer src="arcade/world.js"></script>
@@ -28,43 +29,44 @@
 <main>
 <header>
  <div class="logo"><svg viewBox="0 0 48 38" aria-hidden="true"><path d="M7 10Q8 5 14 5H34Q40 5 41 11L46 29C47 36 40 38 36 34L30 28H18L12 34C7 39 0 35 2 27Z" fill="#69f4d1"/><path stroke="#14203a" stroke-width="4" d="M10 16h12m-6-6v12"/><circle cx="31" cy="18" r="2.7"/><circle cx="37" cy="13" r="2.7"/></svg>POCKET <em>ARCADE</em></div>
- <nav><a href="classic.html" id="retro">Klasik</a><a href="classic.html#ps1">PS1 Disc</a><a href="dukung.html" class="give" title="Dukung pengembang lewat QRIS"><span aria-hidden="true">♥</span><b> Dukung</b></a>
- <button id="sound" aria-label="Suara"><svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5Z" fill="currentColor"/><path id="wave" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
- <button id="skin" aria-label="Ganti warna konsol" title="Ganti warna konsol"><svg viewBox="0 0 24 24"><path d="M11 3C5 3 2 8 2 12s4 9 9 9c4 0 1-4 4-5 4-1 7 0 7-5S16 3 11 3Z"/><path stroke-width="3" d="M7 12h.1M10 8h.1M15 8h.1M18 11h.1"/></svg></button></nav>
+ <nav><a href="classic.html" id="retro" data-id-text="Klasik">Classic</a><a href="classic.html#ps1">PS1 Disc</a><a href="dukung.html" class="give" title="Support the developer with QRIS" data-id-title="Dukung pengembang lewat QRIS"><span aria-hidden="true">♥</span><b data-id-text=" Dukung"> Support</b></a>
+ <button id="lang" type="button"><span class="on">EN</span><span>ID</span></button>
+ <button id="sound" aria-label="Sound" data-id-label="Suara"><svg viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5Z" fill="currentColor"/><path id="wave" d="M15 8q4 4 0 8m3-11q7 7 0 14"/></svg></button>
+ <button id="skin" aria-label="Change console color" title="Change console color" data-id-label="Ganti warna konsol" data-id-title="Ganti warna konsol"><svg viewBox="0 0 24 24"><path d="M11 3C5 3 2 8 2 12s4 9 9 9c4 0 1-4 4-5 4-1 7 0 7-5S16 3 11 3Z"/><path stroke-width="3" d="M7 12h.1M10 8h.1M15 8h.1M18 11h.1"/></svg></button></nav>
 </header>
 <section class="unit" id="device" aria-label="Pocket Arcade 3D">
  <div class="shoulder"></div><div class="shoulder rhs"></div>
  <div class="shell">
   <div class="side left">
    <button id="home" class="mini" aria-label="Menu" title="Menu"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8v9h-6v-6H9v6H3Z"/></svg></button>
-   <div class="stick" role="group" aria-label="Stik arah"><div></div></div>
+   <div class="stick" role="group" aria-label="Direction stick" data-id-label="Stik arah"><div></div></div>
    <div class="pad" aria-label="D-pad">
-    <button data-key="up" aria-label="Atas"></button><button data-key="right" aria-label="Kanan"></button>
-    <button data-key="down" aria-label="Bawah"></button><button data-key="left" aria-label="Kiri"></button>
+    <button data-key="up" aria-label="Up" data-id-label="Atas"></button><button data-key="right" aria-label="Right" data-id-label="Kanan"></button>
+    <button data-key="down" aria-label="Down" data-id-label="Bawah"></button><button data-key="left" aria-label="Left" data-id-label="Kiri"></button>
    </div><div class="grill"></div>
   </div>
   <div class="bezel">
    <div class="glass" id="glass">
-    <canvas id="sky"></canvas><canvas id="world" aria-label="Arena permainan"></canvas>
-    <section id="intro"><div id="genre"></div><h1 id="heading"></h1><button id="play"><span>▶</span> Main</button></section>
-    <div id="hud" hidden><b id="points"></b><strong id="stats"></strong><button id="pause" aria-label="Jeda">Ⅱ</button></div>
+    <canvas id="sky"></canvas><canvas id="world" aria-label="Game arena" data-id-label="Arena permainan"></canvas>
+    <section id="intro"><div id="genre"></div><h1 id="heading"></h1><button id="play"><span>▶</span> Play</button></section>
+    <div id="hud" hidden><b id="points"></b><strong id="stats"></strong><button id="pause" aria-label="Pause" data-id-label="Jeda">Ⅱ</button></div>
     <div id="mission" hidden></div>
     <div id="modal" hidden><span id="detail"></span><h2 id="title"></h2><b id="result"></b><div id="help"></div><div><button id="resume"></button><button id="exit">Menu</button></div></div>
-    <button id="expand" title="Perbesar" aria-label="Perbesar konsol"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+    <button id="expand" title="Enlarge" aria-label="Enlarge console" data-id-title="Perbesar" data-id-label="Perbesar konsol"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
    </div>
    <div class="mark"><i></i> POCKET ARCADE <i></i></div>
   </div>
   <div class="side right">
-   <button id="start" class="mini" aria-label="Mulai atau jeda" title="Mulai / Jeda"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
+   <button id="start" class="mini" aria-label="Start or pause" title="Start / Pause" data-id-label="Mulai atau jeda" data-id-title="Mulai / Jeda"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg></button>
    <div class="actions"><button data-key="x">X</button><button data-key="a">A</button><button data-key="b">B</button><button data-key="y">Y</button></div>
-   <div class="stick" role="group" aria-label="Stik arah"><div></div></div>
+   <div class="stick" role="group" aria-label="Direction stick" data-id-label="Stik arah"><div></div></div>
    <div class="grill"></div>
   </div>
  </div>
 </section>
 <div class="info"><span id="instructions"></span><span id="best"></span></div>
-<div id="appbar" hidden><span id="connection" role="status"></span><button type="button" id="install" aria-controls="howto">Pasang aplikasi</button></div>
-<div id="howto" hidden>Di iPhone atau iPad, buka di Safari lalu pilih Bagikan → Tambahkan ke Layar Utama. Di Chrome atau Edge, buka menu browser lalu pilih Instal aplikasi atau Tambahkan ke layar utama jika tersedia.</div>
-<section class="library"><div class="caption"><h2>Kartrid game</h2><div class="tools"><span id="total"></span><button id="random">Acak game</button></div></div><div id="filters" aria-label="Kelompok game"></div><div id="cards"></div></section>
-<a class="support" href="dukung.html"><span class="heart" aria-hidden="true">♥</span><span><b>Suka main di Pocket Arcade?</b><small>Semua game gratis dan tetap gratis. Traktir kopi untuk pengembang lewat QRIS.</small></span><span class="go">Dukung</span></a>
+<div id="appbar" hidden><span id="connection" role="status"></span><button type="button" id="install" aria-controls="howto" data-id-text="Pasang aplikasi">Install app</button></div>
+<div id="howto" hidden data-id-text="Di iPhone atau iPad, buka di Safari lalu pilih Bagikan → Tambahkan ke Layar Utama. Di Chrome atau Edge, buka menu browser lalu pilih Instal aplikasi atau Tambahkan ke layar utama jika tersedia.">On iPhone or iPad, open this page in Safari, then choose Share → Add to Home Screen. In Chrome or Edge, open the browser menu and choose Install app or Add to Home screen when it is offered.</div>
+<section class="library"><div class="caption"><h2 data-id-text="Kartrid game">Game cartridges</h2><div class="tools"><span id="total"></span><button id="random" data-id-text="Acak game">Random game</button></div></div><div id="filters" aria-label="Game groups" data-id-label="Kelompok game"></div><div id="cards"></div></section>
+<a class="support" href="dukung.html"><span class="heart" aria-hidden="true">♥</span><span><b data-id-text="Suka main di Pocket Arcade?">Enjoying Pocket Arcade?</b><small data-id-text="Semua game gratis dan tetap gratis. Traktir kopi untuk pengembang lewat QRIS.">Every game is free and will stay free. Buy the developer a coffee with QRIS.</small></span><span class="go" data-id-text="Dukung">Support</span></a>
 </main></body></html>

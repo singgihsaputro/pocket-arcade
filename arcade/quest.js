@@ -9,8 +9,8 @@ function cat(t){
  eyes(.38,.044,.72,.18,sin(t*2.7)>.98);soft(0,-.134,.745,.21,.15,.116,pink)
 }
 addCart({
- name:'Cloud Cat',genre:'Lompat tinggi',category:'Petualangan',palette:frost,pitch:1.48,scale:1.39,
- hint:'Kucing melompat otomatis. Gerakkan dengan ← → atau seret ke awan berikutnya. Raih 30 awan.',
+ name:'Cloud Cat',genre:T('High jump','Lompat tinggi'),category:'Petualangan',palette:frost,pitch:1.48,scale:1.39,
+ hint:T('The cat jumps by itself. Move with ← → or drag to the next cloud. Reach 30 clouds.','Kucing melompat otomatis. Gerakkan dengan ← → atau seret ke awan berikutnya. Raih 30 awan.'),
  cover:cat,
  start(s){
   Object.assign(s,{x:0,z:3.28,v:-10.4,scroll:0,top:0,clouds:[{x:0,z:4,num:0}]});
@@ -45,8 +45,8 @@ addCart({
 });
 
 addCart({
- name:'Orbit Dash',genre:'Lompatan orbit',category:'Petualangan',palette:night,pitch:1.48,
- hint:'Ketuk atau tekan A saat garis mengarah ke planet bercincin emas. Sambungkan 12 orbit.',
+ name:'Orbit Dash',genre:T('Orbit hopping','Lompatan orbit'),category:'Petualangan',palette:night,pitch:1.48,
+ hint:T('Tap or press A when the line points at a gold-ringed planet. Link 12 orbits.','Ketuk atau tekan A saat garis mengarah ke planet bercincin emas. Sambungkan 12 orbit.'),
  cover(t){orb(0,0,0,2.42,2.42,2.42,'#8775ff');ring(0,0,1.81,gold,0,32,.11);orb(1.81*cos(t*2),0,1.81*sin(t*2),.63,.63,.63,cream)},
  start(s){Object.assign(s,{cx:-3,cz:0,n:0,angle:1.21,x:-3+1.52*cos(1.21),z:1.52*sin(1.21),flight:false});this.next(s)},
  next(s){s.gx=s.cx>0?-3.46:3.46;s.gz=rnd(-2.76,2.76)},
@@ -83,8 +83,8 @@ function bloom(x,y,z,k,color,t){
  })
 }
 addCart({
- name:'Bloom Box',genre:'Kebun kilat',category:'Petualangan',palette:garden,...grid(3,3.08),
- hint:'Ketuk petak atau tekan A untuk menanam, menyiram tunas, lalu memetik bunga. Panen 18 sebelum layu.',
+ name:'Bloom Box',genre:T('Speed garden','Kebun kilat'),category:'Petualangan',palette:garden,...grid(3,3.08),
+ hint:T('Tap a plot or press A to plant, water the sprouts, then pick the flowers. Harvest 18 before they wilt.','Ketuk petak atau tekan A untuk menanam, menyiram tunas, lalu memetik bunga. Panen 18 sebelum layu.'),
  cover(t){drum(0,-.85,0,.96,1.02,'#cf6745');drum(0,-.35,0,1.12,.31,'#f48a4a');box(0,.34,0,.15,1.46,.14,mint);bloom(0,.86,0,1.53,rose,t)},
  start(s){s.i=4;s.left=55;s.plants=range(9,()=>({phase:0,age:0}));s.harvest=0},
  choose(s,i){
@@ -120,8 +120,8 @@ addCart({
 });
 
 addCart({
- name:'Beat Bots',genre:'Ritme',category:'Petualangan',palette:night,
- hint:'Ketuk lajur atau tekan ← ↑ ↓ → saat nada melewati garis putih. Raih 28 hit dari 40 nada.',
+ name:'Beat Bots',genre:T('Rhythm','Ritme'),category:'Petualangan',palette:night,
+ hint:T('Tap the lanes or press ← ↑ ↓ → as notes cross the white line. Hit 28 of 40 notes.','Ketuk lajur atau tekan ← ↑ ↓ → saat nada melewati garis putih. Raih 28 hit dari 40 nada.'),
  cover(t){
   group(0,0,0,0,0,0,1.31,()=>bot(rose,t));
   for(let i of [-1,1])soft(i*1.29,0,.34,.43,1.11,.77,ink)
@@ -169,8 +169,8 @@ function penguin(t){
  }
 }
 addCart({
- name:'Ice Slide',genre:'Labirin es',category:'Petualangan',palette:frost,...grid(7,1.411),swipe:true,scale:1.27,
- hint:'Usap atau gunakan panah. Penguin terus meluncur sampai terhalang. Raih bintang emas di 6 pulau.',
+ name:'Ice Slide',genre:T('Ice maze','Labirin es'),category:'Petualangan',palette:frost,...grid(7,1.411),swipe:true,scale:1.27,
+ hint:T('Swipe or use the arrows. The penguin slides until something stops it. Reach the gold star on 6 islands.','Usap atau gunakan panah. Penguin terus meluncur sampai terhalang. Raih bintang emas di 6 pulau.'),
  cover:penguin,
  start(s){s.level=0;s.steps=0;this.island(s)},
  glide(s,i,k){
@@ -206,7 +206,7 @@ addCart({
    if(++s.level===6){s.score+=Math.max(0,900-s.steps*9);won(s)}else this.island(s)
   }
  },
- stats:s=>'Pulau '+Math.min(s.level+1,6)+'/6 · '+s.steps+' langkah',
+ stats:s=>T('Island ','Pulau ')+Math.min(s.level+1,6)+'/6 · '+s.steps+T(' moves',' langkah'),
  paint(s,t){
   table(10.09,10.09,ice,sea);
   for(let i=0;i<49;i++){
@@ -221,8 +221,8 @@ addCart({
 });
 
 addCart({
- name:'Maze Moon',genre:'Ekspedisi',category:'Petualangan',palette:night,...grid(9,1.1),swipe:true,
- hint:'Panah atau usap untuk mengambil tiga kristal. Masuk ke portal hijau sebelum waktu habis.',
+ name:'Maze Moon',genre:T('Expedition','Ekspedisi'),category:'Petualangan',palette:night,...grid(9,1.1),swipe:true,
+ hint:T('Arrows or swipe to collect three crystals. Enter the green portal before time runs out.','Panah atau usap untuk mengambil tiga kristal. Masuk ke portal hijau sebelum waktu habis.'),
  cover(t){group(0,0,0,0,0,0,1.21,()=>bot(gold,t));gem(1.16,.32,.72,.91,aqua,t*3)},
  start(s){s.level=0;s.left=105;this.maze(s)},
  maze(s){

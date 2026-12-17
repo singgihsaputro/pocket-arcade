@@ -1,15 +1,15 @@
 // Turn-based games. The opponent commits one legal move after a short
 // delay, so pausing never leaves a timer running in the background.
 const duel={
- category:'Strategi',genre:'Lawan CPU',
+ category:'Strategi',genre:T('Versus CPU','Lawan CPU'),
  tick(s,d){
   if(s.think>0){s.think=Math.max(0,s.think-d);if(!s.think)this.computer(s)}
  },
  choose(s,i){if(!s.think&&!s.over)this.place(s,i,1)},
- stats:s=>s.think?'Giliran CPU':'Giliranmu · Toska'
+ stats:s=>s.think?T('CPU’s turn','Giliran CPU'):T('Your turn · Teal','Giliranmu · Toska')
 };
 function champion(s,side,bonus=650){
- s.over=true;s.win=side===1;s.verdict=side===1?'Kamu menang!':side===2?'CPU menang':'Seri';
+ s.over=true;s.win=side===1;s.verdict=side===1?T('You win!','Kamu menang!'):side===2?T('CPU wins','CPU menang'):T('Draw','Seri');
  if(s.win)s.score+=bonus
 }
 function topMove(moves,value){
@@ -41,7 +41,7 @@ function four(s,i,p){
 }
 addCart({
  ...duel,name:'Flux Four',palette:night,
- hint:'Pilih kolom dengan ketuk atau ← → dan A. Hubungkan 4 cakram toska mendatar, tegak, atau diagonal.',
+ hint:T('Pick a column by tapping or with ← → and A. Connect 4 teal discs across, down or diagonally.','Pilih kolom dengan ketuk atau ← → dan A. Hubungkan 4 cakram toska mendatar, tegak, atau diagonal.'),
  cover(){displayModel(1.11,()=>{for(let j=0;j<3;j++)for(let i=0;i<3;i++)piece(i-1,j-1,i===j?1:2)},.88)},
  start(s){s.cells=Array(42).fill(0);s.i=3;s.spin=0},
  landing(s,i){for(let j=35+i;j>=0;j-=7)if(!s.cells[j])return j;return -1},
@@ -75,7 +75,7 @@ addCart({
 
 addCart({
  ...duel,...grid(6),name:'Reef Flip',palette:reef,
- hint:'Pilih titik terang untuk mengapit dan membalik keping lawan. Kuasai lebih banyak petak saat papan penuh.',
+ hint:T('Pick a bright spot to trap and flip the rival’s pieces. Hold more squares when the board is full.','Pilih titik terang untuk mengapit dan membalik keping lawan. Kuasai lebih banyak petak saat papan penuh.'),
  cover(){displayModel(1.67,()=>{for(let i=0;i<4;i++){let a=i%2-.5,b=(i>>1)-.5,p=i===0||i===3?1:2;piece(a,b,p);mark(a,b,p)}},.76)},
  start(s){s.cells=Array(36).fill(0);s.i=8;for(let i of [14,21])s.cells[i]=2;for(let i of [15,20])s.cells[i]=1},
  flips(s,i,p){
@@ -112,7 +112,7 @@ addCart({
 
 addCart({
  ...duel,name:'Last Gem',palette:candySky,
- hint:'Ambil 1 sampai 3 kristal dari satu baris. Panah memilih, A mengambil, atau ketuk kristal. Ambil yang terakhir!',
+ hint:T('Take 1 to 3 crystals from one row. Arrows pick, A takes, or tap the crystals. Take the last one!','Ambil 1 sampai 3 kristal dari satu baris. Panah memilih, A mengambil, atau ketuk kristal. Ambil yang terakhir!'),
  cover(t){for(let i of [-1,0,1])gem(i*1.02,.34*cos(i*3+t),0,1.28,pieces[i+2],t)},
  start(s){s.piles=[3,5,7,9];s.row=1;s.n=1;s.round=1},
  act(s,k){
@@ -159,7 +159,7 @@ const squareEdges=i=>{
 const edgePos=i=>i<12?[(i%3-1)*2.76,(Math.floor(i/3)-1.5)*2.76]:[((i-12)%4-1.5)*2.76,(Math.floor((i-12)/4)-1)*2.76];
 addCart({
  ...duel,name:'Dot Town',palette:frost,
- hint:'Ketuk celah di antara titik atau pilih dengan panah dan A. Tutup kotak untuk merebutnya dan bermain lagi.',
+ hint:T('Tap the gap between two dots or pick it with the arrows and A. Close a box to claim it and move again.','Ketuk celah di antara titik atau pilih dengan panah dan A. Tutup kotak untuk merebutnya dan bermain lagi.'),
  cover(t){displayModel(1.11,()=>{
   box(0,0,0,2.44,.23,2.44,mint);
   for(let i of [-1,1])for(let j of [-1,1])orb(i*1.18,.25,j*1.18,.59,.59,.59,cream);
@@ -209,7 +209,7 @@ addCart({
 
 addCart({
  ...duel,...grid(5),name:'Isle Race',palette:garden,
- hint:'Mulai dari pojok toska. Pilih sel kosong di sebelah wilayahmu, atau lompat dua petak. Ubah tetangga lawan menjadi milikmu.',
+ hint:T('Start from the teal corner. Pick an empty cell next to your land, or jump two cells. Rival neighbors become yours.','Mulai dari pojok toska. Pilih sel kosong di sebelah wilayahmu, atau lompat dua petak. Ubah tetangga lawan menjadi milikmu.'),
  cover(t){for(let i of [-1,1])group(.83*i,0,0,-i*.24,0,0,.8,()=>bot(i===1?mint:rose,t))},
  start(s){s.i=20;s.cells=Array(25).fill(0);s.cells[20]=1;s.cells[4]=2},
  near(i,j){return Math.max(abs(i%5-j%5),abs((i/5|0)-(j/5|0)))},
@@ -243,7 +243,7 @@ addCart({
 
 addCart({
  ...duel,...grid(5),name:'Trail Trap',palette:night,
- hint:'Gerakkan bot toska ke ubin di sebelahnya, termasuk diagonal. Ubin lama runtuh. Buat CPU kehabisan langkah!',
+ hint:T('Move the teal bot to a neighboring tile, diagonals included. Old tiles crumble. Leave the CPU with no moves!','Gerakkan bot toska ke ubin di sebelahnya, termasuk diagonal. Ubin lama runtuh. Buat CPU kehabisan langkah!'),
  cover(t){displayModel(1.25,()=>{soft(0,-.78,0,2.36,.36,2.36,violet);bot(mint,t)},.14)},
  start(s){s.i=17;s.pawns=[null,22,2];s.gone=new Set()},
  options(s,p){

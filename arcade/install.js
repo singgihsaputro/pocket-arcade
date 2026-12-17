@@ -18,9 +18,9 @@
  };
  let ready=false,failed=false,update=false;
  function refresh(){
-  status.textContent=update?'Pembaruan tersedia. Tutup semua tab game lalu buka lagi.':
-   ready?(navigator.onLine?'Siap dimainkan offline':'Mode offline'):
-   failed?'Mode offline belum tersedia. Muat ulang saat terhubung.':'Menyiapkan game offline…'
+  status.textContent=update?T('Update available. Close every game tab, then open it again.','Pembaruan tersedia. Tutup semua tab game lalu buka lagi.'):
+   ready?(navigator.onLine?T('Ready to play offline','Siap dimainkan offline'):T('Offline mode','Mode offline')):
+   failed?T('Offline mode is not ready yet. Reload while online.','Mode offline belum tersedia. Muat ulang saat terhubung.'):T('Getting games ready for offline play…','Menyiapkan game offline…')
  }
  addEventListener('online',refresh);addEventListener('offline',refresh);refresh();
  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{

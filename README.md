@@ -55,6 +55,7 @@ node tests/arcade.cjs
 node tests/controls.cjs
 node tests/progression.cjs
 node tests/legends.cjs
+node tests/lang.cjs
 node tools/cache.cjs --check
 node tests/pwa.cjs
 node tools/standalone.cjs Pocket-Arcade.html
@@ -75,6 +76,7 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
+| `arcade/lang.js` | English by default, Indonesian on request: the EN/ID switch and `T()` |
 | `arcade/player.js` | The free games, the email form that unlocks the rest, and the visit and game-start records |
 | `worker/` | The Cloudflare Worker: `/api/player`, `/api/play` and the `/analytics` page |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare settings, and the files kept out of the upload |
@@ -141,10 +143,21 @@ the test):
 npx wrangler dev --var ANALYTICS_USER:test --var ANALYTICS_PASS:test
 ```
 
+## Languages
+
+The site opens in English. The EN/ID switch in the header (and in the PS1 menu) changes it to
+Indonesian; the choice is kept in the browser (`pocket-lang` in localStorage) and the page
+reloads in that language. `arcade/lang.js` provides `T('English','Indonesia')` for text set by
+scripts. Text written in the HTML is English, with the Indonesian version beside it in
+`data-id-text` (and `data-id-label`, `data-id-title`, `data-id-alt`, `data-id-placeholder` for
+attributes). Add both versions when you add text; `node tests/lang.cjs` checks the game hints.
+Game names stay the same in both languages, and the pixel text drawn inside the classic games is
+English in both.
+
 ## Support page (QRIS)
 
 `dukung.html` (served at `/dukung`) asks players for support through QRIS, like the SiapBerkas
-support page. The pink "Dukung" button in the 3D header and the link above the classic console
+support page. The pink "Support" ("Dukung") button in the 3D header and the link above the classic console
 open it. The QR code is `img/qris.jpg`; the recipient players see is **Ayok Ngaji**, and the
 page says so. To use another QRIS, replace that image and the name in `dukung.html`. The page
 and the image are in the offline cache, so run `node tools/cache.cjs` after changing either.

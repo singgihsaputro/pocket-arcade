@@ -3,6 +3,8 @@
    Supported patch formats: PPF 1/2/3, xdelta 3 (VCDIFF without secondary compression), BPS, IPS. */
 (function () {
   'use strict';
+  // T('English','Indonesia') comes from arcade/lang.js when the page loads it.
+  const tr = (en, id) => typeof globalThis.T === 'function' ? globalThis.T(en, id) : en;
   const CRC = new Uint32Array(256);
   for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; }
   function crc32(u8, prev) {
@@ -63,17 +65,17 @@
     const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
     let warn = null;
     if (src.length !== ss || crc32(src) !== dv.getUint32(p.length - 12, true)) warn = 'This patch was made for a different version of the game (checksum does not match).';
-    else if (crc32(out) !== dv.getUint32(p.length - 8, true)) warn = 'The patched game failed its checksum.';
+    else if (crc32(out) !== dv.getUint32(p.length - 8, true)) warn = tr('The patched game failed its checksum.', 'Game hasil patch gagal dalam pemeriksaan checksum.');
     return { parts: [out], warn };
   }
 
   /* ---------- PPF 1.0 / 2.0 / 3.0 ---------- */
   function ppf(src, p) {
     const magic = ascii(p, 0, 5), v = magic === 'PPF10' ? 1 : magic === 'PPF20' ? 2 : magic === 'PPF30' ? 3 : 0;
-    if (!v) throw new Error('Unknown PPF version.');
+    if (!v) throw new Error(tr('Unknown PPF version.', 'Versi PPF tidak dikenal.'));
     const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
     let o = 56, warn = null, check = false, undo = false, imgType = 0;
-    if (v === 2) { check = true; if (dv.getUint32(56, true) !== src.length) warn = 'This patch expects a different file size, so it may be for another version of the game.'; o = 60; }
+    if (v === 2) { check = true; if (dv.getUint32(56, true) !== src.length) warn = tr('This patch expects a different file size, so it may be for another version of the game.', 'Patch ini mengharapkan ukuran file yang berbeda, jadi mungkin untuk versi game yang lain.'); o = 60; }
     if (v === 3) { imgType = p[56]; check = p[57] === 1; undo = p[58] === 1; o = 60; }
     if (check) {
       const at = imgType === 1 ? 0x80A0 : 0x9320, blk = p.subarray(o, o + 1024); o += 1024;
@@ -111,8 +113,8 @@
   function vcdiff(src, p) {
     let o = 4;
     const hi = p[o++];
-    if (hi & 1) throw new Error('This xdelta patch uses secondary compression, which the browser patcher cannot read. Apply it on a computer with xdelta or Delta Patcher instead.');
-    if (hi & 2) throw new Error('This xdelta patch uses a custom code table, which is not supported.');
+    if (hi & 1) throw new Error(tr('This xdelta patch uses secondary compression, which the browser patcher cannot read. Apply it on a computer with xdelta or Delta Patcher instead.', 'Patch xdelta ini memakai kompresi sekunder yang tidak bisa dibaca patcher browser. Terapkan di komputer dengan xdelta atau Delta Patcher.'));
+    if (hi & 2) throw new Error(tr('This xdelta patch uses a custom code table, which is not supported.', 'Patch xdelta ini memakai tabel kode khusus yang tidak didukung.'));
     const num = () => { let v = 0, b; do { b = p[o++]; v = v * 128 + (b & 127); } while (b & 128); return v; };
     if (hi & 4) o += num();
     const tbl = codeTable(), chunks = []; let total = 0;
@@ -123,7 +125,7 @@
         seg = wi & 1 ? src.subarray(segPos, segPos + segLen) : concat(chunks, total).subarray(segPos, segPos + segLen);
       }
       num(); const tLen = num(), di = p[o++];
-      if (di) throw new Error('This xdelta patch uses compressed sections, which the browser patcher cannot read.');
+      if (di) throw new Error(tr('This xdelta patch uses compressed sections, which the browser patcher cannot read.', 'Patch xdelta ini memakai bagian terkompresi yang tidak bisa dibaca patcher browser.'));
       const dataLen = num(), instLen = num(), addrLen = num();
       if (wi & 4) o += 4;
       const ptr = { d: o, i: o + dataLen, a: o + dataLen + instLen }, iEnd = ptr.a;
@@ -171,7 +173,7 @@
   /* Returns { file, format, warn }. `file` keeps the original name so the emulator recognises it. */
   async function applyPatch(gameFile, patchFile) {
     const p = new Uint8Array(await patchFile.arrayBuffer()), fmt = detect(p);
-    if (!fmt) throw new Error('"' + patchFile.name + '" is not a PPF, xdelta, BPS or IPS patch.');
+    if (!fmt) throw new Error('"' + patchFile.name + tr('" is not a PPF, xdelta, BPS or IPS patch.', '" bukan patch PPF, xdelta, BPS, atau IPS.'));
     const src = new Uint8Array(await gameFile.arrayBuffer());
     const r = fmt === 'xdelta' ? vcdiff(src, p) : fmt === 'BPS' ? bps(src, p) : fmt === 'PPF' ? ppf(src, p) : ips(src, p);
     return { file: new File(r.parts, gameFile.name), format: fmt, warn: r.warn || null };

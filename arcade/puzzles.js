@@ -28,8 +28,8 @@ function jewel(x,y,z,j,k,t=0){
  if(j===5)soft(x,y,z,k*.79,k*.8,k*.79,c,PI/4)
 }
 addCart({
- name:'Gem Twist',genre:'Tukar permata',category:'Teka-teki',palette:candySky,...grid(6),
- hint:'Pilih dua permata bersebelahan dengan ketuk atau panah + A. Buat baris 3 atau lebih dalam 20 langkah.',
+ name:'Gem Twist',genre:T('Gem swap','Tukar permata'),category:'Teka-teki',palette:candySky,...grid(6),
+ hint:T('Pick two neighboring gems by tapping or with arrows + A. Make lines of 3 or more within 20 moves.','Pilih dua permata bersebelahan dengan ketuk atau panah + A. Buat baris 3 atau lebih dalam 20 langkah.'),
  cover(t){displayModel(1.06,()=>{for(let j=0;j<3;j++)jewel(j-1,.4*sin(t*4+j),j===1?.57:0,j,1.18,t)},.75)},
  start(s){s.i=14;s.first=-1;s.moves=20;s.wait=0;this.shuffle(s)},
  shuffle(s){
@@ -80,7 +80,7 @@ addCart({
   else if(!s.moves){s.over=true;s.win=s.score>=1200}
   else if(!this.legal(s))this.shuffle(s)
  },
- stats:s=>s.moves+' langkah · Target 1200',
+ stats:s=>s.moves+T(' moves · Target 1200',' langkah · Target 1200'),
  paint(s,t){
   this.base(s);
   s.cells.forEach((p,i)=>{
@@ -92,8 +92,8 @@ addCart({
 });
 
 addCart({
- name:'Glow Grid',genre:'Logika',category:'Teka-teki',palette:night,...grid(5),
- hint:'Nyalakan semua ubin. Ketuk atau A membalik ubin dan empat tetangganya. B membatalkan langkah.',secondary:true,
+ name:'Glow Grid',genre:T('Logic','Logika'),category:'Teka-teki',palette:night,...grid(5),
+ hint:T('Light every tile. Tap or A flips a tile and its four neighbors. B undoes a move.','Nyalakan semua ubin. Ketuk atau A membalik ubin dan empat tetangganya. B membatalkan langkah.'),secondary:true,
  cover(t){displayModel(1,()=>{for(let i=0;i<9;i++)soft(i%3-1,.2*sin(t*3+i),(i/3|0)-1,.94,.61,.94,i%2?mint:violet)},.79)},
  start(s){
   s.i=12;s.history=[];s.cells=Array(25).fill(true);s.proof=[];
@@ -106,7 +106,7 @@ addCart({
   if(s.cells.every(Boolean)){s.score=Math.max(80,1600-30*s.history.length);won(s)}
  },
  undo(s){let i=s.history.pop();if(i!=null){this.flip(s,i);s.i=i;sfx('tick')}},
- stats:s=>s.cells.filter(Boolean).length+'/25 · '+s.history.length+' langkah',
+ stats:s=>s.cells.filter(Boolean).length+'/25 · '+s.history.length+T(' moves',' langkah'),
  paint(s,t){
   this.base(s);s.cells.forEach((v,i)=>{
    let x=this.x(i),z=this.z(i);
@@ -127,8 +127,8 @@ function wires(mask,c){
  disk(0,0,.249,c,.51)
 }
 addCart({
- name:'Link Lab',genre:'Rangkaian listrik',category:'Teka-teki',palette:reef,...grid(5),
- hint:'Putar jalur dengan ketuk atau A. Sambungkan seluruh papan ke sumber kuning di tengah.',
+ name:'Link Lab',genre:T('Circuits','Rangkaian listrik'),category:'Teka-teki',palette:reef,...grid(5),
+ hint:T('Turn the pieces by tapping or with A. Connect the whole board to the yellow source in the middle.','Putar jalur dengan ketuk atau A. Sambungkan seluruh papan ke sumber kuning di tengah.'),
  cover(t){displayModel(1.35,()=>{box(0,0,0,2,.63,2,ink,t*.36);group(0,.05,0,t*.36,0,0,1,()=>wires(11,mint));gem(0,.86,0,.65,gold,t)},.85)},
  start(s){
   let a=s.cells=Array(25).fill(0),tree=[12];s.i=12;s.moves=0;
@@ -150,7 +150,7 @@ addCart({
  choose(s,i){s.cells[i]=spinBits(s.cells[i]);s.moves++;this.check(s);sfx('pad');
   if(s.live.size===25){s.score=Math.max(100,2500-s.moves*24);won(s)}
  },
- stats:s=>s.live.size+'/25 · '+s.moves+' putaran',
+ stats:s=>s.live.size+'/25 · '+s.moves+T(' turns',' putaran'),
  paint(s,t){
   this.base(s,ink);s.cells.forEach((m,i)=>group(this.x(i),0,this.z(i),0,0,0,1,()=>{
    box(0,.16,0,1.76,.4,1.76,s.live.has(i)?'#14676f':'#31375c');wires(m,s.live.has(i)?mint:'#8589af');
@@ -169,8 +169,8 @@ function crate(x,y,z,k){
  })
 }
 addCart({
- name:'Box Bot',category:'Teka-teki',genre:'Dorong kotak',palette:sunset,...grid(7,1.392),swipe:true,secondary:true,
- hint:'Dorong kotak ke lingkaran hijau dengan panah atau usap. B untuk mundur, A untuk mengulang ruangan.',
+ name:'Box Bot',category:'Teka-teki',genre:T('Box pushing','Dorong kotak'),palette:sunset,...grid(7,1.392),swipe:true,secondary:true,
+ hint:T('Push the boxes onto the green circles with the arrows or a swipe. B steps back, A restarts the room.','Dorong kotak ke lingkaran hijau dengan panah atau usap. B untuk mundur, A untuk mengulang ruangan.'),
  cover(t){group(-.53,.013,0,0,0,0,1.12,()=>bot(mint,t));group(.93,-.31,.52,.47,.29,0,1,()=>crate(0,0,0,1.19))},
  levels:[
  ['#######','#  .  #','#     #','#  $  #','#     #','#  @  #','#######'],
@@ -198,7 +198,7 @@ addCart({
   }
  },
  tapAt(){},
- stats:s=>'Ruang '+Math.min(5,s.level+1)+'/5 · '+s.moves+' langkah',
+ stats:s=>T('Room ','Ruang ')+Math.min(5,s.level+1)+'/5 · '+s.moves+T(' moves',' langkah'),
  paint(s,t){
   table(9.85,9.85,'#524251',orange);
   for(let i of s.wall)box(this.x(i),.31,this.z(i),1.36,.75,1.36,'#85637c');
@@ -211,8 +211,8 @@ addCart({
 const pads4=[rose,aqua,gold,mint];
 pads4.forEach((c,i)=>SFX['tone'+i]=[[392,494,587,784][i],.27,'sine',.12,0]);
 addCart({
- name:'Echo Pop',category:'Teka-teki',genre:'Ingat nada',palette:night,...grid(2,4.14),
- hint:'Lihat urutan cahaya, lalu tirukan dengan mengetuk panel atau panah + A. Selesaikan 10 putaran.',
+ name:'Echo Pop',category:'Teka-teki',genre:T('Tone memory','Ingat nada'),palette:night,...grid(2,4.14),
+ hint:T('Watch the light sequence, then repeat it by tapping the panels or with arrows + A. Clear 10 rounds.','Lihat urutan cahaya, lalu tirukan dengan mengetuk panel atau panah + A. Selesaikan 10 putaran.'),
  cover(t){displayModel(.91,()=>{pads4.forEach((c,i)=>soft(i%2*1.69-.84,i===(t*3|0)%4?.62:0,(i>>1)*1.69-.84,1.58,.79,1.58,c))},.86)},
  start(s){s.i=0;s.seq=[ri(0,3)];this.replay(s)},
  replay(s){s.playback=true;s.step=-1;s.wait=.61;s.lit=-1;s.at=0},
@@ -233,7 +233,7 @@ addCart({
    s.seq.push(ri(0,3));this.replay(s);s.wait=.85
   }
  },
- stats:s=>hearts(s)+' · '+s.seq.length+'/10 · '+(s.playback?'Lihat':'Tirukan'),
+ stats:s=>hearts(s)+' · '+s.seq.length+'/10 · '+(s.playback?T('Watch','Lihat'):T('Repeat','Tirukan')),
  paint(s,t){
   this.base(s);
   pads4.forEach((c,i)=>{
@@ -246,8 +246,8 @@ addCart({
 });
 
 addCart({
- name:'Prism Rain',category:'Teka-teki',genre:'Susun warna',palette:night,swipe:true,tapAction:true,
- hint:'← → untuk menggeser, A atau ketuk menukar warna, ↓ untuk menjatuhkan. Hubungkan 4 warna yang sama.',
+ name:'Prism Rain',category:'Teka-teki',genre:T('Color stacking','Susun warna'),palette:night,swipe:true,tapAction:true,
+ hint:T('← → to shift, A or tap to swap colors, ↓ to drop. Connect 4 of the same color.','← → untuk menggeser, A atau ketuk menukar warna, ↓ untuk menjatuhkan. Hubungkan 4 warna yang sama.'),
  cover(t){displayModel(1,()=>{for(let i=0;i<7;i++)orb(i%3-1,0,(i/3|0)-1,1,1,1,pieces[(i+1)%4])},.92)},
  start(s){s.cols=range(6,()=>[]);s.total=0;this.next(s)},
  next(s){s.col=2;s.pair=[ri(0,3),ri(0,3)];s.y=8.65;if(s.cols[s.col].length>=9)s.over=true},

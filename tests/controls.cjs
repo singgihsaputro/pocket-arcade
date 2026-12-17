@@ -65,7 +65,7 @@ context.navigator.getGamepads=()=>[];handler.gamepaddisconnected();console.log('
 els.home.onclick();
 for(let b of els.filters.children){
  b.onclick();const n=els.cards.children.filter(c=>!c.hidden).length;
- assert.equal(n,b.textContent==='Semua'?54:6);
+ assert.equal(n,b.dataset.category==='Semua'?54:6);
  run('browse(1)');assert(!els.cards.children[run('id')].hidden)
 }
 els.filters.children[0].onclick();
