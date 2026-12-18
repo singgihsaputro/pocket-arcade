@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151431">
+<title>Wildbyte · Pocket Arcade</title>
+<link rel="stylesheet" href="wildbyte/style.css">
+<script defer src="arcade/lang.js"></script>
+<script defer src="ants/three.min.js"></script>
+<script defer src="wildbyte/rules.js"></script>
+<script defer src="wildbyte/scene.js"></script>
+<script defer src="wildbyte/play.js"></script>
+<script defer src="arcade/install.js"></script>
+</head>
+<body>
+<main>
+ <canvas id="scene" aria-label="Wildbyte 3D"></canvas>
+ <header>
+  <a id="back" aria-label="Pocket Arcade" href="index.html"><svg viewBox="0 0 24 24"><path d="M12 4l-8 8 8 8M5 12h16"/></svg></a>
+  <h1>WILD<em>BYTE</em></h1>
+  <button id="lang">EN / ID</button>
+  <button id="audio" aria-label="Sound" data-id-label="Suara"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+  <button id="help" aria-label="How to play" data-id-label="Cara main">?</button>
+ </header>
+ <section id="status">
+  <div class="panel" id="me"><small></small><strong></strong><div class="bar"><i></i></div><span></span></div>
+  <div id="course"><b></b><strong></strong><div></div></div>
+  <div class="panel" id="them"><small></small><strong></strong><div class="bar"><i></i></div><span></span></div>
+ </section>
+ <aside id="float" aria-hidden="true"></aside>
+ <footer>
+  <div id="turn"><b></b><span id="log" role="status"></span><button id="roster"></button></div>
+  <div id="actions"><button></button><button></button><button></button><button></button></div>
+ </footer>
+ <dialog id="dialog"><section><div id="label"></div><h2></h2><div id="content"></div><div id="choices"></div></section></dialog>
+ <div id="error" hidden data-id-text="Aktifkan WebGL di browser untuk bermain Wildbyte.">Enable WebGL in your browser to play Wildbyte.</div>
+</main>
+</body></html>

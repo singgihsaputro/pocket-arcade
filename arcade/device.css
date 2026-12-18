@@ -149,3 +149,15 @@ nav a[href$="#ps1"]:hover{border-color:var(--mint)}
 .volley svg,.volley b{flex-shrink:0}
 @media(max-width:790px){.volley span{display:none}}
 @media(max-width:445px){.volley strong{max-width:170px}.volley em{display:block}}
+.specials{display:grid;grid-template-columns:1.15fr 1fr;gap:12px;margin:-1vh 0 3vh}
+.specials .volley{margin:0;gap:10px;padding-inline:12px}
+.specials .volley strong{font-size:clamp(15px,1.65vw,20px)}
+.specials .volley b{padding-inline:15px}
+.specials .wild{background:radial-gradient(ellipse at 12% 105%,#9856ac,transparent 48%),linear-gradient(120deg,#603ba0,#24245b 72%,#523689);border-color:#d5a9ff70}
+.specials .wild b{background:#c6ff65}
+.specials .wild em{color:#c6ff65;display:inline}
+.specials .wild span{color:#f8e4ff}
+.zoom .specials{display:none}
+@media(max-width:1160px){.specials .volley span{display:none}}
+@media(max-width:810px){.specials .volley{gap:6px;padding:6px 8px}.specials .volley svg{height:32px}.specials .volley b{padding-inline:9px}.specials .volley strong{font-size:14px}}
+@media(max-width:655px){.specials{grid-template-columns:1fr;gap:7px;margin-bottom:16px}.specials .volley{padding:5px 12px;gap:9px}.specials .volley strong{max-width:none;font-size:16px}.specials .volley em{display:inline}.specials .volley b{padding-inline:14px}}

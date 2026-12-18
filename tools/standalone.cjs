@@ -14,6 +14,7 @@ let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon
 .replace(/<a href="classic.html".*?<\/a><a href="classic.html#ps1">.*?<\/a><a href="dukung.html".*?<\/a>/,'')
 .replace(/<a href="feedback.html".*?<\/a>/,'');
 let code=scripts.join('\n').replace(/ *\$\('retro'\).href=.*?;/,'').replace(/ *if\(location.hash==='#ps1'\).*?return\}/,'');
+html=html.replace('href="wildbyte.html"','href="https://pocket-arcade.singdev.workers.dev/wildbyte.html" target="_blank" rel="noopener"');
 html=html.replace('href="ant-volley.html"','href="'+require('./volley.cjs')+'" target="_blank" rel="noopener"');
 html=html.replace('</body>',()=>'<script>\n'+code+'\n</script>\n<!--\n'+get('arcade/fonts/LICENSE')+'\n-->\n</body>');
 fs.writeFileSync(process.argv[2],html);

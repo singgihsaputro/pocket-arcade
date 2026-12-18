@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Pocket Arcade 3D",
   "short_name": "Pocket Arcade",
-  "description": "A 3D handheld with Perjuangan Semut Reborn, 54 cartridges, two-player mode, monsters, a farm and duels.",
+  "description": "A 3D handheld with Wildbyte, Perjuangan Semut Reborn, 54 cartridges, two-player mode, monsters, a farm and duels.",
   "lang": "en",
   "categories": ["games", "entertainment"],
   "start_url": "./",
@@ -17,6 +17,7 @@
   ],
   "shortcuts": [
     {"name":"Perjuangan Semut Reborn","url":"./ant-volley.html"},
+    {"name":"Wildbyte","url":"./wildbyte.html"},
     {"name":"Monster hunt","url":"./#rimbagem"},
     {"name":"Village farm","url":"./#dewacre"},
     {"name":"Arena duel","url":"./#titanring"},

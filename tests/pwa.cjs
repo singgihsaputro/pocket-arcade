@@ -47,14 +47,14 @@ async function test(scope){
  for(const shortcut of manifest.shortcuts.filter(s=>!s.url.startsWith('./#'))){
   assert.deepEqual(await fire('fetch',new Request(new URL(shortcut.url,scope))),read(shortcut.url.slice(2)))
  }
- for(const page of ['classic','dukung','feedback','ant-volley']){
+ for(const page of ['classic','dukung','feedback','ant-volley','wildbyte']){
   assert.deepEqual(await fire('fetch',new Request(scope+page)),read(page+'.html'))
  }
  assert.deepEqual(await fire('fetch',new Request(scope+'img/qris.jpg')),read('img/qris.jpg'));
  for(const path of ['private.rom','ps1.html','emulator/loader.js','sw.js']){
   assert.equal(fire('fetch',new Request(scope+path)),undefined)
  }
- for(const [,file] of read('ant-volley.html').toString().matchAll(/(?:src|href)="([^"]+)"/g)){
+ for(const page of ['ant-volley.html','wildbyte.html'])for(const [,file] of read(page).toString().matchAll(/(?:src|href)="([^"]+)"/g)){
   assert.deepEqual(await fire('fetch',new Request(scope+file)),read(file))
  }
  assert.equal(fire('fetch',new Request(scope,{method:'POST'})),undefined);

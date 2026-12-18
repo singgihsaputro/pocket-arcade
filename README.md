@@ -1,6 +1,14 @@
 # Pocket Arcade 3D
 
-55 games including Perjuangan Semut Reborn and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+56 games including Wildbyte, Perjuangan Semut Reborn and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+
+## Wildbyte
+
+Open the Wildbyte banner or `wildbyte.html` for a six-stage single-player 3D league. Choose a wild fighter from Team before the first move. Defeat Circuit rivals to recruit them. Selecting a Circuit fighter reverses the matchup.
+
+Tap a move or press 1–4. The status line shows the next enemy attack. Guard restores up to 8 HP, blocks 85% of damage and charges energy. Spend two energy on an elemental attack or three to evolve and pierce a shield. Evolution lasts for the duel. The roster, wins, stage and chosen fighter are stored locally on this browser. Refreshing restarts the current duel.
+
+Wildbyte requires WebGL and runs offline after the PWA downloads its assets. For a single-file edition with the 3D renderer, fonts and licenses included, run `node tools/wildbyte.cjs Wildbyte.html`.
 
 ## Perjuangan Semut Reborn
 
@@ -26,7 +34,7 @@ Serve the repository root over HTTPS, either at the origin root or in its own su
 
 1. Visit the site online and wait for **Siap dimainkan offline**.
 2. Select **Pasang aplikasi**. If the browser does not offer a direct prompt, use its install menu. On iOS use Safari → Share → Add to Home Screen.
-3. The 54 cartridges run from the local cache. Perjuangan Semut Reborn requires an online session. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
+3. Wildbyte and the 54 cartridges run from the local cache. Perjuangan Semut Reborn requires an online session. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
 
 For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. Wrangler also regenerates the release hash on deployment. Online launches revalidate assets. The service worker keeps a complete snapshot for offline use. The arcade, Classic and Reborn check for updates on launch, reconnect, resume and every minute while visible. Updated tabs reload automatically once gameplay and dialogs are closed.
 
@@ -73,6 +81,7 @@ node tests/arcade.cjs
 node tests/controls.cjs
 node tests/progression.cjs
 node tests/legends.cjs
+node tests/wildbyte.cjs
 node tests/volley.cjs
 node tests/reborn.cjs
 node tests/lang.cjs
@@ -83,7 +92,7 @@ node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains 54 cartridges and opens the online campaign in a new tab. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains 54 cartridges and links to the hosted editions of Wildbyte and Perjuangan Semut Reborn. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 

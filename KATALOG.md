@@ -1,4 +1,4 @@
-# Pocket Arcade • 55 game
+# Pocket Arcade • 56 game
 
 Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. Gunakan panah atau WASD, spasi untuk A, dan tombol B untuk aksi kedua. Di ponsel, gunakan kontrol konsol atau sentuh area permainan. Tautan di bawah ini berlaku ketika proyek dijalankan melalui server web.
 
@@ -106,8 +106,9 @@ Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. G
 | No. | Game | Cara bermain |
 | --- | --- | --- |
 | 55 | [Perjuangan Semut Reborn](ant-volley.html) | Masuk dengan Google. Pilih peluru, armor dan kekuatan sesuai kapasitas. Kalahkan semua musuh untuk membuka stage dan item baru. Bisa juga berduel di satu perangkat. |
+| 56 | [Wildbyte](wildbyte.html) | Pilih monster lewat Tim sebelum giliran pertama. Gunakan 1–4 untuk menyerang, memakai jurus elemen, menangkis, atau berevolusi. Menangkan duel untuk merekrut monster digital. Koleksi dan progres enam stage tersimpan di browser. |
 
-### Hadiah kampanye
+### Hadiah kampanye Perjuangan Semut Reborn
 
 Kapasitas awal 4 poin. Armor daun dan trio beri masing-masing memakai 2 poin. Setiap pemain mendapat biji tanpa batas, satu roket dan satu bom besar. Hanya satu armor yang bisa dipakai sekaligus.
 
