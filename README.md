@@ -1,6 +1,12 @@
 # Pocket Arcade 3D
 
-54 3D arcade games in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+55 games including the full-screen Ant Volley duel and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+
+## Ant Volley
+
+Open the **Ant Volley** banner above the handheld or visit `ant-volley.html`. Choose one of three gardens, then play against the CPU or pass the same device between two players. Drag toward the target or adjust the sliders. Up/down change angle, left/right change power, 1–3 select ammunition, Space fires and Escape pauses. Wind changes after both players fire. Direct hits and splash damage reduce health. Explosions cut craters into the terrain.
+
+The web edition uses the existing email unlock and play counter. The portable HTML editions run locally without the sign-up form, analytics or network requests. Use a WebGL-enabled browser. Ant Volley uses Three.js 0.160.1, distributed locally with its MIT license in `ants/THREE-LICENSE.txt`. Its artwork is procedural.
 
 ## Install and play offline
 
@@ -8,7 +14,7 @@ Serve the repository root over HTTPS, either at the origin root or in its own su
 
 1. Visit the site online and wait for **Siap dimainkan offline**.
 2. Select **Pasang aplikasi**. If the browser does not offer a direct prompt, use its install menu. On iOS use Safari → Share → Add to Home Screen.
-3. All 54 3D cartridges run from local cache. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
+3. Ant Volley and the 54 cartridges run from the local cache. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
 
 For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. An updated cache takes effect after all tabs and windows of the previous version close.
 
@@ -48,13 +54,15 @@ In Berdua games, two players share a single device. Use the left and right halve
 
 ## Development
 
-The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. No third-party runtime is needed. Run the checks with Node.js 18 or later.
+The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. The 54 cartridge renderer is independent of the dedicated Three.js scene. Run the checks with Node.js 18 or later.
 
 ```sh
 node tests/arcade.cjs
 node tests/controls.cjs
 node tests/progression.cjs
 node tests/legends.cjs
+node tests/volley.cjs
+node tools/volley.cjs Ant-Volley.html
 node tests/lang.cjs
 node tools/cache.cjs --check
 node tests/pwa.cjs
@@ -62,7 +70,7 @@ node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains all 54 3D games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains all 55 games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 

@@ -1,4 +1,4 @@
-# Pocket Arcade • 54 game
+# Pocket Arcade • 55 game
 
 Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. Gunakan panah atau WASD, spasi untuk A, dan tombol B untuk aksi kedua. Di ponsel, gunakan kontrol konsol atau sentuh area permainan. Tautan di bawah ini berlaku ketika proyek dijalankan melalui server web.
 
@@ -100,3 +100,9 @@ Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. G
 | 52 | [Titan Ring](index.html#titanring) | Stik untuk mengitari robot. A pukul dari dekat, B gelombang setelah 3 hit. Hindari lingkaran merah! Kalahkan 3 robot. |
 | 53 | [Neon Clash](index.html#neonclash) | ← → maju mundur, ↑ lompat, A kombo, tahan B untuk menangkis. Serang balik setelah tangkisan. Menangkan dua ronde. |
 | 54 | [Rune Relay](index.html#runerelay) | ← → ganti teman. Api unggul atas Daun, Daun atas Air, Air atas Api. A serang, B pulihkan 5 HP dengan 2 rune. Menang 5 duel. |
+
+## Menu khusus
+
+| No. | Game | Cara bermain |
+| --- | --- | --- |
+| 55 | [Ant Volley](ant-volley.html) | Tantang CPU atau teman di satu perangkat. Pilih arena dan amunisi, lalu geser untuk membidik. Atur sudut dan tenaga sesuai angin. Tekan Tembak atau Spasi. |

@@ -136,3 +136,12 @@ nav a[href$="#ps1"]:hover{border-color:var(--mint)}
 @media(max-width:600px){nav a[href$="#ps1"]{padding:5px 7px;gap:4px}}
 @media(max-width:410px){nav a[href$="#ps1"]:before{display:none}}
 @media(max-width:380px){nav a[href$="#ps1"]{padding:4px 6px}}
+/* Full-screen garden duel, separate from the cartridge controls. */
+.volley{display:flex;align-items:center;gap:14px;margin:-1vh auto 3vh;padding:7px 16px;border:1px solid #73f4ce5c;border-radius:17px;background:radial-gradient(ellipse at 13% 110%,#46765f,transparent 45%),linear-gradient(110deg,#145250,#162946 70%,#14504c);box-shadow:0 8px 24px #07112344}
+.volley svg{height:45px;filter:drop-shadow(0 3px 3px #06152a77);transition:transform .25s}
+.volley:hover svg{transform:rotate(-10deg) scale(1.1)}
+.volley strong{font:italic 900 22px Pop,sans-serif;letter-spacing:-.04em;white-space:nowrap}
+.volley em{color:#ffde52}.volley span{font-size:13px;color:#cdffef}
+.volley b{margin-left:auto;border-radius:20px;background:#ffdf5e;color:#232039;font-size:14px;padding:6px 23px}
+.zoom .volley{display:none}
+@media(max-width:680px){.volley{margin:0 0 18px;gap:9px;padding:6px 11px}.volley span{display:none}.volley svg{height:35px}.volley strong{font-size:18px}.volley b{font-size:12px;padding:6px 15px}}
