@@ -51,9 +51,15 @@ function Garden(canvas) {
   }
   const tex=new G.CanvasTexture(cn);tex.colorSpace=G.SRGBColorSpace;return tex
  }
- const skies=[];
+ // Additional regions pair the new silhouettes with a shifted seasonal palette.
+ for(let n=9;n<V.stages.length;n++){
+  const origin=palettes[[3,1,0,5,6,2,8,7,3,1,6,4,5,2,8][n-9]];
+  palettes.push(origin.map((v,i)=>new G.Color(v).offsetHSL((n%4-1.5)*.055,0,i===3?.03:0).getHex()))
+ }
+
+
  function ant(index){
-  const suit=[0x039c88,0xe33c36,0x954bb7,0xe17d16][index],trim=[0x45e2bb,0xff8952,0xf296ff,0xffdc56][index],face=0x303054;
+  const suit=[0x039c88,0xe33c36,0x954bb7,0xe17d16,0x336bd3][index],trim=[0x45e2bb,0xff8952,0xf296ff,0xffdc56,0x76efff][index],face=0x303054;
   const root=group(scene),body=group(root,0,.77,0),head=group(body,0,.82,0),legs=[],feelers=[],lids=[];
   ball(body,ink,0,.02,-.64,.48,.42,.68,42);
   for(let j=0;j<2;j++)ball(body,0x594369,0,.035,-.81-j*.2,.473-.062*j,.41-.05*j,.08,30);
@@ -143,9 +149,25 @@ function Garden(canvas) {
    const k=j*TAU/7;
    piece(ice,tip,j%2?0xbfffff:0x50dcfc,.84*cos(k),.53,.72*sin(k),.24,1.2+.42*sin(k*3),.24,55).rotation.z=-.36*cos(k)
   }
-  return {root,head,body,crown,mouth,scars,critical,starSpin,ice,shell,legs,feelers,lids,tube,pellet,shade,armor,plates,badge,bar,fill}
+  const blackEye=group(head),stitches=group(head),flank=index?1:-1;
+  ball(blackEye,0x742963,.31*flank,-.02,.68,.286,.24,.115);
+  ball(blackEye,0xaa5185,.31*flank,-.06,.762,.235,.105,.052);
+  ball(blackEye,0x271833,.31*flank,.002,.815,.204,.028,.026).rotation.z=flank*.16;
+  // Large crossed plasters sit on the helmet and remain clear in profile.
+  for(const side of [-1,1]){
+   const patch=group(stitches,side*.53,.58,.47);
+   patch.rotation.y=side*.68;patch.rotation.x=-.25;
+   for(const k of [-1,1]){
+    const tape=piece(patch,box,0xffedb8,0,0,.018*k,.5,.112,.054);
+    tape.rotation.z=k*.69
+   }
+   piece(patch,box,0xdd8a5e,0,0,.065,.14,.14,.036);
+   ball(scars,0x874152,.5*side,-.16,.545,.18,.12,.092);
+   ball(scars,0xffdd9c,.5*side,-.165,.62,.16,.068,.058).rotation.z=side*.47
+  }
+  return {root,head,body,blackEye,stitches,crown,mouth,scars,critical,starSpin,ice,shell,legs,feelers,lids,tube,pellet,shade,armor,plates,badge,bar,fill}
  }
- const actors=[0,1,2,3].map(ant);
+ const actors=[0,1,2,3,4].map(ant);
  function pose(a,i,t,menu,angle,ammo){
   const dir=i?-1:1,b=sin(t*3.9+i),kick=a.kick||0,hurt=a.hurt||0;
   a.body.position.y=.77+.032*b+.34*hurt;
@@ -197,18 +219,50 @@ function Garden(canvas) {
   if(env){scene.remove(env);env.traverse(o=>{if(o.isInstancedMesh)o.dispose()})}
   env=group(scene);theme=n;
   const [sky,haze,leaf,grass,cap,petals,clay]=palettes[n];
-  scene.background=skies[n]??=backdrop(sky,haze);scene.fog=new G.Fog(haze,12.9,34);
+  scene.background?.dispose();scene.background=backdrop(sky,haze);scene.fog=new G.Fog(haze,12.9,34);
   hemi.intensity=n===2?1.05:1.5;sun.color.set(n===2?0xb4ddff:0xffedce);
   rim.color.set(n===2?0xff94ff:0xffed95);
-  for(let j=0;j<14;j++){
-   const x=(j-7)*5.4;
+  for(let j=0;j<21;j++){
+   const x=(j-10)*5.4;
    dot(env,leaf,x,-4,-24,7,8+sin(j*5)*4,5);
    dot(env,grass,x,-4,-16,4.7,6+cos(3*j)*2,4);
    for(let h=-1;h<2;h++){
     const tall=2.9+1.42*sin(j*3+h);
     dot(env,leaf,x+h*1.42,-.8,-11,1.26,tall,.62).rotation.z=h*.46
    }
-   if(n===3||n===7){
+   if(n>=9){
+    const family=(n-9)%5;
+    const h=4.5+1.7*sin(j*2.2+n);
+    if(family===0){
+     rod(env,clay,[x,-3,-10],[x,h,-10],.32);
+     for(let k=0;k<3;k++)piece(env,tip,k===2?petals:leaf,x,h-2.2+k*1.4,-10,2.9-k*.52,4.4,2.9-k*.52)
+    }else if(family===1){
+     for(let k=-1;k<=1;k++){
+      const g=group(env,x+k*1.65,h-3+Math.abs(k)*.94,-9);
+      for(let i=0;i<6;i++){
+       const a=i*PI/3;
+       rod(g,petals,[sin(a),cos(a),0],[sin(a+PI/3),cos(a+PI/3),0],.1);
+      }
+      dot(g,cap,0,0,-.16,.86,.86,.11)
+     }
+    }else if(family===2){
+     piece(env,cyl,leaf,x,h/2-2,-11,.94,h,.94);
+     for(let k=0;k<3;k++)piece(env,cyl,k===1?petals:cap,x,h-2+k*.32,-11,1.2,.29,1.2);
+     if(j%3)rod(env,leaf,[x,h-1,-11],[x+5.4,4.5+1.7*sin((j+1)*2.2+n)-1,-11],.55)
+    }else if(family===3){
+     piece(env,tip,leaf,x,.6,-12,4,h*2.4,4);
+     piece(env,tip,cap,x,.6+h*.94,-12,.91,h*.55,.91);
+     for(let k=0;k<4;k++)dot(env,petals,x+sin(k+j),h+k*.7,-12,.12)
+    }else{
+     rod(env,leaf,[x,-2,-9],[x,h,-9],.65);
+     dot(env,leaf,x,h,-9,.65);
+     for(const k of [-1,1]){
+      rod(env,leaf,[x,h*.3,-9],[x+k*1.4,h*.5,-9],.39);
+      rod(env,leaf,[x+k*1.4,h*.5,-9],[x+k*1.4,h*.8,-9],.39);
+      dot(env,cap,x+k*1.4,h*.8,-9,.45)
+     }
+    }
+   }else if(n===3||n===7){
     for(let k=-1;k<=1;k++){
      const h=3.1+sin(j*7+k)*1.4;
      piece(env,rock,k?petals:cap,x+k*1.1,.2,-10,1.18,h,1,38).rotation.z=-k*.37
@@ -227,30 +281,30 @@ function Garden(canvas) {
   }
   for(const side of [-1,1]){
    for(let j=0;j<4;j++){
-    const x=side*(9.18+.64*j);
+    const x=side*(V.stages[n].width/2+.64*j);
     mushroom(env,x,-.97,-2.36-j,1.03+j*.57,cap);
     daisy(env,x,-1,-1.85,1.1+.6*j,petals)
    }
    for(let i=0;i<11;i++){
-    dot(env,leaf,side*(8+i*.56),-2.65,3.4+i%3*.46,.43,1.46+i*.12,.32).rotation.z=side*(.4+cos(i*4)*.74)
+    dot(env,leaf,side*(V.stages[n].width/2+i*.56),-2.65,3.4+i%3*.46,.43,1.46+i*.12,.32).rotation.z=side*(.4+cos(i*4)*.74)
    }
   }
-  for(let j=0;j<59;j++){
-   let x=j*.46-13;
+  for(let j=0;j<141;j++){
+   let x=j*.65-45;
    dot(env,leaf,x,-1.38,-3.5,.29,1.43+.65*cos(j),.16).rotation.z=sin(j)*.72;
    if(j%5===0)daisy(env,x,-1.5,-4.7,1+.58*cos(j),petals)
   }
   for(let i=0;i<78;i++){
-   let x=12*sin(i*47.13),y=-3*cos(i*2.97)-5.2;
+   let x=40*sin(i*47.13),y=-3*cos(i*2.97)-13;
    piece(env,rock,i%2?0x77403a:clay,x,y,1.83,.13+i%5*.072,.11+i%3*.07,.19)
   }
   batch(env);
   ground.material=mat(grass);soil.material=mat(clay)
  }
  function layer(n){
-  const geo=new G.BufferGeometry(),pos=new Float32Array(n*241*3),idx=[];
+  const geo=new G.BufferGeometry(),pos=new Float32Array(n*(V.samples+1)*3),idx=[];
   geo.setAttribute('position',new G.BufferAttribute(pos,3));
-  for(let i=0;i<240;i++)for(let j=0;j<n-1;j++){
+  for(let i=0;i<V.samples;i++)for(let j=0;j<n-1;j++){
    let k=i*n+j;idx.push(k,k+1,k+n,k+n,k+1,k+n+1)
   }
   geo.setIndex(idx);const mesh=add(scene,new G.Mesh(geo,mat(0x66ad4e)));mesh.frustumCulled=false;return mesh
@@ -260,8 +314,8 @@ function Garden(canvas) {
   for(let m of [ground,soil]){
    let g=m.geometry,p=g.attributes.position;
    s.land.forEach((y,i)=>{
-    let x=i/10-12;
-    const rows=m===ground?[[-2.2,-.25],[-1.8,0],[1.54,0],[1.86,-.096],[1.97,-.23],[1.89,-.43-.07*sin(i*.78)]]:[[1.87,-.28],[1.87,-26]];
+    let x=V.terrainX(s,i);
+    const rows=m===ground?[[-2.2,-.25],[-1.8,0],[1.54,0],[1.86,-.096],[1.97,-.23],[1.89,-.43-.07*sin(i*.78)]]:[[1.87,-.28],[1.87,-80]];
     rows.forEach(([z,h],j)=>p.setXYZ(i*rows.length+j,x,y+h,z))
    });
    p.needsUpdate=true;g.computeVertexNormals()
@@ -334,36 +388,61 @@ function Garden(canvas) {
   const g=group(healing,1.1*cos(i*2.4),i*.32,.96);
   for(let k=0;k<2;k++)piece(g,cyl,0x9aff83,0,0,0,.054,.35,.054,-1).rotation.z=k*PI/2
  }
- const seeds=Array.from({length:3},()=>({
+ function projectile(){
+  const root=group(scene),rocket=group(root),bomb=group(root),drill=group(root);
+  // The rocket's local +X axis follows its velocity.
+  piece(rocket,cyl,0xe3f6ff,0,0,0,.185,.84,.185,64).rotation.z=-PI/2;
+  piece(rocket,tip,0xff3c32,.62,0,0,.2,.44,.2,56).rotation.z=-PI/2;
+  for(const sign of [-1,1]){
+   piece(rocket,tip,0xff493b,-.36,sign*.19,0,.135,.49,.11,40).rotation.z=-PI/2+sign*.41
+  }
+  piece(rocket,cyl,ink,-.46,0,0,.17,.17,.17,50).rotation.z=-PI/2;
+  const flame=group(rocket,-.52,0,0);
+  piece(flame,tip,0xff8123,-.56,0,0,.18,1.16,.18,-1).rotation.z=PI/2;
+  piece(flame,tip,0xfff6ad,-.32,0,.07,.14,.8,.14,-1).rotation.z=PI/2;
+  ball(bomb,0x27213b,0,0,0,.51,.51,.51,70);
+  ball(bomb,0xff5431,0,0,0,.52,.125,.52,32);
+  piece(bomb,cyl,amber,0,.49,0,.14,.18,.14,28);
+  rod(bomb,0x664627,[0,.54,0],[.18,.8,0],.052);
+  const spark=ball(bomb,0xffef65,.18,.8,0,.11,.11,.11,-1);
+  for(let i=0;i<4;i++)piece(drill,tip,i%2?0x46ffe8:ink,.42-i*.22,0,0,.12+i*.075,.55,.12+i*.075,32).rotation.z=-PI/2;
+  return {root,rocket,bomb,drill,flame,spark}
+ }
+ const seeds=Array.from({length:6},()=>({
+  special:projectile(),
   aura:glow(),model:ball(scene,amber,0,0,0,.224,.224,.224,55),
   trail:Array.from({length:12},()=>dot(scene,amber,0,0,0,.1))
  }));
  const motes=Array.from({length:44},(_,i)=>piece(scene,mini,0xffffa1,0,0,0,.03,.03,.03,-1));
  const bits=Array.from({length:72},()=>piece(scene,rock,amber,0,0,0,0,0,0));
  const rings=Array.from({length:3},()=>piece(scene,torus,0xfff5a1,0,0,0,0,0,0,-1));
- let cursor=0,pulse=0,cx=0,cy=0,span=0,shake=0,hero=false,aspect=1;
+ let struck=-1,impactX=0,cursor=0,pulse=0,cx=0,cy=0,span=0,shake=0,hero=false,aspect=1;
  function burst(e){
   flare(e.x,e.y,e.type,false);
   if(e.type===4){thunder.life=.28;thunder.position.set(e.x,e.y,.86)}
   const ring=rings[pulse++%3];ring.material=mat(V.specs[e.type].color,-1);ring.size=V.specs[e.type].radius;ring.position.set(e.x,e.y,.68);ring.life=.34;
   for(let i=0;i<24;i++){
-   const b=bits[cursor++%bits.length],a=TAU*i/24,speed=2+Math.random()*(e.type===5?9:5);
+   const b=bits[cursor++%bits.length],a=TAU*i/24,speed=2+Math.random()*(e.type===8||e.type===11?15:e.type===5?9:5);
    b.ice=e.type===2;b.geometry=b.ice?tip:e.type===1?mini:rock;
    b.material=mat([0xffffe6,V.specs[e.type].color,b.ice?0xbbfaff:V.specs[e.type].color,b.ice?0x37adff:0xffef56][i%4],-1);
    b.position.set(e.x,e.y,.8);b.vx=cos(a)*speed;b.vy=sin(a)*speed+2;
    b.life=.4+Math.random()*.42
   }
-  shake=reduce?0:e.type===5?.23:.125
+  shake=reduce?0:e.type===8||e.type===11?.32:e.type===5?.23:.125
  }
  function event(s,e){
   if(e.kind==='burst'){
+   impactX=e.x;
+   if(e.hits.length)struck=e.hits.reduce((best,i)=>Math.abs(s.ants[i].x-e.x)<Math.abs(s.ants[best].x-e.x)?i:best);
    burst(e);reshape(s);for(const i of e.hits)actors[i].hurt=1;
    if(e.healed){
     const x=s.ants[s.turn].x;
     healing.life=1;healing.position.set(x,V.floor(s,x)+.4,0)
    }
   }
+  if(e.kind==='split')flare(e.x,e.y,10,true);
   if(e.kind==='fire'){
+   struck=-1;impactX=(s.turn?-1:1)*(s.width/2-2);
    actors[s.turn].kick=1;
    const q=s.shots[Math.floor(s.shots.length/2)];
    flare(q.x,q.y,q.type,true);if(!reduce)shake=.042
@@ -373,9 +452,9 @@ function Garden(canvas) {
   if(s.arena!==theme)landscape(s.arena);
   if(menu||!hero)span=0;
   hero=menu;shake=0;gardenBed.visible=hero;
-  reshape(hero?{land:s.land.map(()=>1)}:s);
+  reshape(hero?{width:s.width,land:s.land.map(()=>1)}:s);
   for(const b of [...bits,...rings,...smoke,...flashes,healing,thunder])b.life=0;
-  for(const a of actors)a.hurt=a.kick=0
+  for(const a of actors){a.last=undefined;a.hurt=a.kick=0}
  }
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -389,14 +468,29 @@ function Garden(canvas) {
    height=portrait?Math.max(9.25,4.85/aspect):Math.max(4.31,5.32/aspect);
    center=portrait?1.65:2.29;x=portrait?0:-.228*height*aspect
   }else{
-   if(portrait){height=18.9/aspect;center=4.65}
-   if(small&&!portrait)height=Math.max(height,13.9);
-   if(fly){
-    center+=Math.max(0,fly.y-height*.235)*.87;
-    if(!reduce){x=fly.x*.14;height*=.92}
+   const actor=s.ants[s.turn],wide=s.overview||(reduce&&s.phase==='flight');
+   const viewWidth=portrait?11:small?20:24;
+   height=Math.max(viewWidth/aspect,small?12:10);
+   const dir=s.turn?-1:1;
+   x=actor.x+dir*height*aspect*.2;
+   center=V.floor(s,actor.x)+height*.16;
+   if(wide){
+    height=Math.max((s.width+1)/aspect,29);
+    x=0;center=2;
+    if(fly)center+=Math.max(0,fly.y-height*.24)*.86
+   }else if(fly){
+    height=Math.max((portrait?13:24)/aspect,12);
+    x=fly.x+fly.vx*.105;
+    center=fly.y+(fly.vy-10*fly.t)*.095;
+   }else if(s.phase==='settle'){
+    const victim=s.ants[struck];
+    height=Math.max((portrait?7.8:14)/aspect,small?10:8);
+    x=victim?victim.x:impactX;
+    center=V.floor(s,x)+1.25
    }
+   if(!wide)x=V.cap(x,-s.width*.5+2,s.width*.5-2)
   }
-  const smoothing=span&&!reduce?1-Math.exp(-7.9*d):1;
+  const smoothing=span&&!reduce?1-Math.exp(-(fly?12:7.9)*d):1;
   span+=(height-span)*smoothing;cx+=(x-cx)*smoothing;cy+=(center-cy)*smoothing;
   camera.left=-span*aspect/2;camera.right=-camera.left;
   camera.top=span/2;camera.bottom=-camera.top;
@@ -417,22 +511,41 @@ function Garden(canvas) {
    const pos=hero?0:p.x;
    const targetY=hero?1:V.floor(s,pos);
    // Ease from the previous contact point after a crater opens under a player.
-   if(a.last===undefined||hero||s.phase==='aim'){a.last=pos;a.base=targetY}
-   const follow=1-Math.exp(-d*15);
+   if(a.last===undefined||hero||reduce){a.last=pos;a.base=targetY}
+   const walking=!hero&&!reduce&&Math.abs(a.last-pos)>.035&&['aim','walk','bot'].includes(s.phase);
+   const follow=1-Math.exp(-d*(s.phase==='bot'?5:18));
    a.last+=(pos-a.last)*follow;a.base+=(targetY-a.base)*follow;
    const victory=!hero&&s.phase==='settle'&&V.defeated(s)&&i===s.turn;
    a.root.position.set(a.last,a.base+(victory?.52*Math.abs(Math.sin(s.time*6)):0),0);
    a.root.rotation.z=!hero&&!p.hp?(i?-1:1)*Math.min(1,s.time*3):0;
    a.root.scale.setScalar(hero&&portrait?.78:1);
    pose(a,i,t,hero,hero?8+3*sin(t*2):p.angle,p.type);
-   const health=p.hp/p.max,rough=health<=.66,low=health<=.33;
+   if(walking){
+    a.body.position.y+=Math.abs(sin(t*14))*.14;
+    a.legs.forEach((l,j)=>l.rotation.x=.66*sin(t*14+(j===0||j===3?0:PI)));
+    a.feelers.forEach(f=>f.rotation.x-=.3);
+    a.tube.rotation.z+=.06*sin(t*14)
+   }
+   const health=p.hp/p.max,rough=health<1,low=health<=.48;
+   const reacting=s.phase==='settle'&&i===struck;
+   if(reacting||rough){
+    a.body.rotation.y*=(reacting?.12:.61);
+    a.tube.position.y-=reacting?.51:0
+   }
+   a.blackEye.visible=health<=.75;
+   a.stitches.visible=rough;
+   a.head.rotation.x+=rough?.045:0;
+   a.starSpin.position.y=2.81+.1*sin(t*3);
+   a.starSpin.scale.setScalar(1.26);
+   if(reacting)a.root.rotation.z+=.18*sin(s.time*14)*Math.exp(-s.time*2);
+
    a.scars.visible=rough;a.critical.visible=low;a.ice.visible=!!p.chilled;
    a.shell.rotation.y=t*.37;
    a.starSpin.visible=low&&!reduce;a.starSpin.rotation.y=t*3.4;
    a.mouth.position.y=rough?-.6:0;a.mouth.scale.y=rough?-1:1;
    if(rough){
     a.head.rotation.z+=(low?.23:.1)*(i?-1:1);a.body.position.y-=low?.135:.05;
-    a.lids[i?1:0].scale.y*=low?.26:.68;
+    a.lids[i?1:0].scale.y*=low?.07:.48;
     if(low){a.head.rotation.x+=.17+.09*sin(t*4);a.feelers[0].rotation.z+=.83}
    }
    if(p.chilled&&!reduce)a.body.position.x=.024*sin(51*t);
@@ -443,7 +556,7 @@ function Garden(canvas) {
   let show=!hero&&s.phase==='aim';
   for(let j=0;j<arc.length;j++){
    const dot=arc[j],q=V.at(s,aim,(j+.8+(reduce?0:t*2%1))*.069);
-   if(V.hit(s,q.x,q.y)||Math.abs(q.x)>10.6)show=false;
+   if(V.hit(s,q.x,q.y)||Math.abs(q.x)>s.width/2)show=false;
    dot.visible=outline[j].visible=show;
    if(show){dot.position.set(q.x,q.y,.39);const r=(.084-j*.0017)*(portrait?1.55:1);
     dot.scale.setScalar(r);outline[j].position.set(q.x,q.y+.035,.13);outline[j].scale.setScalar(r*1.35);dot.material=mat(j%4?0xffffff:0xffcc14,-1)}
@@ -453,26 +566,35 @@ function Garden(canvas) {
   if(thunder.visible){thunder.scale.x=thunder.life/.28;thunder.life-=d}
   healing.visible=healing.life>0;
   if(healing.visible){healing.position.y+=1.45*d;healing.life-=d}
-  seeds.forEach(({model,trail,aura},i)=>{
-   const p=s.shots[i];model.visible=!!p&&!p.done;
-   aura.visible=model.visible;
-   if(model.visible){
+  seeds.forEach(({model,trail,aura,special},i)=>{
+   const p=s.shots[i],alive=!!p&&!p.done;
+   const missile=alive&&[7,12].includes(p.type),bomb=alive&&(p.type===8||p.type===11||p.type===10&&!p.fragment),drill=alive&&p.type===9;
+   special.root.visible=missile||bomb||drill;
+   model.visible=alive&&!special.root.visible;
+   aura.visible=alive;
+   if(alive){
+    special.rocket.visible=missile;special.bomb.visible=bomb;special.drill.visible=drill;
+    special.root.position.set(p.x,p.y,.48);
+    special.root.rotation.z=bomb?t*5:Math.atan2(p.vy-10*p.t,p.vx);
+    special.root.scale.setScalar(p.type===8?1.45:1.15);
+    special.flame.scale.x=.75+.39*sin(t*39);
+    special.spark.scale.setScalar(.135+.065*sin(t*40));
     model.geometry=[2,4,5].includes(p.type)?rock:sphere;
     model.rotation.set(t*8,t*12,t*4);
     model.scale.setScalar(p.type===5?.36:p.type===2?.29:.22);
-    aura.position.set(p.x,p.y,.54);aura.material.color.set(V.specs[p.type].color);
+    aura.position.set(p.x-(missile?Math.sign(p.vx)*.95:0),p.y,.35);aura.material.color.set(V.specs[p.type].color);
     aura.scale.setScalar((p.type===5?1.95:1.12)+.2*sin(28*t));
     model.position.set(p.x,p.y,.48);model.material=mat(V.specs[p.type].color,34)
    }
    trail.forEach((o,j)=>{
-    o.visible=model.visible&&p.t>j*.019;
+    o.visible=alive&&p.t>j*.019;
     if(o.visible){const q=V.at(s,p,p.t-j*.019);o.position.set(q.x,q.y+(p.type===4?.12*sin(j*13+t*52):0),.4);
-     o.scale.setScalar((.14-j*.01)*(p.type===5?1.8:1));
-     o.material=mat(p.type===5&&j<5?0xffce32:V.specs[p.type].color,-1)}
+     o.scale.setScalar((.14-j*.01)*(p.type===5||missile?1.8:1));
+     o.material=mat((p.type===5||missile)&&j<5?0xffce32:V.specs[p.type].color,-1)}
    })
   });
   motes.forEach((o,i)=>{
-   o.position.set((i*13.74)%25-13+sin(i+t*.58),((t*.32+i*7.61)%14)-3,1+i%4*.43);
+   o.position.set(cx+(i*13.74)%25-13+sin(i+t*.58),((t*.32+i*7.61)%14)-3,1+i%4*.43);
    o.scale.setScalar(.015+.034*(1+sin(i+t*2.5))*.5)
   });
   for(const b of bits){

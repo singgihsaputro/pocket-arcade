@@ -7,7 +7,7 @@ function simulate(s,dt,events=[]){
   V.step(s,dt,e=>events.push(e));
  assert(['aim','end'].includes(s.phase));
  assert(s.ants.every(p=>p.hp>=0&&p.hp<=100&&Number.isFinite(p.x)));
- assert(s.land.every(h=>Number.isFinite(h)&&h>=-1.65));
+ assert(s.land.every(h=>Number.isFinite(h)&&h>=V.bedrock));
  return events
 }
 function shoot(s,dt=1/60){
@@ -59,3 +59,40 @@ for(const arena of [0,1,2]){
  assert.equal(s.phase,'end');assert.equal(s.ants[1].hp,0);
  console.log('PASS arena',arena+1,'wind, craters, ammo, local victory and CPU responses')
 }
+
+assert.equal(V.specs.length,13);
+assert.equal(V.capacity(24),15);
+assert(!V.loadout(['nova'],23));assert(V.loadout(['nova'],24));
+for(const boots of [false,true]){
+ const kit=boots?['boots']:[];
+ const s=V.create(0,true,V.seeded(42),[kit,[]]);
+ const start=s.ants[0].x,budget=boots?36:24;
+ assert(!V.move(s,[40,50,8,budget+1]));
+ assert(!V.move(s,[40,50,8,.25]));
+ for(let j=0;j<budget;j++)assert(V.walk(s,1));
+ assert.equal(s.fuel,0);assert.equal(s.ants[0].x,start+budget/4);
+ assert(!V.walk(s,-1));assert(V.fire(s));assert(!V.walk(s,1));
+ simulate(s,1/60);assert.equal(s.fuel,24);
+ const input=[42,54,0,budget],remote=V.create(0,true,V.seeded(42),[kit,[]]);
+ assert(V.move(remote,input,true));assert.equal(remote.phase,'walk');
+ simulate(remote,1/60);
+ const server=V.duel({stage:0,seed:42,kits:[kit,[]],moves:[input]});
+ for(const key of ['ants','land','turn']){
+  assert.deepEqual(s[key],server[key]);assert.deepEqual(remote[key],server[key])
+ }
+}
+function blast(type){
+ const s=V.create(0,true,V.seeded(7));
+ s.wind=0;s.ants[0].type=type;s.ants[0].ammo[type]=1;
+ const before=s.land.slice(),events=shoot(s);
+ const cuts=before.map((h,i)=>h-s.land[i]);
+ return {span:cuts.filter(d=>d>.001).length*s.width/V.samples,depth:Math.max(...cuts),events}
+}
+assert(blast(8).span>16);assert(blast(8).depth>6.7);
+assert(blast(11).span>19);assert(blast(9).depth>blast(8).depth);
+assert.equal(blast(10).events.filter(e=>e.kind==='burst').length,5);
+assert.equal(blast(12).events.filter(e=>e.kind==='burst'||e.kind==='out').length,3);
+const launchState=V.create(0,true,V.seeded(20));
+const range=type=>V.at(launchState,V.launch(launchState,launchState.ants[0],45,50,type),1).x;
+assert(range(7)>range(0)+2);
+console.log('PASS movement limits, replicated shots, crater sizes, cluster and rockets');

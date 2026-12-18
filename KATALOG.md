@@ -109,7 +109,7 @@ Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. G
 
 ### Hadiah kampanye
 
-Kapasitas awal 4 poin. Armor daun dan trio beri masing-masing memakai 2 poin. Biji selalu tersedia tanpa biaya. Hanya satu armor yang bisa dipakai sekaligus.
+Kapasitas awal 4 poin. Armor daun dan trio beri masing-masing memakai 2 poin. Setiap pemain mendapat biji tanpa batas, satu roket dan satu bom besar. Hanya satu armor yang bisa dipakai sekaligus.
 
 | Stage | Arena | Musuh | Hadiah | Biaya | Kapasitas setelah menang |
 | --- | --- | --- | --- | --- | --- |
@@ -122,9 +122,30 @@ Kapasitas awal 4 poin. Armor daun dan trio beri masing-masing memakai 2 poin. Bi
 | 7 | Hutan Bambu | 3 | Regenerasi | 3 | 10 |
 | 8 | Gua Kecubung | 3 | Badai surya | 4 | 10 |
 | 9 | Istana Surya | 3 | Armor raja | 5 | 10 |
+| 10 | Pinus Es | 2 | Bor tanah | 3 | 10 |
+| 11 | Ngarai Madu | 3 | Kapasitas +1 | — | 11 |
+| 12 | Saluran Kuno | 3 | Bom gugus | 4 | 11 |
+| 13 | Lembah Abu | 4 | Sepatu jelajah | 2 | 11 |
+| 14 | Padang Kaktus | 3 | Kapasitas +1 | — | 12 |
+| 15 | Pinus Malam | 4 | Gempa | 4 | 12 |
+| 16 | Sarang Ambar | 3 | Armor titan | 6 | 12 |
+| 17 | Reruntuhan Bulan | 4 | Kapasitas +1 | — | 13 |
+| 18 | Gunung Es | 4 | Rak roket | 3 | 13 |
+| 19 | Celah Fatamorgana | 3 | Penguat | 4 | 13 |
+| 20 | Hutan Zamrud | 4 | Kapasitas +1 | — | 14 |
+| 21 | Sarang Mawar | 4 | Peti bom | 4 | 14 |
+| 22 | Gerbang Magma | 4 | Penyerap | 4 | 14 |
+| 23 | Kawah Bintang | 4 | Kapasitas +1 | — | 15 |
+| 24 | Benteng Emas | 4 | Baterai nova | 6 | 15 |
+
+### Gerak dan amunisi
+
+Tahan A atau D atau gunakan tombol ◀ ▶ untuk berjalan hingga 6 m tiap giliran. Sepatu jelajah menambah batasnya menjadi 9 m. Ketuk peta mini atau tekan M untuk melihat arena selebar 52–80 m.
+
+Roket melaju dengan dorongan tambahan. Bom besar menggali kawah selebar hingga 16,6 m. Bor menggali lebih dalam, bom gugus pecah menjadi lima di puncak lintasan, Gempa merusak tanah selebar hingga 20 m, dan Nova menembakkan tiga roket sekaligus.
+
+Bom es mengurangi kekuatan satu serangan balasan sebesar 40%. Kilat mengabaikan angin dan getah memulihkan hingga 24 HP saat mengenai target. Plester muncul saat HP mulai berkurang. Mata semut lebam saat HP tinggal 75% atau kurang. Pada 48% atau kurang, semut membungkuk dan terlihat pusing.
 
 ### Duel online
 
 Pilih arena yang sudah terbuka, lalu pilih **Online → Buat room**. Bagikan kode atau tautan kepada teman. Teman masuk dengan akun Google sendiri lalu memilih **Gabung**. Setiap pemain membawa perlengkapan yang sudah disimpan. Kode berlaku selama satu jam sejak aktivitas pertandingan terakhir. Untuk melanjutkan setelah memuat ulang, pilih **Gabung** lagi. Duel teman tidak membuka hadiah kampanye.
-
-Bom es mengurangi kekuatan satu serangan balasan sebesar 40%. Kilat mengabaikan angin, getah memulihkan hingga 24 HP saat mengenai target, dan meteor punya radius ledakan terluas. Semut mulai memakai plester saat HP tersisa 66% atau kurang. Pada 33% atau kurang, semut membungkuk dan terlihat pusing.

@@ -13,7 +13,7 @@ for(let icon of manifest.icons){
 async function test(scope){
  const handlers={},files=new Map(),removed=[];
  const old='pocket-arcade@'+scope+'|old';
- let active,claimed=false;
+ let active,skipped=false,live=false,claimed=false;
  const cache={
   async addAll(requests){
    for(const r of requests){
@@ -28,15 +28,15 @@ async function test(scope){
   async keys(){return ['unrelated',old,'pocket-arcade@'+scope+'other/|old',active]},
   async delete(key){removed.push(key)}
  };
- const self={registration:{scope},addEventListener:(k,v)=>handlers[k]=v,clients:{claim(){claimed=true}}};
- vm.runInNewContext(read('sw.js').toString(),{self,URL,Request,caches,fetch(){throw Error('Network unavailable')}});
+ const self={skipWaiting(){assert(files.size);skipped=true},registration:{scope},addEventListener:(k,v)=>handlers[k]=v,clients:{claim(){claimed=true}}};
+ vm.runInNewContext(read('sw.js').toString(),{self,URL,Request,caches,fetch(r,opts){if(live){assert.equal(opts.cache,'no-cache');return {ok:true,version:'new'}}throw Error('Network unavailable')},AbortSignal});
  const fire=(name,request)=>{
   let result;
   handlers[name]({request,waitUntil(p){result=p},respondWith(p){result=p}});
   return result
  };
  await fire('install');await fire('activate');
- assert(claimed);assert.deepEqual(removed,[old]);
+ assert(skipped&&claimed);live=true;assert.equal((await fire('fetch',new Request(scope))).version,'new');live=false;assert.deepEqual(removed,[old]);
  for(const path of ['./','index.html?source=icon',...manifest.shortcuts.map(s=>s.url).filter(u=>u.startsWith('./#'))]){
   const html=await fire('fetch',new Request(new URL(path,scope)));
   assert.deepEqual(html,read('index.html'));

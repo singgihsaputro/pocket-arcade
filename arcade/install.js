@@ -4,36 +4,57 @@
  const bar=document.getElementById('appbar'),button=document.getElementById('install'),
        status=document.getElementById('connection'),guide=document.getElementById('howto');
  let promptEvent,installed=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
- bar.hidden=false;button.hidden=!!installed;
- addEventListener('beforeinstallprompt',e=>{
-  e.preventDefault();promptEvent=e;button.hidden=false;guide.hidden=true
- });
- addEventListener('appinstalled',()=>{installed=true;button.hidden=true;guide.hidden=true;promptEvent=null});
- button.onclick=async()=>{
-  if(promptEvent){
-   let request=promptEvent;promptEvent=null;
-   try{await request.prompt();await request.userChoice;return}catch{}
-  }
-  guide.hidden=!guide.hidden
- };
- let ready=false,failed=false,update=false;
- function refresh(){
-  status.textContent=update?T('Update available. Close every game tab, then open it again.','Pembaruan tersedia. Tutup semua tab game lalu buka lagi.'):
-   ready?(navigator.onLine?T('Ready to play offline','Siap dimainkan offline'):T('Offline mode','Mode offline')):
-   failed?T('Offline mode is not ready yet. Reload while online.','Mode offline belum tersedia. Muat ulang saat terhubung.'):T('Getting games ready for offline play…','Menyiapkan game offline…')
+ if(bar){
+  bar.hidden=false;button.hidden=!!installed;
+  addEventListener('beforeinstallprompt',e=>{
+   e.preventDefault();promptEvent=e;button.hidden=false;guide.hidden=true
+  });
+  addEventListener('appinstalled',()=>{installed=true;button.hidden=true;guide.hidden=true;promptEvent=null});
+  button.onclick=async()=>{
+   if(promptEvent){
+    let request=promptEvent;promptEvent=null;
+    try{await request.prompt();await request.userChoice;return}catch{}
+   }
+   guide.hidden=!guide.hidden
+  };
  }
- addEventListener('online',refresh);addEventListener('offline',refresh);refresh();
- navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
-  function watch(){
-   let worker=reg.installing;
-   if(!worker)return;
-   worker.addEventListener('statechange',()=>{
-    if(worker.state==='redundant'&&!ready)failed=true;
-    if(worker.state==='installed'&&navigator.serviceWorker.controller)update=true;
-    refresh()
-   })
-  }
-  reg.addEventListener('updatefound',watch);watch();update=!!reg.waiting;
-  return navigator.serviceWorker.ready
- }).then(()=>{ready=true;refresh()}).catch(()=>{failed=true;refresh()})
+ let ready=!!navigator.serviceWorker.controller,failed=false,update=false,reloading=false;
+ const sw=navigator.serviceWorker;
+ let current=sw.controller,registration,checking=false;
+ function refresh(){
+  if(!status)return;
+  status.textContent=update?T('Update ready · applies at the menu','Pembaruan siap · aktif saat kembali ke menu'):
+   ready?(navigator.onLine?T('Ready to play offline','Siap dimainkan offline'):T('Offline mode','Mode offline')):
+   failed?T('Offline setup will retry automatically','Persiapan offline akan dicoba lagi'):T('Getting games ready for offline play…','Menyiapkan game offline…')
+ }
+ function apply(){
+  if(!update||reloading||document.hidden||window.arcadeBusy?.()||document.querySelector('dialog[open], [role="dialog"]:not([hidden]) input:focus'))return;
+  reloading=true;location.reload()
+ }
+ sw.addEventListener('controllerchange',()=>{
+  const next=sw.controller;
+  if(!next||next===current)return;
+  if(current)update=true;
+  current=next;refresh();apply()
+ });
+ async function check(){
+  if(document.hidden||checking||!navigator.onLine)return;
+  checking=true;
+  try{
+   if(!registration){
+    registration=await sw.register('./sw.js',{scope:'./',updateViaCache:'none'});
+    sw.ready.then(()=>{ready=true;refresh()})
+   }else await registration.update();
+   failed=false
+  }catch{failed=true}
+  finally{checking=false;refresh()}
+ }
+ function resume(){apply();if(!reloading)check()}
+ addEventListener('online',resume);
+ addEventListener('offline',refresh);
+ addEventListener('pageshow',e=>{if(e.persisted)resume()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
+ setInterval(check,60000);
+ setInterval(apply,1000);
+ refresh();check()
 })();

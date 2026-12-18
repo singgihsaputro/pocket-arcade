@@ -18,7 +18,7 @@ function win(stage,gear,seed){
  const a=s.ants[0];
  while(s.phase!=='end'&&s.history.length<20){
   let score=-Infinity,choice;
-  for(const type of [6,5,1,3,4,2,0].filter(i=>a.ammo[i])){
+  for(const type of [8,7,6,5,1,3,4,2,0].filter(i=>a.ammo[i])){
    const spec=V.specs[type];
    for(let angle=25;angle<=71;angle+=6)for(let power=15;power<=100;power+=3){
     const q=V.predict(s,V.launch(s,a,angle,power,type));
@@ -80,6 +80,20 @@ async function test(){
  await a('equip',{revision:0,gear:['leaf','leaf']},400);
  let save=data.save;
  const gears=[['leaf','berry'],['leaf','berry'],['core','berry'],['core','berry','sap'],['core','berry','sap'],['core','berry','steel'],['core','meteor','berry'],['core','meteor','regen'],['core','meteor','regen']];
+ assert.equal(V.stages.length,24);
+ const layouts=new Set();
+ for(let stage=0;stage<V.stages.length;stage++){
+  const gear=gears[stage]||[stage>=17?'titan':'crown','core',stage>=14?'meteor':'berry'];
+  assert(V.loadout(gear,stage));
+  const s=V.create(stage,false,V.seeded(123),gear);
+  assert(s.width>=52&&s.width<=80);
+  assert(s.ants.length>=2&&s.ants.length<=5);
+  assert(s.ants[1].x-s.ants[0].x>23);
+  layouts.add(JSON.stringify(s.land));
+  assert(V.replay(stage,gear,123,win(stage,gear,123)))
+ }
+ assert.equal(layouts.size,24);
+ console.log('PASS 24 distinct arenas with campaign wins and server replay');
  for(let stage=0;stage<9;stage++){
   const gear=gears[stage];
   assert(V.loadout(gear,stage));
@@ -113,7 +127,9 @@ async function test(){
  await c('room-fire',{code,ply:0,shot:[45,30,0]},403);
  await b('room-fire',{code,ply:0,shot:[45,30,0]},409);
  await a('room-fire',{code,ply:0,shot:[45,30,2]},400);
- const first=await a('room-fire',{code,ply:0,shot:[42,54,6]});
+ await a('room-fire',{code,ply:0,shot:[42,54,6,25]},400);
+ const first=await a('room-fire',{code,ply:0,shot:[42,54,6,6]});
+ assert.equal(first.game.moves[0][3],6);
  assert.equal(first.game.moves.length,1);
  await a('room-fire',{code,ply:0,shot:[42,54,6]},409);
  const second=await b('room-fire',{code,ply:1,shot:[43,51,1]});

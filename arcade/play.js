@@ -23,6 +23,7 @@ function sfx(name){
   osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+time+.01)
  }catch{}
 }
+if(typeof window!=='undefined')window.arcadeBusy=()=>mode==='play'||mode==='pause';
 let id=0,s,mode='menu',keys={},t=0,prev=0,dirty=true,best=0,prevSky=-1;
 const pads=[...document.querySelectorAll('[data-key]')],rack=$('cards');
 

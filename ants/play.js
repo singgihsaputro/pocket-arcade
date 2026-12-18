@@ -3,9 +3,26 @@
  const $=id=>document.getElementById(id),V=Volley,canvas=$('field');
  const arenas=[T('Clover Creek','Lembah Semanggi'),T('Sunset Dunes','Bukit Senja'),T('Firefly Ridge','Puncak Kunang'),
   T('Crystal Pass','Celah Kristal'),T('Blossom Vale','Lembah Sakura'),T('Ember Keep','Benteng Bara'),
-  T('Bamboo Grove','Hutan Bambu'),T('Amethyst Cave','Gua Kecubung'),T('Sun Citadel','Istana Surya')];
- const names=[T('Seed','Biji'),T('Berries','Beri'),T('Frost','Es'),T('Sap','Getah'),T('Bolt','Petir'),T('Meteor','Meteor'),T('Solar','Surya')];
+  T('Bamboo Grove','Hutan Bambu'),T('Amethyst Cave','Gua Kecubung'),T('Sun Citadel','Istana Surya'),
+  T('Frost Pines','Pinus Es'),T('Honey Canyon','Ngarai Madu'),T('Lost Aqueduct','Saluran Kuno'),
+  T('Ash Valley','Lembah Abu'),T('Cactus Flats','Padang Kaktus'),T('Midnight Pines','Pinus Malam'),
+  T('Amber Hive','Sarang Ambar'),T('Moon Ruins','Reruntuhan Bulan'),T('Ice Volcano','Gunung Es'),
+  T('Mirage Pass','Celah Fatamorgana'),T('Emerald Forest','Hutan Zamrud'),T('Rose Hive','Sarang Mawar'),
+  T('Magma Gate','Gerbang Magma'),T('Star Craters','Kawah Bintang'),T('Golden Frontier','Benteng Emas')];
+ const total=arenas.length;
+ const names=[T('Seed','Biji'),T('Berries','Beri'),T('Frost','Es'),T('Sap','Getah'),T('Bolt','Petir'),T('Meteor','Meteor'),T('Solar','Surya'),
+  T('Rocket','Roket'),T('Big bomb','Bom besar'),T('Drill','Bor'),T('Cluster','Gugus'),T('Quake','Gempa'),'Nova'];
  const labels={
+  drill:[T('Drill charge','Bor tanah'),T('Cuts a narrow, deep pit ×2','Lubang sempit dan dalam ×2')],
+  cluster:[T('Cluster bomb','Bom gugus'),T('Splits into five at the apex ×2','Pecah jadi lima di puncak ×2')],
+  boots:[T('Trail boots','Sepatu jelajah'),T('Walk 9 m per turn','Berjalan 9 m tiap giliran')],
+  quake:[T('Quake','Gempa'),T('20 m wide shockwave ×2','Gelombang selebar 20 m ×2')],
+  titan:[T('Titan armor','Armor titan'),'+125 '+T('shield','perisai')],
+  rockets:[T('Rocket rack','Rak roket'),T('Two extra rockets','Dua roket tambahan')],
+  amp:[T('Amplifier','Penguat'),T('+24% special ammo damage','Serangan peluru spesial +24%')],
+  bombs:[T('Bomb crate','Peti bom'),T('Two extra big bombs','Dua bom besar tambahan')],
+  leech:[T('Siphon','Penyerap'),T('Heal 19% of HP dealt','Pulih 19% dari HP yang dikurangi')],
+  nova:[T('Nova battery','Baterai nova'),T('Triple rocket salvo ×2','Tiga roket sekaligus ×2')],
   leaf:[T('Leaf armor','Armor daun'),'+26 '+T('shield','perisai')],
   berry:[T('Berry trio','Trio beri'),T('Fires 3 berries ×2','Tiga peluru sekaligus ×2')],
   frost:[T('Frost bomb','Bom es'),T('Freezes the next attack (−40%) ×2','Bekukan serangan berikutnya (−40%) ×2')],
@@ -22,7 +39,9 @@
  let view,s,arena=0,duo=false,menu=true,dialog='',previous=0,time=0,sound=true,audio,drag=null;
  let save,email,sessionTag,busy=false,draft=[],tick=0,won=false,prior=0;
  const num=n=>String(n).padStart(2,'0');
- const rewards=n=>V.items.filter(i=>i.unlock===n).map(i=>labels[i.id][0]).join(', ');
+ const rewards=n=>V.items.filter(i=>i.unlock===n).map(i=>labels[i.id][0]).join(', ')||T('Capacity +1','Kapasitas +1');
+ let room=null,ply=0,pending=false,pollTimer,epoch=0;
+ window.arcadeBusy=()=>!menu||!!dialog||!!room||pending||busy;
  const unlocked=()=>Math.min(arenas.length-1,save.cleared);
  async function api(op,body={}){
   const response=await fetch('/api/reborn/'+op,{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',
@@ -109,12 +128,14 @@
   const pan=s.turn?.62:-.62;
   voice(164,42,.25,.45,0,'sine',pan);
   voice(2900,240,.26,.46,0,'noise',pan);
-  const hz=[720,960,1450,840,2230,390,1070][type];
+  const hz=[720,960,1450,840,2230,390,1070,340,225,1180,510,170,555][type];
   for(let j=0;j<s.shots.length;j++)voice(hz+j*130,hz*.23,.38,.105,j*.052,'triangle',pan);
+  if(type===7||type===12){voice(155,1020,.95,.36,0,'noise',pan);voice(160,620,.75,.19,.08,'sawtooth',pan)}
+  if(type===8||type===11)voice(260,42,.51,.49,0,'triangle',pan);
   voice(440,1430,.59,.08,.075,'noise',-pan*.3)
  }
  function impactSound(e){
-  const pan=e.x/11,large=e.type===5;
+  const pan=e.x/(s.width/2),large=[5,8,9,11,12].includes(e.type);
   voice(large?108:162,33,large?.83:.44,.53,0,'sine',pan);
   voice(1800,85,large?.88:.52,.65,0,'noise',pan);
   voice(340,72,.5,.24,.066,'noise',pan);
@@ -135,7 +156,6 @@
  $('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('stage').requestFullscreen().catch(()=>{})};
  const player=()=>s.ants[s.turn];
  const active=()=>!menu&&!dialog&&!pending&&myTurn()&&s.phase==='aim';
- let room=null,ply=0,pending=false,pollTimer,epoch=0;
  const myTurn=()=>!room||room.seat===s.turn;
  const roomError=e=>({
   code:T('Enter all 8 characters.','Masukkan 8 karakter kode.'),
@@ -192,7 +212,7 @@
    if(s.phase==='end'){popup('end');return}
   }else if(s.phase==='aim'&&game.moves.length>ply){
    const input=game.moves[ply];
-   if(V.move(s,input)){ply++;event({kind:'fire'})}
+   if(V.move(s,input,!myTurn())){ply++;if(s.phase==='flight')event({kind:'fire'});else sync(T('Rival moving…','Lawan bergerak…'))}
   }
   if(ply>=120&&s.phase==='aim'){popup('draw');return}
   if(s.phase!=='end')schedule(myTurn()?4600:1600)
@@ -228,7 +248,7 @@
   const a=player(),id=++epoch;
   pending=true;clearTimeout(pollTimer);drag=null;sync(T('Sending shot…','Mengirim tembakan…'));
   try{
-   const data=await api('room-fire',{code:room.code,ply,shot:[a.angle,a.power,a.type]});
+   const data=await api('room-fire',{code:room.code,ply,shot:[a.angle,a.power,a.type,s.steps]});
    if(id!==epoch)return;
    pending=false;applyRoom(data);canvas.focus()
   }catch(e){
@@ -250,7 +270,7 @@
  function refreshLobby(){
   const stage=V.stages[arena],locked=arena>unlocked();
   $('name').textContent=arenas[arena];
-  $('number').textContent=(duo?'ARENA ':'STAGE ')+num(arena+1)+' / 09'+(arena<save.cleared?' ✓':'');
+  $('number').textContent=(duo?'ARENA ':'STAGE ')+num(arena+1)+' / '+total+' · '+stage.width+' m'+(arena<save.cleared?' ✓':'');
   $('intel').textContent=locked?T('Clear stage ','Selesaikan stage ')+arena+T(' to unlock',' untuk membuka'):
    duo?T('One device · Matching gear','Satu perangkat · Perlengkapan sama'):
    stage.enemies+T(stage.enemies===1?' enemy':' enemies',' musuh')+' · '+(save.best[arena]?
@@ -261,7 +281,7 @@
  }
  function switchScene(lobby){
   transitioning=!lobby&&menu&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.53:0;
-  menu=lobby;drag=null;dialog='';tick=0;won=false;
+  stopWalk();menu=lobby;drag=null;dialog='';tick=0;won=false;
   $('stage').classList.toggle('battle',!lobby);
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=false;
   $('lobby').hidden=$('back').hidden=!lobby;
@@ -272,7 +292,7 @@
   refreshLobby();
   if(!menu){
    prior=save.cleared;
-   for(const w of weapons)w.hidden=+w.dataset.shot!==0&&!(room?room.game.kits[room.seat].some(id=>V.items.find(i=>i.id===id).shot===+w.dataset.shot):s.ants[0].ammo[+w.dataset.shot]);
+   for(const w of weapons)w.hidden=![0,7,8].includes(+w.dataset.shot)&&!(room?room.game.kits[room.seat].some(id=>V.items.find(i=>i.id===id).shot===+w.dataset.shot):s.ants[0].ammo[+w.dataset.shot]);
    note(370);note(550,.17,1.2,.11);canvas.focus();sync()
   }
  }
@@ -281,8 +301,8 @@
   $('solo').setAttribute('aria-pressed',String(!duo));$('duo').setAttribute('aria-pressed',String(duo));refreshLobby()
  }
  $('solo').onclick=()=>mode(false);$('duo').onclick=()=>mode(true);
- $('prev').onclick=()=>{arena=(arena+8)%9;switchScene(true);note(340)};
- $('next').onclick=()=>{arena=(arena+1)%9;switchScene(true);note(435)};
+ $('prev').onclick=()=>{arena=(arena+total-1)%total;switchScene(true);note(340)};
+ $('next').onclick=()=>{arena=(arena+1)%total;switchScene(true);note(435)};
  $('play').onclick=async()=>{
   if(!save||busy||arena>unlocked())return;
   audioReady();busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
@@ -338,10 +358,111 @@
   }catch(e){displayKit(problem(e))}
   finally{busy=false;$('equip').disabled=false;refreshLobby()}
  };
+ // Hold a direction for continuous steps. Endpoints, travel budget and replay
+ // displacements all use the same quarter-metre grid as the Worker.
+ let stride=0,stepTime=0;
+ const stopWalk=()=>{stride=0;stepTime=0};
+ function takeStep(){
+  if(!active()||!stride||!V.walk(s,stride)){stopWalk();return}
+  if(s.fuel%3===0)voice(145+s.fuel,71,.094,.095,0,'triangle');
+  sync()
+ }
+ function startWalk(dir){
+  if(!active()||stride===dir)return;
+  s.overview=false;stride=dir;takeStep();stepTime=.17
+ }
+ for(const [id,dir] of [['left',-1],['right',1]]){
+  const b=$(id);
+  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);startWalk(dir)};
+  b.onpointerup=b.onlostpointercapture=b.onpointercancel=stopWalk;
+  b.onclick=e=>{if(!e.detail){startWalk(dir);stopWalk()}}
+ }
+ addEventListener('keyup',e=>{if(e.code==='KeyA'||e.code==='KeyD')stopWalk()});
+ addEventListener('blur',stopWalk);
+ $('map').onclick=()=>{s.overview=!s.overview;sync();note(410);canvas.focus()};
+ const map=$('radar'),ctx=map.getContext('2d'),mw=map.width,mh=map.height;
+ function radar(){
+  const x=v=>10+(v/s.width+.5)*(mw-20),y=h=>V.cap(mh*.64-h*3,6,mh-5);
+  ctx.clearRect(0,0,mw,mh);ctx.beginPath();ctx.moveTo(10,mh);
+  for(let i=0;i<=V.samples;i++)ctx.lineTo(x(V.terrainX(s,i)),y(s.land[i]));
+  ctx.lineTo(mw-10,mh);ctx.fillStyle='#285668';ctx.fill();ctx.strokeStyle='#99cdb9';ctx.lineWidth=2;ctx.stroke();
+  function dot(px,py,r,color){
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(px),y(py),r,0,Math.PI*2);ctx.fill()
+  }
+  for(const [i,a] of s.ants.entries())if(a.hp){
+   const h=V.floor(s,a.x)+2;
+   dot(a.x,h,i===s.turn?10:8,i===s.turn?'#ffdf59':'#15283b');
+   dot(a.x,h,6,i?'#ff756c':'#58ffcc')
+  }
+  if(s.phase==='aim'&&myTurn()){
+   const p=V.launch(s,player());
+   for(let j=0;j<210;j++){
+    const q=V.at(s,p,j/30);
+    if(Math.abs(q.x)>s.width*.5)break;
+    if(V.hit(s,q.x,q.y)){dot(q.x,q.y,4,'#ffda59');break}
+    if(j%3===0)dot(q.x,q.y,1.9,'#ffed9b')
+   }
+  }
+  for(const p of s.shots)if(!p.done)dot(p.x,p.y,5,'#ffdb38')
+ }
+ function positionHud(){
+  const a=player(),rivals=s.turn?[s.ants[0]]:s.ants.slice(1).filter(b=>b.hp);
+  const nearest=Math.min(...rivals.map(b=>Math.abs(a.x-b.x)));
+  $('range').textContent=Number.isFinite(nearest)?Math.round(nearest)+' m':'✓';
+  $('fuel').textContent=(s.fuel/4).toFixed(2).replace(/0$/,'').replace(/\.0$/,'')+' m';
+  $('fuelBar').style.width=(100*s.fuel/s.budget)+'%';
+  $('map').setAttribute('aria-pressed',String(!!s.overview));
+  $('mapLabel').textContent=s.overview?T('Focus','Fokus'):T('Map','Peta');
+  for(const id of ['left','right'])$(id).disabled=!active()||!s.fuel;
+  radar()
+ }
+ // A close-up stays legible in the map view and while following a long shot.
+ function portrait(i,team){
+  const face=$('face'+i),g=face.getContext('2d');
+  const living=team.filter(a=>a.hp);
+  const health=living.length?Math.min(...living.map(a=>a.hp/a.max)):0;
+  const level=!health?4:health<=.48?3:health<=.75?2:health<1?1:0;
+  if(face.level===level)return;
+  face.level=level;g.clearRect(0,0,100,100);g.save();
+  const ink='#142338',skin=i?'#ff7759':'#46dab4';
+  function oval(x,y,w,h,c){
+   g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()
+  }
+  function stroke(color,width,...points){
+   g.strokeStyle=color;g.lineWidth=width;g.lineJoin=g.lineCap='round';
+   g.beginPath();for(let j=0;j<points.length;j+=2)g.lineTo(points[j],points[j+1]);g.stroke()
+  }
+  if(level>=3){g.translate(11,-7);g.rotate(.18)}
+  for(const x of [-1,1]){
+   stroke(skin,6,50+x*14,30,50+x*22,10,50+x*33,7);oval(50+x*33,7,6,6,skin)
+  }
+  oval(50,56,46,39,ink);oval(50,56,43,36,i?'#c7433c':'#249581');oval(50,52,42,32,skin);
+  for(const x of [32,68]){
+   if(level===4){
+    stroke(ink,6,x-7,43,x+7,57);stroke(ink,6,x+7,43,x-7,57)
+   }else if(level>=2&&x===32){
+    oval(x,51,19,16,'#75426a');stroke(ink,6,21,46,40,52,22,55)
+   }else{
+    oval(x,49,11,14,'white');oval(x,51,7,10,ink);oval(x+2,47,3,3,'white')
+   }
+  }
+  stroke(ink,5,40,level?76:68,50,level?70:74,60,level?76:68);
+  if(level){
+   stroke('#bc5543',16,56,29,78,19);stroke('#ffecb1',12,56,29,78,19);
+   stroke('#d49867',10,66,25,68,24)
+  }
+  if(level>=3){
+   stroke('#fff3c3',11,13,64,30,79);stroke('#fff3c3',11,14,78,29,63);
+   stroke('#932e49',4,72,64,68,73);stroke('#932e49',4,80,63,76,72)
+  }
+  g.restore()
+ }
  function sync(message){
+  positionHud();
   const a=player();
   for(let i=0;i<2;i++){
    const team=i?s.ants.slice(1):[s.ants[0]];
+   portrait(i,team);
    const total=k=>team.reduce((n,b)=>n+b[k],0);
    const hp=total('hp'),armor=team.filter(a=>a.hp).reduce((n,b)=>n+b.armor,0);
    $('h'+i).style.width=100*hp/total('max')+'%';$('v'+i).textContent=hp+(armor?' + ⛨'+armor:'');
@@ -367,13 +488,13 @@
  }
  function popup(type){
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=true;
-  drag=null;dialog=type;$('shade').hidden=false;
+  stopWalk();drag=null;dialog=type;$('shade').hidden=false;
   const help=type==='help',end=type==='end',account=type==='account';
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
-  $('detail').textContent=account?email+'\n'+save.cleared+T(' of 9 stages cleared',' dari 9 stage selesai'):help?T(
-   'Defeat every enemy. Drag to aim, adjust power, then fire. The arrow shows the wind. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Kalahkan semua musuh. Geser untuk membidik, atur tenaga, lalu tembak. Panah menunjukkan angin. Tim musuh menembak sekali tiap ronde.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tidak terbatas.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+  $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
+   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. The arrow shows the wind. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Panah menunjukkan angin. Tim musuh menembak sekali tiap ronde.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -401,7 +522,7 @@
     (save.cleared>prior?T('Unlocked • ','Terbuka • ')+rewards(arena+1)+'\n'+
       T('Capacity ','Kapasitas ')+V.capacity(save.cleared)+' ⚡\n':'')+
     T('Saved to your account ✓','Tersimpan di akun ✓');
-   $('resume').textContent=arena===8?T('View rewards','Lihat hadiah'):T('Next stage','Stage berikutnya')
+   $('resume').textContent=arena===total-1?T('View rewards','Lihat hadiah'):T('Next stage','Stage berikutnya')
   }catch(e){
    $('detail').textContent=T('Save unconfirmed. ','Penyimpanan belum terkonfirmasi. ')+problem(e);
    $('resume').textContent=T('Retry save','Coba simpan')
@@ -415,7 +536,7 @@
   if(dialog==='end'){
    if(!duo&&!s.turn){
     if(!won){record();return}
-    arena=Math.min(8,arena+1);switchScene(true);$('gear').click();return
+    arena=Math.min(total-1,arena+1);switchScene(true);$('gear').click();return
    }
    switchScene(false);return
   }
@@ -434,7 +555,8 @@
  };
  function event(e){
   view.event(s,e);
-  if(e.kind==='fire'){launchSound(player().type);sync(T('In flight!','Meluncur!'))}
+  if(e.kind==='split'){note(960,.22,.46);note(1250,.22,.51,.05)}
+  if(e.kind==='fire'){stopWalk();s.overview=false;launchSound(player().type);sync(T('In flight!','Meluncur!'))}
   if(e.kind==='burst'){
    if(e.damage||e.blocked){
     const pop=document.createElement('b'),spot=view.screen(e.x,e.y+1.7);
@@ -464,7 +586,7 @@
   const dx=(pos.x-a.x)*(s.turn?-1:1),dy=pos.y-V.floor(s,a.x)-1;
   if(dx<.1)return;
   a.angle=V.cap(Math.round(Math.atan2(dy,dx)*180/Math.PI),15,78);
-  a.power=V.cap(Math.round(Math.hypot(dx,dy)*10),10,100);sync()
+  a.power=V.cap(Math.round(Math.hypot(dx,dy)*(s.overview?2.5:10)),10,100);sync()
  }
  canvas.onpointerdown=e=>{if(active()){drag=e.pointerId;canvas.setPointerCapture(drag);aim(e)}};
  canvas.onpointermove=aim;canvas.onlostpointercapture=()=>drag=null;
@@ -475,7 +597,9 @@
   }
   if(!active())return;
   if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();$('fire').click()}
-  if(/^[1-7]$/.test(e.key))weapons.filter(b=>!b.hidden)[+e.key-1]?.click();
+  if(e.code==='KeyM'&&!e.repeat){$('map').click();return}
+  if(e.code==='KeyA'||e.code==='KeyD'){e.preventDefault();if(!e.repeat)startWalk(e.code==='KeyA'?-1:1);return}
+  if(/^[1-9]$/.test(e.key))weapons.filter(b=>!b.hidden)[+e.key-1]?.click();
   if(e.key.startsWith('Arrow')){
    e.preventDefault();let a=player();
    a.angle=V.cap(a.angle+(e.key==='ArrowUp')-(e.key==='ArrowDown'),15,78);
@@ -488,8 +612,10 @@
   if(!dialog){
    time+=dt;transitioning=Math.max(0,transitioning-dt);
    if(!menu){
-    tick+=dt;
+    if(stride){stepTime-=dt;if(stepTime<=0){takeStep();stepTime=.052}}
+    tick+=dt*(s.phase==='flight'?1.35:1);
     while(tick>=1/60&&!dialog){V.step(s,1/60,event);tick-=1/60}
+    if(['flight','walk'].includes(s.phase))radar();
     if(s.phase==='bot'&&Math.floor(time*10)!==Math.floor((time-dt)*10))sync()
    }
    view.render(s,time,dt)

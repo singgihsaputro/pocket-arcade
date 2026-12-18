@@ -228,6 +228,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
 </section>
 <footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a><p class="credit"><span data-id-text="Dibuat oleh pengembang independen">Made by an independent developer</span> · <a href="https://singgihsaputro.github.io" target="_blank" rel="noopener" data-id-text="Portofolio">Portfolio</a> · <a href="feedback.html" data-id-text="Kirim masukan">Send feedback</a></p></footer>
 <script src="arcade/lang.js"></script>
+<script defer src="arcade/install.js"></script>
 <script src="arcade/player.js"></script>
 <script src="mods.js"></script>
 <script>
@@ -490,6 +491,7 @@ function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];i
  A.textContent=G.disc?'○':'A';B.textContent=G.disc?'✕':'B';A.setAttribute('aria-label',G.disc?tr('Circle','Lingkaran'):'A');B.setAttribute('aria-label',G.disc?tr('Cross','Silang'):'B');
  if(G.disc)checkEmu().then(ok=>{if(!ok&&GAMES[cur].disc)setStat(NOEMU,true)});
  lcdTxt='';if(!keepHash)try{history.replaceState(null,'','#'+G.id)}catch(e){}}
+window.arcadeBusy=()=>mode==='play'||mode==='paused'||ps.busy||ps.live||!!ps.files.length;
 function finish(){mode='over';overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
 function press(b){const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}

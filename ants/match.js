@@ -8,20 +8,67 @@
   {damage:36,radius:2.8,color:0x91ff5b},
   {damage:54,radius:2.65,color:0xd694ff},
   {damage:62,radius:4.9,color:0xff6739},
-  {damage:29,radius:3.4,color:0xffed91}
+  {damage:29,radius:3.4,color:0xffed91},
+  {damage:54,radius:4.5,color:0xff6743,crater:4.4},
+  {damage:78,radius:8,color:0xffac26,crater:8.3},
+  {damage:65,radius:5,color:0x64eee4,crater:4.7},
+  {damage:24,radius:3.5,color:0xfd82cc,crater:3.1},
+  {damage:58,radius:10,color:0x98e740,crater:10},
+  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3}
  ];
  // id, required stage clear, energy, ammo index, charges, armor points
  const items=[
   ['leaf',0,2,0,0,26],['berry',0,2,1,2],['frost',1,2,2,2],
   ['core',2,3],['sap',3,2,3,2],['steel',4,4,0,0,60],
   ['bolt',5,2,4,3],['meteor',6,4,5,2],['regen',7,3],
-  ['sun',8,4,6,2],['crown',9,5,0,0,90]
+  ['sun',8,4,6,2],['crown',9,5,0,0,90],
+  ['drill',10,3,9,2],['cluster',12,4,10,2],['boots',13,2],['quake',15,4,11,2],
+  ['titan',16,6,0,0,125],['rockets',18,3,7,2],['amp',19,4],['bombs',21,4,8,2],
+  ['leech',22,4],['nova',24,6,12,2]
  ].map(([id,unlock,cost,shot=0,count=0,armor=0])=>({id,unlock,cost,shot,count,armor}));
  const stages=[
-  [1,66,0],[1,80,0],[1,100,10],[2,60,0],[2,68,0],
-  [2,76,12],[3,56,0],[3,65,0],[3,70,25]
- ].map(([enemies,hp,armor],i)=>({enemies,hp,armor,wind:1+i*.095}));
- const capacity=cleared=>4+Math.min(6,cleared);
+  [1,66,0,52],[1,80,0,56],[1,100,10,60],[2,60,0,56],[2,68,0,60],
+  [2,76,12,62],[3,56,0,64],[3,65,0,68],[3,70,25,68],
+  [2,85,30,62],[3,72,20,68],[3,75,24,70],[4,58,0,70],[3,80,28,68],
+  [4,62,15,72],[3,85,32,66],[4,68,20,72],[4,72,24,74],
+  [3,92,45,70],[4,75,26,76],[4,80,28,72],[4,85,35,76],[4,88,42,78],[4,95,65,80]
+ ].map(([enemies,hp,armor,width],i)=>({enemies,hp,armor,width,wind:1+Math.min(i,13)*.072}));
+ const samples=480,bedrock=-9;
+ const capacity=cleared=>4+Math.min(6,cleared)+[11,14,17,20,23].filter(n=>n<=cleared).length;
+ const terrainX=(s,i)=>s.width*(i/samples-.5);
+ function terrain(n,x,width){
+  const {sin,cos,exp}=Math;
+  const hill=(c,w,h)=>h*exp(-(((x-c)/w)**2));
+  const shelf=(c,w,h)=>h/(1+((x-c)/w)**6);
+  const ripple=.25*sin(.7*x+n)+.12*cos(1.25*x);
+  const side=x/(width*.5);
+  switch(n){
+   case 0:return .5*sin(x*.43)+hill(0,3.6,2.8);
+   case 1:return 1.5*cos(x*.42)+.8*sin(x*.19)+hill(3,5,2);
+   case 2:return ripple+hill(-4,3,4.8)+hill(8,3.8,2.3);
+   case 3:return ripple+shelf(-9,4,2.4)+shelf(2,2,4.1)-hill(10,5,1.2);
+   case 4:return 1.4*sin(.31*x)+hill(0,6,3)-hill(-13,4,1.6);
+   case 5:return ripple+hill(-5,3,5)+hill(5,3,5)-hill(0,3,2);
+   case 6:return ripple+1.6*cos(.52*x)+2.6*cos(.12*x);
+   case 7:return ripple+hill(-7,4.2,5.1)-hill(0,5,3.4)+shelf(13,4.5,3);
+   case 8:return ripple+shelf(0,8,2.3)+shelf(-5,2,2.7)+shelf(5,2,2.7);
+   case 9:return ripple+side*3.5+hill(-4,3,5.4)+hill(15,5,2.6);
+   case 10:return ripple+2.1*cos(x*.31)-shelf(0,9,2.4);
+   case 11:return ripple+4.6*Math.abs(side)-hill(-5,4,2.7)+hill(3,2,3);
+   case 12:return ripple+1.4*sin(x*.42)+hill(-11,3,5)+hill(7,2.4,4);
+   case 13:return ripple+2.3*sin(.24*x)-side*3+hill(2,5,4);
+   case 14:return ripple+shelf(-13,5,3)+shelf(0,4.7,6.3)+shelf(12,5,3);
+   case 15:return ripple+2.1*cos(x*.38)+hill(-6,5,6)+hill(8,4,4);
+   case 16:return ripple+side*4+shelf(-9,5,5)-hill(6,4,3);
+   case 17:return ripple+Math.abs(4.2*sin(x*.25))+hill(0,2,6)-2;
+   case 18:return ripple+hill(-12,4,5)-hill(-3,6,4)+shelf(9,6,4.1);
+   case 19:return ripple+2.8*Math.sin(x*.29)+hill(0,4,5)+hill(-15,3,3);
+   case 20:return ripple+shelf(2,3,6.8)-hill(-14,6,3.2)+shelf(15,6,3);
+   case 21:return ripple+1.8*cos(.47*x)+3.2*cos(x*.17)+hill(-9,2.2,3);
+   case 22:return ripple+hill(-7,4,6)+hill(6,4,6)-shelf(0,3,3)+1.1*cos(.5*x);
+   default:return ripple+shelf(0,11,3.5)+shelf(-8,3,3.6)+shelf(8,3,3.6)+1.4*cos(x*.3)
+  }
+ }
  function loadout(gear,cleared){
   if(!Array.isArray(gear)||gear.length>items.length||new Set(gear).size!==gear.length)return null;
   const selected=items.filter(i=>gear.includes(i.id));
@@ -33,49 +80,74 @@
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function create(arena=0,duo=false,random=Math.random,gear=null){
   const campaign=gear!==null&&!duo,stage=stages[arena],count=campaign?stage.enemies:1;
-  const land=Array.from({length:241},(_,i)=>{
-   const x=(i-120)/10;
-   return Math.max(-1.65,[.26*Math.sin(x*1.32)+1.6*Math.exp(-x*x*.53),
-    1.4*Math.cos(x*.85)+.62*Math.sin(x*.33),
-    .38*Math.sin(x*2)+3.1*Math.exp(-((x+1)**2)*.29),
-    .51*Math.cos(x*1.4)+1.95*Math.exp(-((x-1)**2)*.63),
-    .8*Math.sin(x*.66)+1.7*Math.exp(-((x+3)**2)*.34),
-    .48*Math.cos(x*1.35)+2.35*Math.exp(-x*x*.18),
-    .9*Math.sin(x*1.18)+1.15*Math.cos(x*.43),
-    .43*Math.cos(2*x)+2.75*Math.exp(-((x+2)**2)*.34),
-    .68*Math.sin(x*1.25)+2.4*Math.exp(-x*x*.28)+.7*Math.cos(1.9*x)][arena])
-  });
+  const width=stage.width;
+  const land=Array.from({length:samples+1},(_,i)=>terrain(arena,width*(i/samples-.5),width));
   const ants=Array.from({length:count+1},(_,i)=>{
    const hp=i&&campaign?stage.hp:100;
-   const x=i?[[],[6.8],[3.45,7.65],[2.1,5,7.95]][count][i-1]:-6.8;
+   const x=i?width*[[],[.30],[.18,.36],[.105,.25,.39],[.07,.18,.29,.4]][count][i-1]:-width*(.30+.018*(arena%4));
    const armor=campaign&&i===count?stage.armor:0;
-   return {x,hp,max:hp,armor,angle:42,power:54,ammo:[Infinity,2,1,0,0,0,0],type:0}
+   return {x,hp,max:hp,armor,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
   });
   if(gear!==null){
    for(const a of duo?ants:[ants[0]]){
     const chosen=Array.isArray(gear[0])?gear[ants.indexOf(a)]:gear;
     const kit=loadout(chosen,stages.length);
-    a.armor=kit.armor;a.ammo=[Infinity,0,0,0,0,0,0];
-    for(const i of kit.selected)if(i.shot)a.ammo[i.shot]=i.count;
+    a.armor=kit.armor;a.ammo=specs.map((_,j)=>!j?Infinity:+(j===7||j===8));
+    for(const i of kit.selected)if(i.shot)a.ammo[i.shot]+=i.count;
+    a.boots=chosen.includes('boots');a.leech=chosen.includes('leech');a.amp=chosen.includes('amp');
     a.boost=chosen.includes('core');a.regen=chosen.includes('regen')
    }
   }
   for(const a of ants)a.armorType=a.armor;
-  const s={arena,duo,campaign,land,turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
-  s.wind=wind(s);return s
+  const s={width,arena,duo,campaign,land,turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
+  s.wind=wind(s);begin(s);return s
  }
  function wind(s){return Math.round((s.random()-.5)*26*(s.campaign?stages[s.arena].wind:1))/10}
  function floor(s,x){
-  const p=cap(120+x*10,0,239.999),j=Math.floor(p);
+  const p=cap((x/s.width+.5)*samples,0,samples-.00001),j=Math.floor(p);
   return s.land[j]+(p-j)*(s.land[j+1]-s.land[j])
+ }
+ // A step is 25 cm. Total travel consumes energy, but only the final displacement
+ // changes combat. Replays store that integer relative to the start of the turn.
+ function limits(s,i){
+  let lo=-s.width/2+1.5,hi=-lo;
+  for(let j=0;j<s.ants.length;j++){
+   if(i===j||!s.ants[j].hp)continue;
+   if(j<i)lo=Math.max(lo,s.ants[j].x+2.8);
+   else hi=Math.min(hi,s.ants[j].x-2.8)
+  }
+  return [lo,hi]
+ }
+ function begin(s){
+  const a=s.ants[s.turn];
+  s.startX=a.x;s.steps=0;s.fuel=a.boots?36:24;s.budget=s.fuel;
+ }
+ function walk(s,dir){
+  if(s.phase!=='aim'||!s.fuel||(dir!==-1&&dir!==1))return false;
+  const [lo,hi]=limits(s,s.turn),x=s.startX+(s.steps+dir)/4;
+  if(x<lo||x>hi)return false;
+  s.ants[s.turn].x=x;s.steps+=dir;s.fuel--;return true
+ }
+ function steerBot(s){
+  const a=s.ants[s.turn],[lo,hi]=limits(s,s.turn);
+  let best=-Infinity,to=a.x;
+  for(let j=-12;j<=12;j++){
+   const x=a.x+j*.25;
+   if(x<lo||x>hi)continue;
+   const v=floor(s,x)-.05*Math.abs(j)-.055*(x-s.ants[0].x)+.4*Math.sin(s.round*.77+j*.35);
+   if(v>best){best=v;to=x}
+  }
+  a.x=to
  }
  function launch(s,a,angle=a.angle,power=a.power,type=a.type){
   const theta=angle*rad,dx=Math.cos(theta)*(s.turn?-1:1),dy=Math.sin(theta);
-  const x0=a.x+dx*1.16,y0=floor(s,a.x)+1.02+dy*1.16,v=5+.112*power;
+  const x0=a.x+dx*1.16,y0=floor(s,a.x)+1.02+dy*1.16,v=5+.225*power;
   return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled}
  }
  function at(s,p,t){
-  return {x:p.x0+p.vx*t+(p.type===4?0:s.wind*t*t/2),y:p.y0+p.vy*t-5*t*t}
+  const boost=[7,12].includes(p.type)?Math.min(t,.85):0;
+  const drift=p.type===4?0:s.wind*(boost?.28:1);
+  return {x:p.x0+p.vx*t+drift*t*t/2+Math.sign(p.vx)*5*boost*(t-boost/2),y:p.y0+p.vy*t-5*t*t}
  }
  function hit(s,x,y){
   if(y<=floor(s,x))return true;
@@ -87,9 +159,9 @@
  }
  function predict(s,p){
   let q;
-  for(let i=1;i<=270;i++){
+  for(let i=1;i<=420;i++){
    q=at(s,p,i/60);
-   if(Math.abs(q.x)>11||hit(s,q.x,q.y))break
+   if(Math.abs(q.x)>s.width/2||hit(s,q.x,q.y))break
   }
   return q
  }
@@ -102,13 +174,13 @@
    const dy=p.y0-floor(s,other.x)-1,dx=p.x0-other.x,ratio=Math.tan(rad*angle);
    const t=Math.sqrt((dy+dx*ratio)/(5-s.wind*ratio/2));
    if(!Number.isFinite(t))continue;
-   const power=cap(Math.round(((dx+s.wind*t*t/2)/t/Math.cos(rad*angle)-5)/.112),10,100);
+   const power=cap(Math.round(((dx+s.wind*t*t/2)/t/Math.cos(rad*angle)-5)/.225),10,100);
    const q=predict(s,launch(s,a,angle,power,0));
    const err=Math.hypot(q.x-other.x,q.y-floor(s,other.x)-.87)+s.random()*.48;
    if(err<best){best=err;aim={angle,power}}
   }
   aim??={angle:48,power:55};
-  const spread=s.campaign?Math.max(4,14-.7*s.arena-s.round*.55):Math.max(3.5,11-s.round*1.25);
+  const spread=s.campaign?Math.max(2.2,7.4-.21*s.arena-s.round*.24):Math.max(1.8,6-s.round*.6);
   aim.power=cap(aim.power+(s.random()*2-1)*spread,10,100);
   aim.type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
   return aim
@@ -117,9 +189,9 @@
   if(s.phase!=='aim'&&s.phase!=='bot')return false;
   const a=s.ants[s.turn];
   if(!a.ammo[a.type])return false;
-  if(s.campaign&&!s.turn)s.history.push([a.angle,a.power,a.type]);
+  if(s.campaign&&!s.turn)s.history.push([a.angle,a.power,a.type,s.steps]);
   if(a.type)a.ammo[a.type]--;
-  const spread=a.type===1?[-4,0,4]:a.type===6?[-7,0,7]:[0];
+  const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:a.type===12?[-5,0,5]:[0];
   s.shots=spread.map(offset=>launch(s,a,a.angle,cap(a.power+offset,10,100)));
   a.chilled=false;s.phase='flight';s.time=0;return true
  }
@@ -130,20 +202,25 @@
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
    const dist=Math.hypot(a.x-x,floor(s,a.x)+.87-y);
    if(dist>=spec.radius)return;
-   const force=Math.round(spec.damage*(1-Math.max(0,dist-.87)/spec.radius)*(shooter.boost?1.25:1)*(p.chilled?.6:1)*
-    (s.campaign&&s.turn?.53+s.arena*.032:1));
+   const force=Math.round(spec.damage*(1-Math.max(0,dist-.87)/spec.radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
+    (s.campaign&&s.turn?.53+Math.min(15,s.arena)*.032:1));
    const shield=Math.min(a.armor,force),loss=Math.min(a.hp,force-shield);
    a.armor-=shield;a.hp-=loss;blocked+=shield;damage+=loss;
-   a.x=cap(a.x+Math.sign(a.x-x)*loss*.012,i?(s.ants.length>2?1:4.4):-8.5,i?8.5:-4.4);
+   a.x=cap(a.x+Math.sign(a.x-x)*loss*.023,...limits(s,i));
    if(p.type===2&&a.hp)a.chilled=true;
    hits.push(i)
   });
-  const healed=p.type===3&&hits.length?Math.min(24,shooter.max-shooter.hp):0;
+  const healed=Math.min(shooter.max-shooter.hp,(p.type===3&&hits.length?24:0)+(shooter.leech?Math.round(damage*.19):0));
   shooter.hp+=healed;
-  const r=spec.radius*.61;
+  const r=spec.crater||spec.radius*.87;
+  const base=Math.min(floor(s,x),y);
   for(let i=0;i<s.land.length;i++){
-   const dx=i/10-12-x;
-   if(Math.abs(dx)<r)s.land[i]=Math.max(-1.65,Math.min(s.land[i],y-Math.sqrt(r*r-dx*dx)))
+   const dx=(terrainX(s,i)-x)/r;
+   if(Math.abs(dx)>=1)continue;
+   const depth=r*(p.type===11?.45:p.type===9?1.5:.83)*(1-dx*dx)**1.35;
+   // Excavate from the surface, including hits on helmets. Smooth the rim.
+   const surface=s.land[i];
+   s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
   }
   emit({kind:'burst',x,y,damage,blocked,hits,healed,type:p.type})
  }
@@ -151,7 +228,11 @@
  function step(s,dt,emit=()=>{}){
   if(s.phase==='end')return;
   s.time+=dt;
-  if(s.phase==='bot'){
+  if(s.phase==='walk'){
+   const k=Math.min(1,s.time/s.duration);
+   s.ants[s.turn].x=s.startX+s.steps*k/4;
+   if(k===1){s.phase='aim';fire(s);emit({kind:'fire'})}
+  }else if(s.phase==='bot'){
    const a=s.ants[s.turn],k=Math.min(1,dt*5);
    for(const prop of ['angle','power'])a[prop]+=(s.plan[prop]-a[prop])*k;
    if(s.time>1.35){Object.assign(a,s.plan);fire(s);emit({kind:'fire'})}
@@ -161,7 +242,13 @@
     const steps=Math.ceil(dt*120);
     for(let j=0;j<steps;j++){
      p.t+=dt/steps;Object.assign(p,at(s,p,p.t));
-     if(Math.abs(p.x)>11||p.t>4.5){p.done=true;emit({kind:'out'});break}
+     if(Math.abs(p.x)>s.width/2||p.t>7){p.done=true;emit({kind:'out'});break}
+     if(p.type===10&&!p.fragment&&p.t>.1&&p.vy<=10*p.t&&p.y>floor(s,p.x)){
+      for(let k=-2;k<=2;k++){
+       s.shots.push({...p,x0:p.x,y0:p.y,vx:p.vx+k*2.35,vy:-.35*Math.abs(k),fragment:true,t:0})
+      }
+      p.done=true;emit({kind:'split',x:p.x,y:p.y});break
+     }
      if(hit(s,p.x,p.y)){p.done=true;impact(s,p,emit);break}
     }
    }
@@ -177,16 +264,22 @@
    const a=s.ants[s.turn];if(!a.ammo[a.type])a.type=0;
    if(a.regen)a.hp=Math.min(a.max,a.hp+9);
    s.phase=s.turn&&!s.duo?'bot':'aim';
-   if(s.phase==='bot')s.plan=bot(s);
+   if(s.phase==='bot'){steerBot(s);s.plan=bot(s)}
+   begin(s);
    emit({kind:'turn'})
   }
  }
- function move(s,input){
-  if(!Array.isArray(input)||input.length!==3||!input.every(Number.isInteger))return false;
-  const [angle,power,type]=input;
-  if(angle<15||angle>78||power<10||power>100||type<0||type>=specs.length||s.phase!=='aim')return false;
-  Object.assign(s.ants[s.turn],{angle,power,type});
-  return fire(s)
+ function move(s,input,animate=false){
+  if(!Array.isArray(input)||![3,4].includes(input.length)||!input.every(Number.isInteger))return false;
+  const [angle,power,type,steps=0]=input,a=s.ants[s.turn];
+  if(angle<15||angle>78||power<10||power>100||!a.ammo[type]||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
+  const x=s.startX+steps/4,[lo,hi]=limits(s,s.turn);
+  if(x<lo||x>hi)return false;
+  Object.assign(a,{angle,power,type});s.steps=steps;
+  if(animate&&steps&&a.x!==x){
+   s.phase='walk';s.time=0;s.duration=Math.abs(steps)*.042;return true
+  }
+  a.x=x;return fire(s)
  }
  function duel(game){
   const s=create(game.stage,true,seeded(game.seed),game.kits);
@@ -205,7 +298,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

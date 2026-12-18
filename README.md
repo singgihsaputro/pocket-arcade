@@ -4,9 +4,9 @@
 
 ## Perjuangan Semut Reborn
 
-Open the banner above the handheld or follow the original `ant-volley.html` link. Sign in with Google, then choose Campaign or a two-player duel on one device. Drag to aim or use the arrow keys. Press a number to select a visible projectile and Space to fire. Esc pauses. Enemies take turns firing one shot per round. Defeat them all to advance. Local duels give both players the same kit and do not count toward the campaign.
+Open the banner above the handheld or follow the original `ant-volley.html` link. Sign in with Google, then choose Campaign or a two-player duel on one device. Hold A or D, or use the on-screen movement buttons, to walk up to 6 m each turn. Trail boots raise that to 9 m. Tap the mini-map or press M to see the whole arena. Drag to aim or use the arrow keys. Press a number to select a visible projectile and Space to fire. Esc pauses. Enemies take turns firing one shot per round. Defeat them all to advance. Local duels give both players the same kit and do not count toward the campaign.
 
-Each first clear unlocks a new item. Energy starts at 4 and grows to 10. Equip one armor at a time alongside extra shots and passive bonuses. The Worker saves completed stages, best shot counts and equipment to D1. A new match starts fresh. The game requires WebGL and a connection. Three.js 0.160.1 is distributed with its MIT license in `ants/THREE-LICENSE.txt`.
+The 24 arenas span 52–80 m and have up to four opponents. Each first clear unlocks equipment or extra capacity. Energy starts at 4 and grows to 15. Every loadout includes unlimited seeds, one rocket and one big bomb. Later stages unlock drill, cluster, quake and Nova shots. Equip one armor at a time alongside extra shots and passive bonuses. The Worker saves completed stages, best shot counts and equipment to D1. A new match starts fresh. The game requires WebGL and a connection. Three.js 0.160.1 is distributed with its MIT license in `ants/THREE-LICENSE.txt`.
 
 ### Online friend duels
 
@@ -28,7 +28,7 @@ Serve the repository root over HTTPS, either at the origin root or in its own su
 2. Select **Pasang aplikasi**. If the browser does not offer a direct prompt, use its install menu. On iOS use Safari → Share → Add to Home Screen.
 3. The 54 cartridges run from the local cache. Perjuangan Semut Reborn requires an online session. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
 
-For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. An updated cache takes effect after all tabs and windows of the previous version close.
+For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. Wrangler also regenerates the release hash on deployment. Online launches revalidate assets. The service worker keeps a complete snapshot for offline use. The arcade, Classic and Reborn check for updates on launch, reconnect, resume and every minute while visible. Updated tabs reload automatically once gameplay and dialogs are closed.
 
 ## Playing
 
@@ -78,6 +78,7 @@ node tests/reborn.cjs
 node tests/lang.cjs
 node tools/cache.cjs --check
 node tests/pwa.cjs
+node tests/updates.cjs
 node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
