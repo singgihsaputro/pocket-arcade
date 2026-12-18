@@ -145,3 +145,7 @@ nav a[href$="#ps1"]:hover{border-color:var(--mint)}
 .volley b{margin-left:auto;border-radius:20px;background:#ffdf5e;color:#232039;font-size:14px;padding:6px 23px}
 .zoom .volley{display:none}
 @media(max-width:680px){.volley{margin:0 0 18px;gap:9px;padding:6px 11px}.volley span{display:none}.volley svg{height:35px}.volley strong{font-size:18px}.volley b{font-size:12px;padding:6px 15px}}
+.volley strong{font-size:clamp(15px,2.55vw,21px);white-space:normal;line-height:1.15}
+.volley svg,.volley b{flex-shrink:0}
+@media(max-width:790px){.volley span{display:none}}
+@media(max-width:445px){.volley strong{max-width:170px}.volley em{display:block}}

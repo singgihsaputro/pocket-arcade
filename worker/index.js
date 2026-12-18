@@ -1,5 +1,6 @@
 // The Worker behind Pocket Arcade on Cloudflare. It answers the player records, feedback and the
 // analytics page; every other request is a file from the site, served from static assets.
+import { reborn } from './reborn.js';
 import { savePlayer, savePlay, saveFeedback } from './api.js';
 import { analytics } from './analytics.js';
 
@@ -9,6 +10,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     try {
+      if (pathname.startsWith('/api/reborn/')) return await reborn(request, env);
       if (pathname === '/api/player') return request.method === 'POST' ? await savePlayer(request, env) : only('POST');
       if (pathname === '/api/play') return request.method === 'POST' ? await savePlay(request, env) : only('POST');
       if (pathname === '/api/feedback') return request.method === 'POST' ? await saveFeedback(request, env) : only('POST');

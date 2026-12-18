@@ -1,0 +1,168 @@
+// Google Identity Services popup. Saves and sessions are scoped to this game only.
+import '../ants/match.js';
+import {readJson,validEmail} from './store.js';
+const V=globalThis.Volley;
+const cookieName='__Host-reborn',challenge='__Host-reborn-nonce';
+const seconds=()=>Math.floor(Date.now()/1000);
+const token=()=>crypto.randomUUID()+crypto.randomUUID();
+const cookie=(name,value,ttl)=>name+'='+value+'; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age='+ttl;
+function readCookie(req,name){
+ return (req.headers.get('cookie')||'').split(';').map(c=>c.trim()).find(c=>c.startsWith(name+'='))?.slice(name.length+1)||''
+}
+function reply(data,status=200,cookies=[]){
+ const headers=new Headers({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'});
+ for(const c of cookies)headers.append('Set-Cookie',c);
+ return Response.json(data,{status,headers})
+}
+const error=(code,message)=>reply({error:message},code);
+const bytes=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const decode=v=>JSON.parse(new TextDecoder().decode(bytes(v)));
+let certs;
+async function googleKey(kid){
+ if(!certs||seconds()>=certs.until){
+  const response=await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  if(!response.ok)throw Error('Google signing keys unavailable');
+  const age=Number(/max-age=(\d+)/.exec(response.headers.get('cache-control'))?.[1]||300);
+  certs={keys:(await response.json()).keys,until:seconds()+Math.min(age,21600)}
+ }
+ return certs.keys.find(k=>k.kid===kid&&k.kty==='RSA'&&k.alg==='RS256'&&k.use==='sig')
+}
+async function identity(jwt,audience,nonce){
+ if(typeof jwt!=='string'||!nonce)return;
+ const parts=jwt.split('.');
+ if(parts.length!==3)return;
+ let head,payload,signature;
+ try{head=decode(parts[0]);payload=decode(parts[1]);signature=bytes(parts[2])}catch{return}
+ if(head?.alg!=='RS256'||typeof head.kid!=='string'||!payload)return;
+ const key=await googleKey(head.kid);
+ if(!key)return;
+ const alg='RSASSA-PKCS1-v1_5';
+ const publicKey=await crypto.subtle.importKey('jwk',key,{name:alg,hash:'SHA-256'},false,['verify']);
+ const data=new TextEncoder().encode(parts[0]+'.'+parts[1]);
+ if(!await crypto.subtle.verify(alg,publicKey,signature,data))return;
+ const {iss,aud,exp,iat,email,email_verified,sub,azp}=payload;
+ if(!['accounts.google.com','https://accounts.google.com'].includes(iss)||aud!==audience||
+  (azp&&azp!==audience)||payload.nonce!==nonce||!Number.isInteger(exp)||exp<=seconds()||
+  !Number.isInteger(iat)||iat>seconds()+60||iat<seconds()-660||!validEmail(email)||email_verified!==true||
+  typeof sub!=='string'||!sub||sub.length>255)return;
+ return {sub,email}
+}
+const schema=[
+ 'CREATE TABLE IF NOT EXISTS reborn_rooms (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT, game TEXT NOT NULL, revision INTEGER NOT NULL, expires INTEGER NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS reborn_room_expiry ON reborn_rooms(expires)',
+ 'CREATE TABLE IF NOT EXISTS reborn_sessions (id TEXT PRIMARY KEY, subject TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL)',
+ 'CREATE INDEX IF NOT EXISTS reborn_expiry ON reborn_sessions(expires)',
+ 'CREATE TABLE IF NOT EXISTS reborn_saves (subject TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL)'
+];
+const ready=new WeakMap();
+async function setup(db){
+ if(!ready.has(db))ready.set(db,db.batch(schema.map(sql=>db.prepare(sql))).catch(e=>{ready.delete(db);throw e}));
+ await ready.get(db)
+}
+const initial=()=>({cleared:0,gear:['leaf','berry'],best:{},stage:0,seed:0});
+async function read(db,user){
+ const row=await db.prepare('SELECT revision,data FROM reborn_saves WHERE subject=?').bind(user).first();
+ return row?{revision:row.revision,...JSON.parse(row.data)}:{revision:0,...initial()}
+}
+async function hash(raw){
+ return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('')
+}
+export async function reborn(request,env){
+ const url=new URL(request.url),op=url.pathname.slice('/api/reborn/'.length);
+ if(request.method!=='POST')return error(405,'method');
+ if(request.headers.get('origin')!==url.origin||!request.headers.get('content-type')?.startsWith('application/json'))return error(403,'origin');
+ const body=await readJson(request,10000);
+ if(!body||typeof body!=='object')return error(400,'body');
+ const client=env.GOOGLE_CLIENT_ID?.trim();
+ if(!client||!client.endsWith('.apps.googleusercontent.com'))return error(503,'configuration');
+ const db=env.DB;
+ await setup(db);
+ const id=await hash(readCookie(request,cookieName));
+ const session=await db.prepare('SELECT subject,email FROM reborn_sessions WHERE id=? AND expires>?').bind(id,seconds()).first();
+ // A tab left open when another user signs in must never apply its kit to the new account.
+ if(session&&op!=='session'&&op!=='login'&&body.sessionTag!==id.slice(0,24))return error(401,'session');
+ if(op==='logout'){
+  await db.prepare('DELETE FROM reborn_sessions WHERE id=?').bind(id).run();
+  return reply({},200,[cookie(cookieName,'',0),cookie(challenge,'',0)])
+ }
+ if(op==='session'){
+  if(session)return reply({sessionTag:id.slice(0,24),email:session.email,save:await read(db,session.subject)});
+  const nonce=token();
+  return reply({client,nonce},200,[cookie(challenge,nonce,600)])
+ }
+ if(op==='login'){
+  const user=await identity(body.credential,client,readCookie(request,challenge));
+  if(!user)return error(401,'google');
+  const raw=token(),ttl=604800,sessionId=await hash(raw);
+  await db.batch([
+   db.prepare('DELETE FROM reborn_sessions WHERE expires<=? OR id=?').bind(seconds(),id),
+   db.prepare('INSERT INTO reborn_sessions VALUES (?,?,?,?)').bind(sessionId,user.sub,user.email,seconds()+ttl)
+  ]);
+  return reply({sessionTag:sessionId.slice(0,24),email:user.email,save:await read(db,user.sub)},200,[cookie(cookieName,raw,ttl),cookie(challenge,'',0)])
+ }
+ if(!session)return error(401,'session');
+ if(op.startsWith('room-'))return room(db,session.subject,op,body);
+ const {revision,...save}=await read(db,session.subject);
+ if(body.revision!==revision)return error(409,'conflict');
+ if(op==='equip'||op==='start'){
+  if(!V.loadout(body.gear,save.cleared))return error(400,'gear');
+  save.gear=body.gear;
+  save.seed=0;
+  if(op==='start'){
+   if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
+   save.stage=body.stage;
+   save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
+  }
+ }else if(op==='clear'){
+  if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves))return error(400,'result');
+  save.best[save.stage]=Math.min(save.best[save.stage]||Infinity,body.moves.length);
+  save.cleared=Math.max(save.cleared,save.stage+1);save.seed=0
+ }else return error(404,'route');
+ const result=await db.prepare(
+  'INSERT INTO reborn_saves (subject,revision,data) VALUES (?1,?2,?3) ON CONFLICT(subject) DO UPDATE SET revision=?2,data=?3 WHERE revision=?4'
+ ).bind(session.subject,revision+1,JSON.stringify(save),revision).run();
+ if(!result.meta.changes)return error(409,'conflict');
+ return reply({save:{revision:revision+1,...save}})
+}
+// A room stores only a seed, two loadouts and the accepted inputs. Neither peer
+// supplies the score, the wind, or the outcome. A revision admits one move at a time.
+async function room(db,user,op,body){
+ const expires=seconds()+3600;
+ if(op==='room-create'){
+  const save=await read(db,user);
+  if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
+  const code=crypto.randomUUID().slice(0,8).toUpperCase();
+  const game={stage:body.stage,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],moves:[]};
+  await db.batch([
+   db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(seconds(),user),
+   db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires)
+  ]);
+  return reply({code,seat:0,game})
+ }
+ const code=body.code;
+ if(typeof code!=='string'||!(/^[A-F0-9]{8}$/.test(code)))return error(400,'code');
+ const row=await db.prepare('SELECT * FROM reborn_rooms WHERE code=? AND expires>?').bind(code,seconds()).first();
+ if(!row)return error(404,'closed');
+ const game=JSON.parse(row.game);
+ let seat=row.host===user?0:row.guest===user?1:-1;
+ if(op==='room-join'&&seat<0){
+  if(row.guest)return error(409,'full');
+  game.kits.push((await read(db,user)).gear);seat=1;
+  const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL')
+   .bind(user,JSON.stringify(game),expires,code).run();
+  if(!joined.meta.changes)return error(409,'full')
+ }else if(seat<0)return error(403,'private');
+ else if(op==='room-leave'){
+  await db.prepare('DELETE FROM reborn_rooms WHERE code=?').bind(code).run();
+  return reply({})
+ }else if(op==='room-fire'){
+  if(game.kits.length!==2||game.moves.length!==body.ply||seat!==body.ply%2||game.moves.length>=120)return error(409,'turn');
+  const state=V.duel(game);
+  if(!V.move(state,body.shot))return error(400,'shot');
+  game.moves.push(body.shot);
+  const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
+   .bind(JSON.stringify(game),expires,code,row.revision).run();
+  if(!changed.meta.changes)return error(409,'turn')
+ }else if(op!=='room-get'&&op!=='room-join')return error(404,'route');
+ return reply({code,seat,game})
+}

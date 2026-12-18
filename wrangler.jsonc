@@ -14,5 +14,6 @@
   // and later deploys keep using the one the Worker already has.
   "d1_databases": [{ "binding": "DB" }],
   // Keep variables set in the dashboard. The analytics login is set there as two secrets.
+  "vars": { "GOOGLE_CLIENT_ID": "287320644415-puik1vn844pnvq2q0pvtgpmg3s7tg8iu.apps.googleusercontent.com" },
   "keep_vars": true
 }

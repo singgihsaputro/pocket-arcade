@@ -1,16 +1,6 @@
-// Single-file edition uses the same local-only policy as tools/standalone.cjs.
-const fs=require('node:fs'),path=require('node:path');
-const get=(p,enc='utf8')=>fs.readFileSync(path.resolve(__dirname,'..',p),enc);
-function bundle(embedded=false){
- const css=get('ants/style.css').replace(/url\(\.\.\/(arcade\/fonts\/[^)]+)\)/g,(_,f)=>
-  'url(data:font/woff2;base64,'+get(f,'base64')+')');
- const scripts=[];
- let html=get('ant-volley.html').replace('<script defer src="arcade/player.js"></script>','')
- .replace(/<script defer src="(.*?)"><\/script>/g,(_,f)=>{scripts.push(get(f));return ''})
- .replace('<link rel="stylesheet" href="ants/style.css">',()=>'<style>'+css+'</style>');
- if(!embedded)html=html.replace(/<a id="back".*?<\/a>/,'<span id="back">Pocket Arcade</span>');
- else scripts.push("document.getElementById('back').onclick=e=>{e.preventDefault();parent.postMessage('close-volley','*')}");
- return html.replace('</body>',()=>'<script>\n'+scripts.join('\n').replace(/<\/script/ig,'<\\/script')+'\n</script>\n<!--\n'+get('ants/THREE-LICENSE.txt')+'\n'+get('arcade/fonts/LICENSE')+'\n-->\n</body>')
-}
-module.exports=bundle;
-if(require.main===module)fs.writeFileSync(process.argv[2],bundle());
+// The Google session and saves require a web origin. Portable builds link to the live game.
+const fs=require('node:fs');
+const url='https://pocket-arcade.singdev.workers.dev/ant-volley.html';
+module.exports=url;
+if(require.main===module)fs.writeFileSync(process.argv[2],
+ '<!doctype html><meta charset="utf-8"><title>Perjuangan Semut Reborn</title><a href="'+url+'">Perjuangan Semut Reborn · Sign in with Google to play online</a>');

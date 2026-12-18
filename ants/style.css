@@ -121,3 +121,84 @@ input{display:block;width:100%;margin:4px 0 0;accent-color:var(--gold);cursor:po
 .damage{position:absolute;pointer-events:none;transform:translate(-50%,-50%);color:var(--gold);font:italic 900 clamp(25px,3.6vw,54px) Pop,sans-serif;text-shadow:0 4px #5d1e32,0 0 10px #321d3d;animation:pop .9s forwards}
 @keyframes pop{0%{opacity:0;scale:.65}20%{opacity:1;scale:1.18}75%{opacity:1;translate:0 -28px;scale:1}100%{opacity:0;translate:0 -50px}}
 @media(prefers-reduced-motion:reduce){.damage{animation:none}}
+#title{margin:0 auto 6%}
+h1{font-size:min(5vw,6.7vh,70px);margin:0;line-height:.93}
+h1 strong{font:inherit;font-size:1.86em;line-height:.86}
+h1 em{display:inline-block;font-size:1.14em;letter-spacing:.015em}
+#auth{margin:auto;max-width:355px;background:var(--glass);border:var(--line);border-radius:22px;padding:18px}
+#google{display:grid;justify-content:center;overflow:hidden}
+#message{font:500 14px/1.45 system-ui;color:#e1faff;margin:10px 0 0}
+#refresh{margin-top:10px;padding:8px 18px;background:var(--mint);color:var(--night)}
+#setup{gap:8px}
+#gear{background:#10283bf2;color:var(--mint);padding:10px;border:1px solid #86ffce88;font-size:14px}
+#intel,#state,.links{font-size:12px;text-shadow:0 1px 4px #04253a,0 0 6px #031325}
+#intel{white-space:pre-line}
+#state:empty{display:none}
+.links{display:flex;justify-content:center;gap:12px}
+.links button,#help{font-size:12px;padding:6px}
+#locker{position:absolute;inset:0;background:#031528c9;z-index:5;display:grid;place-items:center;backdrop-filter:blur(7px)}
+#locker article{width:min(750px,96vw);max-height:95dvh;display:flex;flex-direction:column;gap:10px;padding:20px;background:#0b2236fa;overflow:hidden}
+.kitTop{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}
+#kitTitle{font-size:26px}
+#cancel{font-size:24px;padding:0;width:36px;background:#ffffff16}
+#budget{color:var(--mint);white-space:nowrap;font-size:14px}
+#kitHint{font:500 13px/1.2 system-ui;color:#ffe390;text-align:right}
+#battery{display:flex;gap:4px}
+#battery i{background:#294763;border-radius:4px;height:8px;flex:1}
+#battery .lit{background:var(--mint)}
+#items{overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px}
+#items button{background:linear-gradient(120deg,#223e55,#19344c);border:1px solid #ffffff20;text-align:left;display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:0 9px;font-size:14px;padding:11px}
+#items button[aria-pressed=true]{border-color:var(--mint);background:linear-gradient(120deg,#166454,#11484c);color:white}
+#items i{grid-row:span 2;background:radial-gradient(circle at 36% 26%,white,var(--gem) 24%,#0c203e);width:34px;height:34px;border-radius:50%;box-shadow:0 3px 7px #00142666}
+#items .plate{clip-path:polygon(50% 0,95% 16%,86% 75%,50% 100%,14% 75%,5% 16%);border-radius:0}
+#items .perk{clip-path:polygon(45% 0,98% 0,63% 39%,96% 39%,22% 100%,42% 56%,8% 56%);border-radius:0}
+#items span{font:500 13px/1.35 system-ui;color:#cfedfb;grid-column:2/-1}
+#items b{color:#ffe370;font-size:12px}
+#items button:disabled{opacity:.66}
+#equip{font-size:18px;padding:14px}
+#weapons{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
+#weapons button{line-height:1.2;min-height:36px;font-size:11px}
+#weapons button:before{width:15px;height:15px}
+#scores .hp{font-size:12px}
+#scores .hp span{color:var(--mint)}
+#scores .rival span{color:#ff9d92}
+@media(min-aspect-ratio:4/5) and (max-height:735px){
+ #lobby{top:54%;width:min(42vw,395px);left:5%;max-height:87dvh;overflow-y:auto;scrollbar-width:none;padding:8px}
+ #title{margin-bottom:4%}h1{font-size:min(5vw,5.8vh)}#setup{gap:5px}
+ #arena button{height:36px}.switch button,#gear{padding:6px}#play{padding:11px;font-size:19px}
+}
+@media(max-aspect-ratio:4/5){
+ #auth{position:absolute;bottom:7%;left:50%;transform:translateX(-50%);width:min(93%,360px);pointer-events:auto}
+ #title{top:9%}h1{font-size:min(10vw,5.2dvh)}
+ #setup{gap:5px;bottom:max(1%,env(safe-area-inset-bottom))}
+ #arena button{height:36px}#arena b{font-size:15px}.switch button,#gear{padding:6px}
+ #play{padding:11px;font-size:20px}
+}
+@media(max-width:690px){
+ #locker article{padding:14px}#items{grid-template-columns:1fr}
+ #scores .hp{font-size:10px}#scores .hp span{float:none;display:block}
+ #weapons{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+ #weapons button:before{margin:0}
+ #notice{top:130px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #setup{gap:3px}#title{margin-bottom:3%}
+ #kitTitle{font-size:18px}#locker article{padding:10px;gap:5px}#equip{padding:8px}
+ #arena button{height:26px}.switch button,#gear,#help,.links button{font-size:11px;padding:4px}
+ #intel{font-size:10px}#notice{top:57px}#weapons button{min-height:25px}
+ #weapons button:before{display:none}#auth{padding:10px}#message{font-size:12px}
+}
+.switch button{flex:1;width:auto;padding-inline:3px;font-size:clamp(11px,1.6vw,13px)}
+#online{color:var(--gold)}
+#rooms{position:absolute;inset:0;background:#031528bd;display:grid;place-items:center;z-index:6;backdrop-filter:blur(7px)}
+#rooms article{overflow-wrap:anywhere;gap:14px}
+#findRoom,#waiting{display:grid;gap:12px;justify-items:stretch}
+#findRoom label{margin-top:10px;font-size:13px}
+#code,#inviteCode{font:700 clamp(20px,6vw,30px) monospace;letter-spacing:.14em;text-align:center;user-select:text;color:var(--gold);text-transform:uppercase}
+#code{background:#091a2b;height:52px;border:var(--line);border-radius:12px}
+#join,#copy{background:var(--mint);color:var(--night)}
+#roomStatus{font-size:14px;margin:0}
+#leaving{padding:2px}
+#rooms .prime{font-size:20px}
+article #detail{overflow-wrap:anywhere}
+#scores.danger .hp.active{border-color:#ff835c;box-shadow:0 0 16px #ff5b384f}

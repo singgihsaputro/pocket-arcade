@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#102e39">
-<title>Ant Volley · Pocket Arcade</title>
+<title>Perjuangan Semut Reborn · Pocket Arcade</title>
 <link rel="stylesheet" href="ants/style.css">
 <script defer src="arcade/lang.js"></script>
-<script defer src="arcade/player.js"></script>
+
 <script defer src="ants/three.min.js"></script>
 <script defer src="ants/match.js"></script>
 <script defer src="ants/garden.js"></script>
@@ -15,7 +15,7 @@
 </head>
 <body>
 <main id="stage">
- <canvas id="field" aria-label="Ant Volley 3D" tabindex="0"></canvas>
+ <canvas id="field" aria-label="Perjuangan Semut Reborn 3D" tabindex="0"></canvas>
  <div id="vignette"></div>
  <header>
   <a id="back" href="index.html">‹ &nbsp; Pocket Arcade</a>
@@ -25,13 +25,44 @@
   <button id="expand" aria-label="Full screen" data-id-label="Layar penuh"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
  </header>
  <section id="lobby">
-  <div id="title"><span data-id-text="DUEL SEMUT 3D">3D GARDEN DUEL</span><h1>ANT<br><em>VOLLEY</em></h1></div>
-  <div id="setup">
+  <div id="title"><h1>PERJUANGAN<br><strong>SEMUT</strong><br><em>REBORN</em></h1></div>
+  <div id="auth"><div id="google"></div><p id="message" role="status" data-id-text="Memuat akun…">Loading account…</p><button id="refresh" hidden data-id-text="Coba lagi">Retry</button></div>
+  <div id="setup" hidden>
    <div id="arena"><button id="prev" aria-label="Previous arena" data-id-label="Arena sebelumnya">‹</button><div><small id="number"></small><b id="name"></b></div><button id="next" aria-label="Next arena" data-id-label="Arena berikutnya">›</button></div>
-   <div class="switch"><button id="solo" aria-pressed="true" data-id-text="Lawan CPU">Vs CPU</button><button id="duo" aria-pressed="false" data-id-text="2 pemain">2 players</button></div>
-   <button class="prime" id="play" data-id-text="Mulai duel">Start duel</button>
-   <button id="help" data-id-text="Cara bermain">How to play</button>
+   <div id="intel"></div>
+   <div class="switch"><button id="solo" aria-pressed="true" data-id-text="Kampanye">Campaign</button><button id="duo" aria-pressed="false" data-id-text="2 pemain">2 players</button><button id="online">Online</button></div>
+   <button id="gear"></button>
+   <button class="prime" id="play" data-id-text="Mulai">Play</button>
+   <div id="state" role="status"></div>
+   <div class="links"><button id="help" data-id-text="Cara bermain">How to play</button><button id="account" data-id-text="Akun">Account</button></div>
   </div>
+ </section>
+ <section id="rooms" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
+   <small>1 VS 1 · ONLINE</small>
+   <h2 id="onlineTitle" data-id-text="Duel teman">Friend duel</h2>
+   <div id="findRoom">
+    <button class="prime" id="host" data-id-text="Buat room">Create room</button>
+    <label for="code" data-id-text="Atau masukkan kode teman">Or enter a friend's code</label>
+    <input id="code" maxlength="8" placeholder="A1B2C3D4" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button id="join" data-id-text="Gabung">Join room</button>
+   </div>
+   <div id="waiting" hidden>
+    <small data-id-text="KODE ROOM">ROOM CODE</small>
+    <strong id="inviteCode"></strong>
+    <button id="copy" data-id-text="Salin tautan undangan">Copy invite link</button>
+   </div>
+   <p id="roomStatus" role="status"></p>
+   <button id="leaving" data-id-text="Kembali">Back</button>
+  </article>
+ </section>
+ <section id="locker" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="kitTitle">
+   <div class="kitTop"><h2 id="kitTitle" data-id-text="Perlengkapan">Loadout</h2><button id="cancel" aria-label="Close" data-id-label="Tutup">×</button></div>
+   <div class="kitTop"><span id="budget"></span><span id="kitHint" role="status"></span></div>
+   <div id="battery"></div><div id="items"></div>
+   <button class="prime" id="equip" data-id-text="Pakai &amp; simpan">Equip &amp; save</button>
+  </article>
  </section>
  <section id="hud" hidden>
   <div id="scores">
@@ -41,7 +72,7 @@
   </div>
   <div id="notice" role="status"></div>
   <div id="dock">
-   <div id="weapons"><button data-shot="0"></button><button data-shot="1"></button><button data-shot="2"></button></div>
+   <div id="weapons"><button data-shot="0"></button><button data-shot="1"></button><button data-shot="2"></button><button data-shot="3"></button><button data-shot="4"></button><button data-shot="5"></button><button data-shot="6"></button></div>
    <div class="tune">
     <label><span data-id-text="Sudut">Angle</span><b id="av"></b><input id="angle" type="range" min="15" max="78"></label>
     <label><span data-id-text="Tenaga">Power</span><b id="pv"></b><input id="power" type="range" min="10" max="100"></label>
@@ -51,7 +82,7 @@
  </section>
  <section id="shade" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="heading">
-   <small>ANT VOLLEY</small><h2 id="heading"></h2><p id="detail"></p>
+   <small>PERJUANGAN SEMUT REBORN</small><h2 id="heading"></h2><p id="detail"></p>
    <button id="resume" class="prime"></button>
    <button id="restart" data-id-text="Ulangi duel">Restart duel</button>
    <button id="leave" data-id-text="Menu utama">Main menu</button>

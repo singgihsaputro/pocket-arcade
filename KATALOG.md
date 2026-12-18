@@ -105,4 +105,26 @@ Pilih **Main** setelah membuka kartrid. Tekan X untuk jeda dan lihat petunjuk. G
 
 | No. | Game | Cara bermain |
 | --- | --- | --- |
-| 55 | [Ant Volley](ant-volley.html) | Tantang CPU atau teman di satu perangkat. Pilih arena dan amunisi, lalu geser untuk membidik. Atur sudut dan tenaga sesuai angin. Tekan Tembak atau Spasi. |
+| 55 | [Perjuangan Semut Reborn](ant-volley.html) | Masuk dengan Google. Pilih peluru, armor dan kekuatan sesuai kapasitas. Kalahkan semua musuh untuk membuka stage dan item baru. Bisa juga berduel di satu perangkat. |
+
+### Hadiah kampanye
+
+Kapasitas awal 4 poin. Armor daun dan trio beri masing-masing memakai 2 poin. Biji selalu tersedia tanpa biaya. Hanya satu armor yang bisa dipakai sekaligus.
+
+| Stage | Arena | Musuh | Hadiah | Biaya | Kapasitas setelah menang |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Lembah Semanggi | 1 | Bom es | 2 | 5 |
+| 2 | Bukit Senja | 1 | Inti tenaga | 3 | 6 |
+| 3 | Puncak Kunang | 1 | Getah penyembuh | 2 | 7 |
+| 4 | Celah Kristal | 2 | Armor baja | 4 | 8 |
+| 5 | Lembah Sakura | 2 | Kilat | 2 | 9 |
+| 6 | Benteng Bara | 2 | Meteor | 4 | 10 |
+| 7 | Hutan Bambu | 3 | Regenerasi | 3 | 10 |
+| 8 | Gua Kecubung | 3 | Badai surya | 4 | 10 |
+| 9 | Istana Surya | 3 | Armor raja | 5 | 10 |
+
+### Duel online
+
+Pilih arena yang sudah terbuka, lalu pilih **Online → Buat room**. Bagikan kode atau tautan kepada teman. Teman masuk dengan akun Google sendiri lalu memilih **Gabung**. Setiap pemain membawa perlengkapan yang sudah disimpan. Kode berlaku selama satu jam sejak aktivitas pertandingan terakhir. Untuk melanjutkan setelah memuat ulang, pilih **Gabung** lagi. Duel teman tidak membuka hadiah kampanye.
+
+Bom es mengurangi kekuatan satu serangan balasan sebesar 40%. Kilat mengabaikan angin, getah memulihkan hingga 24 HP saat mengenai target, dan meteor punya radius ledakan terluas. Semut mulai memakai plester saat HP tersisa 66% atau kurang. Pada 33% atau kurang, semut membungkuk dan terlihat pusing.

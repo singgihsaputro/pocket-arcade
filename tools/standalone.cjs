@@ -14,26 +14,6 @@ let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon
 .replace(/<a href="classic.html".*?<\/a><a href="classic.html#ps1">.*?<\/a><a href="dukung.html".*?<\/a>/,'')
 .replace(/<a href="feedback.html".*?<\/a>/,'');
 let code=scripts.join('\n').replace(/ *\$\('retro'\).href=.*?;/,'').replace(/ *if\(location.hash==='#ps1'\).*?return\}/,'');
-const volley=Buffer.from(require('./volley.cjs')(true)).toString('base64');
-html=html.replace('href="ant-volley.html"','href="#antvolley"');
-code+=`
-if(typeof window!=='undefined'){
- const entry=document.querySelector('.volley');
- entry.onclick=e=>{
-  e.preventDefault();
-  if(mode==='play')setMode('pause');
-  const frame=document.createElement('iframe');
-  frame.title='Ant Volley';
-  frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9999;background:#10283b';
-  frame.allowFullscreen=true;
-  frame.srcdoc=new TextDecoder().decode(Uint8Array.from(atob('${volley}'),c=>c.charCodeAt(0)));
-  document.body.appendChild(frame);
-  function close(ev){
-   if(ev.source!==frame.contentWindow||ev.data!=='close-volley')return;
-   frame.remove();entry.focus();removeEventListener('message',close)
-  }
-  addEventListener('message',close);frame.focus()
- }
-}`;
+html=html.replace('href="ant-volley.html"','href="'+require('./volley.cjs')+'" target="_blank" rel="noopener"');
 html=html.replace('</body>',()=>'<script>\n'+code+'\n</script>\n<!--\n'+get('arcade/fonts/LICENSE')+'\n-->\n</body>');
 fs.writeFileSync(process.argv[2],html);

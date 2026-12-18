@@ -1,12 +1,24 @@
 # Pocket Arcade 3D
 
-55 games including the full-screen Ant Volley duel and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
+55 games including Perjuangan Semut Reborn and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
 
-## Ant Volley
+## Perjuangan Semut Reborn
 
-Open the **Ant Volley** banner above the handheld or visit `ant-volley.html`. Choose one of three gardens, then play against the CPU or pass the same device between two players. Drag toward the target or adjust the sliders. Up/down change angle, left/right change power, 1–3 select ammunition, Space fires and Escape pauses. Wind changes after both players fire. Direct hits and splash damage reduce health. Explosions cut craters into the terrain.
+Open the banner above the handheld or follow the original `ant-volley.html` link. Sign in with Google, then choose Campaign or a two-player duel on one device. Drag to aim or use the arrow keys. Press a number to select a visible projectile and Space to fire. Esc pauses. Enemies take turns firing one shot per round. Defeat them all to advance. Local duels give both players the same kit and do not count toward the campaign.
 
-The web edition uses the existing email unlock and play counter. The portable HTML editions run locally without the sign-up form, analytics or network requests. Use a WebGL-enabled browser. Ant Volley uses Three.js 0.160.1, distributed locally with its MIT license in `ants/THREE-LICENSE.txt`. Its artwork is procedural.
+Each first clear unlocks a new item. Energy starts at 4 and grows to 10. Equip one armor at a time alongside extra shots and passive bonuses. The Worker saves completed stages, best shot counts and equipment to D1. A new match starts fresh. The game requires WebGL and a connection. Three.js 0.160.1 is distributed with its MIT license in `ants/THREE-LICENSE.txt`.
+
+### Online friend duels
+
+After Google sign-in, pick an unlocked arena and open **Online**. **Create room** makes a private eight-character code. Share it or copy the invite link. The other player signs in to a separate Google account and chooses **Join room**. After a reload, use the same link and join again to restore the match. A guest can play the host’s arena without unlocking it in their campaign.
+
+Each seat uses its account’s saved loadout at entry. The Worker checks each shot against the prior moves, then uses a conditional update so competing requests cannot spend the same turn. Clients poll the room during play and animate shots locally. Room responses omit emails and Google identifiers. D1 keeps the room in `reborn_rooms` for an hour after creation, joining or the last move. Leaving during play closes it. Clearing a duel never grants campaign items.
+
+### Google sign-in and saves
+
+Use a Google Web application client and register `https://pocket-arcade.singdev.workers.dev` under Authorized JavaScript origins. Add `http://localhost:8787` for local testing with `npx wrangler dev --port 8787`. The public `GOOGLE_CLIENT_ID` is in `wrangler.jsonc`. The popup flow needs no client secret. The Worker verifies Google's signature, issuer, audience, timestamps, nonce, and verified email. It stores the Google subject identifier with the save. The session table holds an email, subject, expiry and a hash of the seven-day session token. Sign out in Account to remove the session. Expired rows are pruned at the next login.
+
+The existing DB binding supplies `reborn_sessions` and `reborn_saves`, created on first request. `/api/reborn/` accepts same-origin JSON POSTs. Stage clears are replayed on the server before granting rewards. Revision checks protect concurrent updates. The 54 cartridges keep their existing email flow. A static server can serve the cartridges but cannot handle the Google session.
 
 ## Install and play offline
 
@@ -14,7 +26,7 @@ Serve the repository root over HTTPS, either at the origin root or in its own su
 
 1. Visit the site online and wait for **Siap dimainkan offline**.
 2. Select **Pasang aplikasi**. If the browser does not offer a direct prompt, use its install menu. On iOS use Safari → Share → Add to Home Screen.
-3. Ant Volley and the 54 cartridges run from the local cache. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
+3. The 54 cartridges run from the local cache. Perjuangan Semut Reborn requires an online session. Records and the Rimba Gem album stay on this browser profile. Clearing site data removes them. The PS1 player and external classic fonts are outside the offline bundle.
 
 For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `http://127.0.0.1:8000/`. Direct file access does not start the service worker. After edits to game assets or the worker, run `node tools/cache.cjs` and commit the resulting `sw.js`. An updated cache takes effect after all tabs and windows of the previous version close.
 
@@ -54,7 +66,7 @@ In Berdua games, two players share a single device. Use the left and right halve
 
 ## Development
 
-The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. The 54 cartridge renderer is independent of the dedicated Three.js scene. Run the checks with Node.js 18 or later.
+The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. The 54 cartridge renderer is independent of the dedicated Three.js scene. Run the checks with Node.js 24 or later for the SQLite integration test.
 
 ```sh
 node tests/arcade.cjs
@@ -62,7 +74,7 @@ node tests/controls.cjs
 node tests/progression.cjs
 node tests/legends.cjs
 node tests/volley.cjs
-node tools/volley.cjs Ant-Volley.html
+node tests/reborn.cjs
 node tests/lang.cjs
 node tools/cache.cjs --check
 node tests/pwa.cjs
@@ -70,7 +82,7 @@ node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains all 55 games, without the classic console or the emulator. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains 54 cartridges and opens the online campaign in a new tab. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 

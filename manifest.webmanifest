@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Pocket Arcade 3D",
   "short_name": "Pocket Arcade",
-  "description": "A 3D handheld with Ant Volley, 54 cartridges, two-player mode, monsters, a farm and duels.",
+  "description": "A 3D handheld with Perjuangan Semut Reborn, 54 cartridges, two-player mode, monsters, a farm and duels.",
   "lang": "en",
   "categories": ["games", "entertainment"],
   "start_url": "./",
@@ -16,7 +16,7 @@
     {"src":"icons/arcade-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
   ],
   "shortcuts": [
-    {"name":"Ant Volley","url":"./ant-volley.html"},
+    {"name":"Perjuangan Semut Reborn","url":"./ant-volley.html"},
     {"name":"Monster hunt","url":"./#rimbagem"},
     {"name":"Village farm","url":"./#dewacre"},
     {"name":"Arena duel","url":"./#titanring"},
