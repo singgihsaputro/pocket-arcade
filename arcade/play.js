@@ -74,7 +74,7 @@ $('random').onclick=()=>{
 };
 const recordKey=()=> 'pocket3d-'+games[id].id;
 function setMode(next){
- mode=next;dirty=true;touch=null;fingers.clear();prevSky=-1;keys={};pads.forEach(b=>b.classList.remove('held'));
+ mode=next;globalThis.PAsponsors?.sync();dirty=true;touch=null;fingers.clear();prevSky=-1;keys={};pads.forEach(b=>b.classList.remove('held'));
  $('mission').hidden=true;
  $('intro').hidden=mode!=='menu';$('hud').hidden=mode!=='play';
  $('modal').hidden=!['pause','over'].includes(mode);

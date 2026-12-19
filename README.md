@@ -76,6 +76,16 @@ Use the category buttons to filter the rack. **Acak game** picks another game in
 
 In Berdua games, two players share a single device. Use the left and right halves of the screen or Left Arrow and Space. Air Court has independent W/S and Up/Down controls. Lucky Roll uses turn-based play. The Nusantara cartridges use simplified arcade rules. Congklak Kilat distributes one handful per action with an extra move on a store finish.
 
+## Sponsor placements
+
+Only the top-level production site at `https://pocket-arcade.singdev.workers.dev` loads the Adsterra placements. Change the exact origin in `arcade/sponsors.js` if the production domain moves. Portable builds omit the sponsor code.
+
+- The main catalogue and Classic/PS1 menu share a three-minute cooldown. After the slot enters the viewport, one 728×90 banner loads if it fits, otherwise one native unit loads. No timed refresh. The close button suppresses all placements for 24 hours in that browser.
+- The catalogue footer and Classic footer feature a labelled Smartlink. A separate optional section contains a choice of Social Bar or an explicitly labelled popunder button. Choosing either limits both for 24 hours. Normal game clicks are outside the ad frame.
+- Wildbyte and offline-opponent or local Reborn results can show a Smartlink once per five minutes while online. No ad scripts run on those pages. Login, pause, active play, multiplayer rooms and full screen have no ad placements.
+- Only the first-party controller and stylesheet are precached. Provider scripts load inside `arcade/sponsor-frame.html` without same-origin access. No player identifiers, room codes or scores are passed to the provider. A network request still discloses connection information to third parties. Review ad categories and privacy/consent settings before serving new audiences.
+- Test with `node tests/sponsors.cjs` using simulated events. Ad blockers, browser sandbox limits and ad availability can affect real delivery. Use publisher reporting to check live impressions without clicking ads yourself.
+
 ## Development
 
 The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL rasterizes the triangle stream, with a CPU depth buffer as a fallback. The 54 cartridge renderer is independent of the dedicated Three.js scene. Run the checks with Node.js 24 or later for the SQLite integration test.
@@ -84,6 +94,7 @@ The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL r
 node tests/arcade.cjs
 node tests/controls.cjs
 node tests/fullscreen.cjs
+node tests/sponsors.cjs
 node tests/wildbyte.cjs
 node tests/progression.cjs
 node tests/legends.cjs

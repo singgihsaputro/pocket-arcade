@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="origin">
+<title>Advertisement · Pocket Arcade</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0;background:transparent;color:#ced3ed;font:500 13px system-ui}
+button{width:100%;min-height:42px;border:1px solid #ffffff38;background:#ffffff0d;border-radius:12px;color:white;font:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid #8bffde;outline-offset:-3px}
+</style>
+</head>
+<body>
+<script>
+// Only run in a sandbox with an opaque origin. Never run ad scripts on the game origin.
+if (window !== top && window.origin === 'null') {
+ const [format,lang] = location.hash.slice(1).split('/');
+ const send = (event,height) => parent.postMessage({channel:'pa-sponsor',event,height},'*');
+ const fail = () => send('failed');
+ window.failAd=fail;
+ if (format==='banner' || format==='native') {
+  const size = () => {
+   const h = Math.ceil(document.body.getBoundingClientRect().height);
+   if(h>=24) send('size',format==='banner'?90:h);
+  };
+  new ResizeObserver(size).observe(document.body);
+  if (format==='banner') {
+   document.body.style.lineHeight='0';
+   window.atOptions={key:'be24378d4275276573fbf4d429365caa',format:'iframe',width:728,height:90,params:{}};
+   // Use a parser-inserted script because this tag can use document.write.
+   document.write('<script data-cfasync="false" src="https://bauval.org/22/be24378d4275276573fbf4d429365caa" onerror="failAd()"><\/script>');
+  } else {
+   document.write('<script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/7d92b1cbd8d4d4de2396441d0bddc77b" onerror="failAd()"><\/script><div id="container-7d92b1cbd8d4d4de2396441d0bddc77b"></div>');
+  }
+ } else if (format==='pop' || format==='social') {
+  const ad=document.createElement('script');
+  ad.setAttribute('data-cfasync','false');
+  ad.onerror=fail;
+  if(format==='pop'){
+   // A real click inside this frame is the only interaction the popunder tag can see.
+   const button=document.createElement('button');
+   button.disabled=true;
+   button.textContent=lang==='id'?'Buka iklan di tab baru ↗':'Open ad in a new tab ↗';
+   document.body.append(button);
+   window.addEventListener('click',e=>{
+    if(e.isTrusted && !button.disabled) {
+     send('used');
+     setTimeout(()=>{button.disabled=true},0);
+    }
+   },{capture:true,once:true});
+   ad.onload=()=>{button.disabled=false;send('ready')};
+   ad.src='https://abscloud.org/1/e2bd87c66e74ecb8ae4def3c6fc2971f';
+  }else{
+   ad.onload=()=>send('ready');
+   ad.src='https://bauval.org/14/ae52abcf64af43b01649687de4b0e621';
+  }
+  document.body.append(ad);
+ }
+}
+</script>
+</body>
+</html>

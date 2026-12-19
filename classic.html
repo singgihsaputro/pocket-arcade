@@ -141,6 +141,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
 @media(prefers-reduced-motion:reduce){.cart{transition:none}}
 </style>
 <link rel="stylesheet" href="arcade/disc.css">
+<link rel="stylesheet" href="arcade/sponsors.css">
 </head>
 <body>
 <div class="classicNav" style="display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px 0;font-weight:bold"><a href="index.html" style="color:inherit">← Pocket Arcade 3D</a><a href="dukung.html" style="color:#fff;background:#e0236f;border-radius:99px;padding:3px 14px;text-decoration:none" title="Support the developer with QRIS" data-id-title="Dukung pengembang lewat QRIS"><span aria-hidden="true">♥</span> <span data-id-text="Dukung">Support</span></a><button id="lang" type="button"><span class="on">EN</span><span>ID</span></button></div>
@@ -192,6 +193,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
    </aside>
   </div>
  </div>
+<div id="sponsorSlot"></div>
 </main>
 <section class="band ctl">
  <div class="wrap ctlg">
@@ -226,9 +228,11 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
  </div>
  <p class="wrap foot" data-id-text="Keenam game mini ini orisinal dan berjalan sepenuhnya di halaman ini. Skor terbaik disimpan di browser ini. Drive PS1 memakai EmulatorJS dengan core PCSX ReARMed (keduanya GPL); tidak ada game atau file BIOS yang disertakan.">The six mini games are original and run entirely in this page. Best scores are kept in this browser. The PS1 drive runs EmulatorJS with the PCSX ReARMed core (both GPL); no games or BIOS files are included.</p>
 </section>
+<div id="sponsorOffers" hidden></div>
 <footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a><p class="credit"><span data-id-text="Dibuat oleh pengembang independen">Made by an independent developer</span> · <a href="https://singgihsaputro.github.io" target="_blank" rel="noopener" data-id-text="Portofolio">Portfolio</a> · <a href="feedback.html" data-id-text="Kirim masukan">Send feedback</a></p></footer>
 <script src="arcade/lang.js"></script>
 <script defer src="arcade/fullscreen.js"></script>
+<script defer src="arcade/sponsors.js"></script>
 <script defer src="arcade/install.js"></script>
 <script src="arcade/player.js"></script>
 <script src="mods.js"></script>
@@ -485,7 +489,7 @@ let cur=0,S=null,mode='ready',held={},t=0,last=0,overT=0,hi={},lcdTxt='';
 try{hi=JSON.parse(localStorage.getItem('pocket-arcade-hi')||'{}')||{}}catch(e){hi={}}
 function saveHi(){try{localStorage.setItem('pocket-arcade-hi',JSON.stringify(hi))}catch(e){}}
 function updBest(){document.querySelectorAll('[data-best]').forEach(el=>{el.textContent=hi[el.dataset.best]||0})}
-function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];if(!G.disc&&ps.frame)eject();S=G.init();mode='ready';$('gname').textContent=G.name;
+function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];if(!G.disc&&ps.frame)eject();S=G.init();mode='ready';window.PAsponsors?.sync();$('gname').textContent=G.name;
  document.querySelectorAll('[data-i]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===cur)));
  document.body.classList.toggle('ps1',!!G.disc);$('dp').hidden=!G.disc;
  const A=document.querySelector('.ab [data-b="a"]'),B=document.querySelector('.ab [data-b="b"]');
@@ -493,12 +497,12 @@ function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];i
  if(G.disc)checkEmu().then(ok=>{if(!ok&&GAMES[cur].disc)setStat(NOEMU,true)});
  lcdTxt='';if(!keepHash)try{history.replaceState(null,'','#'+G.id)}catch(e){}}
 window.arcadeBusy=()=>mode==='play'||mode==='paused'||ps.busy||ps.live||!!ps.files.length;
-function finish(){mode='over';overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
+function finish(){mode='over';window.PAsponsors?.sync();overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
 function press(b){const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}
  if(G.disc){if(b==='start'||b==='a')insertDisc();return}
- if(mode==='ready'){if(b==='start'||b==='a'){if(window.PAplayer&&PAplayer.locked(G.id)){PAplayer.ask(()=>press(b));return}mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
- if(mode==='over'){if((b==='start'||b==='a')&&overT>.6){S=G.init();mode='play';sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
+ if(mode==='ready'){if(b==='start'||b==='a'){if(window.PAplayer&&PAplayer.locked(G.id)){PAplayer.ask(()=>press(b));return}mode='play';window.PAsponsors?.sync();sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
+ if(mode==='over'){if((b==='start'||b==='a')&&overT>.6){S=G.init();mode='play';window.PAsponsors?.sync();sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
  if(b==='start'){mode=mode==='paused'?'play':'paused';return}
  if(mode==='play'&&G.press)G.press(S,b)}
 function box(y,h){R(X,36,y,248,h,'rgba(20,18,42,.9)');X.strokeStyle=P.pap;X.lineWidth=2;X.strokeRect(37,y+1,246,h-2)}
@@ -546,7 +550,7 @@ async function insertDisc(){if(ps.busy)return;
   if(matchMedia('(max-width:820px)').matches||$('console').getBoundingClientRect().top<0)$('console').scrollIntoView({block:'start'});
  }catch(e){eject();ps.status=tr('Error','Galat');setStat(e&&e.message?e.message:String(e),true)}
  finally{ps.busy=false;$('bInsert').disabled=false}}
-$('fGame').addEventListener('change',e=>{ps.files=[...e.target.files];showFile('nGame',ps.files);
+$('fGame').addEventListener('change',e=>{ps.files=[...e.target.files];window.PAsponsors?.sync();showFile('nGame',ps.files);
  const ready=ps.files.length>0;
  $('discName').textContent=ready?ps.files[0].name:tr('Waiting for a disc','Menunggu disc');
  $('discHint').textContent=ready?tr('DISC READY','DISC SIAP'):tr('CHOOSE A GAME FILE','PILIH FILE GAME');

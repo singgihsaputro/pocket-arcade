@@ -125,14 +125,15 @@
   label.textContent=title;
   const details=(added?other.name+T(' joined your team!',' masuk timmu!'):win?T('Stage cleared','Stage selesai'):T('Try guarding the heavy hit.','Coba tangkis serangan kuat.'))+'\n'+
    (win?(saved?T('Saved on this device','Tersimpan di perangkat ini'):T('Storage unavailable','Penyimpanan tidak tersedia')):T('Your team is ready for a rematch.','Timmu siap bertarung lagi.'));
-  modal(region(),title,details,[[T('Team','Tim'),team],[win?(game.stage===5?T('Play again','Main lagi'):T('Next stage','Stage berikut')):T('Retry','Coba lagi'),start]])
+  modal(region(),title,details,[[T('Team','Tim'),team],[win?(game.stage===5?T('Play again','Main lagi'):T('Next stage','Stage berikut')):T('Retry','Coba lagi'),start]],true)
  }
- function modal(tag,title,copy,choices){
+ function modal(tag,title,copy,choices,isResult=false){
   $('#label').textContent=tag;$('h2').textContent=title;$('#content').textContent=copy;$('#choices').replaceChildren();
   for(const [name,action] of choices){
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{dialog.close();action?.()};$('#choices').append(b)
   }
+  window.PAsponsors?.result($('#choices'),isResult);
   if(!dialog.open)dialog.showModal()
  }
  function team(){

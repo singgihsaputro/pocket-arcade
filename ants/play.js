@@ -486,6 +486,7 @@
  }
  function popup(type){
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=true;
+  window.PAsponsors?.result($('leave'),type==='end'&&!room);
   stopWalk();drag=null;dialog=type;$('shade').hidden=false;
   const help=type==='help',end=type==='end',account=type==='account';
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
