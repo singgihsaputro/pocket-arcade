@@ -9,6 +9,7 @@ let scripts=[];
 let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>/g,'')
 .replace('<link rel="stylesheet" href="arcade/sponsors.css">','')
 .replace('<script defer src="arcade/sponsors.js"></script>','')
+.replace('<script defer src="arcade/access.js"></script>','')
 .replace(/<div id="sponsor(Slot|Offers)"[^>]*><\/div>/g,'')
 .replace('<script defer src="arcade/install.js"></script>','')
 .replace('<script defer src="arcade/player.js"></script>','').replace(/<script defer src="(.*?)"><\/script>/g,(_,file)=>{

@@ -231,6 +231,7 @@ kbd{font:10px/1.8 var(--px);background:#2c2650;border-radius:4px;padding:2px 6px
 <div id="sponsorOffers" hidden></div>
 <footer class="band sup"><p data-id-text="Semua game di sini gratis. Kalau kamu suka, traktir kopi untuk pengembang lewat QRIS.">Every game here is free. If you enjoy them, buy the developer a coffee with QRIS.</p><a href="dukung.html"><span aria-hidden="true">♥</span> <span data-id-text="Dukung pengembang">Support the developer</span></a><p class="credit"><span data-id-text="Dibuat oleh pengembang independen">Made by an independent developer</span> · <a href="https://singgihsaputro.github.io" target="_blank" rel="noopener" data-id-text="Portofolio">Portfolio</a> · <a href="feedback.html" data-id-text="Kirim masukan">Send feedback</a></p></footer>
 <script src="arcade/lang.js"></script>
+<script defer src="arcade/access.js"></script>
 <script defer src="arcade/fullscreen.js"></script>
 <script defer src="arcade/sponsors.js"></script>
 <script defer src="arcade/install.js"></script>
@@ -498,7 +499,7 @@ function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];i
  lcdTxt='';if(!keepHash)try{history.replaceState(null,'','#'+G.id)}catch(e){}}
 window.arcadeBusy=()=>mode==='play'||mode==='paused'||ps.busy||ps.live||!!ps.files.length;
 function finish(){mode='over';window.PAsponsors?.finished?.();overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
-function press(b){const G=GAMES[cur];
+function press(b){if(window.PAaccess && !PAaccess.allow())return;const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}
  if(G.disc){if(b==='start'||b==='a')insertDisc();return}
  if(mode==='ready'){if(b==='start'||b==='a'){if(window.PAplayer&&PAplayer.locked(G.id)){PAplayer.ask(()=>press(b));return}mode='play';window.PAsponsors?.sync();sfx('start');window.PAplayer&&PAplayer.play('classic-'+G.id)}return}
@@ -511,7 +512,7 @@ function overlay(){const G=GAMES[cur],bl=(t*2.2|0)%2===0;
  else if(mode==='paused'){box(92,56);T(X,'PAUSED',W/2,104,P.yel,16,'center');T(X,'START TO RESUME',W/2,128,P.dim,8,'center')}
  else if(mode==='over'){box(64,108);T(X,S.win?'CLEARED!':'GAME OVER',W/2,78,S.win?P.grn:P.red,16,'center');T(X,'SCORE '+S.score,W/2,104,P.pap,8,'center');T(X,S.newBest?'NEW BEST!':'BEST '+(hi[G.id]||0),W/2,120,S.newBest?P.yel:P.dim,8,'center');if(bl&&overT>.6)T(X,'START TO PLAY AGAIN',W/2,146,P.pap,8,'center')}}
 function lcd(){const G=GAMES[cur],a=G.disc?ps.status:tr('Score ','Skor ')+S.score,b=G.disc?'':tr('Best ','Rekor ')+(hi[G.id]||0);if(a+b!==lcdTxt){lcdTxt=a+b;$('score').textContent=a;$('best').textContent=b}}
-function frame(now){const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;const G=GAMES[cur];
+function frame(now){if(window.PAaccess?.locked){last=now;requestAnimationFrame(frame);return}const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;t+=dt;const G=GAMES[cur];
  try{if(mode==='play'){G.update(S,dt,held);if(S.over)finish()}else if(mode==='over')overT+=dt;
   if(!ps.live&&!G.disc){G.draw(S,X,t);overlay()}lcd()}catch(e){console.error(e)}
  requestAnimationFrame(frame)}
@@ -527,7 +528,7 @@ function showFile(id,list){const n=$(id);if(!n.dataset.d)n.dataset.d=n.textConte
 function eject(){if(ps.frame)ps.frame.remove();ps.frame=null;ps.pending=null;ps.live=false;document.body.classList.remove('ps1live');$('bEject').hidden=true;$('bInsert').textContent=tr('Insert disc','Masukkan disc');ps.status=ps.files.length?tr('Disc ready','Disc siap'):tr('Empty','Kosong')}
 function mountPlayer(msg){const f=document.createElement('iframe');f.id='ps1f';f.title='PS1 emulator';f.allow='fullscreen; gamepad; autoplay';f.src='ps1.html';
  ps.pending=msg;ps.frame=f;ps.live=true;document.body.classList.add('ps1live');$('screen').appendChild(f)}
-async function insertDisc(){if(ps.busy)return;
+async function insertDisc(){if(ps.busy||(window.PAaccess && !PAaccess.allow()))return;
  if(!ps.files.length){setStat(tr('Choose a game file first.','Pilih file game terlebih dahulu.'),true);$('dp').scrollIntoView({block:'nearest'});return}
  if(window.PAplayer&&PAplayer.locked('ps1')){PAplayer.ask(insertDisc);return}
  if(ps.files.some(f=>/\.cue$/i.test(f.name))&&!ps.files.some(f=>/\.(bin|img)$/i.test(f.name))){setStat(tr('Choose the CUE file together with its matching BIN or IMG file.','Pilih file CUE bersama file BIN atau IMG yang sesuai.'),true);return}

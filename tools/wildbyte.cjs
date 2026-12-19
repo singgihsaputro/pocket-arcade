@@ -9,7 +9,7 @@ function build(){
   .replace('<link rel="stylesheet" href="arcade/sponsors.css">','')
   .replace('<link rel="stylesheet" href="wildbyte/style.css">',()=>'<style>'+css+'</style>')
   .replace(/<script defer src="([^"]+)"><\/script>/g,(_,src)=>{
-   if(src!=='arcade/install.js'&&src!=='arcade/sponsors.js')scripts.push('<script>'+read(src).replace(/<\/script/gi,'<\\/script')+'\n</script>');
+   if(src!=='arcade/install.js'&&src!=='arcade/sponsors.js'&&src!=='arcade/access.js')scripts.push('<script>'+read(src).replace(/<\/script/gi,'<\\/script')+'\n</script>');
    return ''
   });
  return page.replace('</body>',()=>scripts.join('\n')+'\n<!--\n'+read('ants/THREE-LICENSE.txt')+'\n'+read('arcade/fonts/LICENSE')+'\n-->\n</body>')

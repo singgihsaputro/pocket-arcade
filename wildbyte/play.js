@@ -98,6 +98,7 @@
   await wait(ms*.41+140)
  }
  async function choose(id){
+  if(window.PAaccess && !PAaccess.allow())return;
   if(busy||done||dialog.open)return;
   const ev=act(game,id);if(!ev)return;
   unlock();busy=true;actionUI();
@@ -169,6 +170,7 @@
  addEventListener('keydown',e=>{if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&/^[1-4]$/.test(e.key))choose(+e.key-1)});
  let last=0;
  function frame(now){
+  if(window.PAaccess?.locked){last=now;requestAnimationFrame(frame);return}
   time+=Math.min(67,now-last);last=now;
   if(!dialog.open)view.draw(time/1000);
   requestAnimationFrame(frame)

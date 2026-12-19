@@ -34,7 +34,7 @@ const categoryName={Semua:T('All','Semua'),Awal:T('Classics','Awal'),Legenda:T('
 function filterGames(category){
 
  let visible=0;
- [...rack.children].forEach((b,i)=>{
+ [...rack.children].slice(0,games.length).forEach((b,i)=>{
   b.hidden=category!=='Semua'&&categoryOf(games[i])!==category;
   if(!b.hidden)visible++
  });
@@ -97,7 +97,7 @@ function select(i){
  $('heading').innerHTML=a+'<span>'+b+'</span>';$('heading').className=Math.max(a.length,b.length)>=8?'extra':Math.max(a.length,b.length)>=7?'wide':Math.max(a.length,b.length)>=5?'long':'';
  $('instructions').textContent=hint;
  $('play').innerHTML=globalThis.PAplayer?.locked?.(games[id].id)?T('<span>🔒</span> Unlock','<span>🔒</span> Buka'):T('<span>▶</span> Play','<span>▶</span> Main');
- [...rack.children].forEach((n,j)=>n.setAttribute('aria-pressed',String(j===id)));
+ [...rack.children].slice(0,games.length).forEach((n,j)=>n.setAttribute('aria-pressed',String(j===id)));
  $('retro').href=id<6?'classic.html#'+games[id].id:'classic.html';
  try{history.replaceState(null,'','#'+games[id].id)}catch{}
  setMode('menu')
@@ -110,6 +110,7 @@ function route(){
  select(Math.max(0,games.findIndex(g=>'#'+g.id===routeId)))
 }
 function launch(){
+ if(globalThis.PAaccess && !PAaccess.allow())return;
  if(globalThis.PAplayer?.locked?.(games[id].id)){PAplayer.ask(launch);return}
  s=games[id].init();setMode('play');sfx('start');prev=performance.now();
  globalThis.PAplayer?.play(games[id].id);
@@ -251,7 +252,7 @@ function poll(){
  physical=down
 }
 function loop(now){
- requestAnimationFrame(loop);poll();
+ requestAnimationFrame(loop);if(globalThis.PAaccess?.locked){prev=now;return}poll();
  if(!dirty&&(mode==='pause'||mode==='over'||(mode==='menu'&&(reduce||now-prev<32))))return;
  let dt=cl((now-prev)/1000,0,.055);prev=now;t+=dt;
  let w=world.width,h=world.height,ar=w/h;

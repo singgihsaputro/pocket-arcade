@@ -1,2 +1,4 @@
 /sw.js
   Cache-Control: no-cache, must-revalidate
+/ads.js
+  Cache-Control: no-store

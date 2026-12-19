@@ -78,14 +78,14 @@ In Berdua games, two players share a single device. Use the left and right halve
 
 ## Sponsor placements
 
-Only the top-level production site at `https://pocket-arcade.singdev.workers.dev` loads the Adsterra placements. Change the exact origin in `arcade/sponsors.js` if the production domain moves. Portable builds omit the sponsor code.
+The published site at `https://pocket-arcade.singdev.workers.dev` runs the play check and sponsor placements. Update the origin in both `arcade/access.js` and `arcade/sponsors.js` when moving domains. Portable builds omit both scripts.
 
-- The main catalogue and Classic/PS1 menu share a three-minute cooldown. After the slot enters the viewport, one 728×90 banner loads if it fits, otherwise one native unit loads. A completed cartridge can show another ad in the same row after the cooldown. No timed refresh. The close button suppresses all placements for 24 hours in that browser.
-- The catalogue footer and Classic footer feature a labelled Smartlink. A separate optional section contains a choice of Social Bar or an explicitly labelled popunder button. Choosing either limits both for 24 hours. Normal game clicks are outside the ad frame.
-- Wildbyte and Reborn campaign or local duel results share a separate three-minute cooldown for one visible banner below the actions. The slot uses a 728×90 banner when it fits or a native unit otherwise. Continuing or leaving the results destroys the frame. Login, pause, active play, multiplayer rooms and full screen have no ad placements.
-- If a failed ad coincides with a hidden frame or a positive local cosmetic-filter check, show a dismissible, bilingual allowlist suggestion at most once per 24 hours. One manual retry is available. No blocker data leaves the page. Network failures alone never trigger the suggestion. The check is best effort and does not change browser settings or require the provider’s Anti-AdBlock service.
-- Only the first-party controller and stylesheet are precached. Provider scripts load inside `arcade/sponsor-frame.html` without same-origin access. No player identifiers, room codes or scores are passed to the provider. A network request still discloses connection information to third parties. Review ad categories and privacy/consent settings before serving new audiences.
-- Test with `node tests/sponsors.cjs` using simulated events. Ad blockers, browser sandbox limits and ad availability can affect real delivery. Use publisher reporting to check live impressions without clicking ads yourself.
+- The catalogue and Classic/PS1 share a three-minute cooldown for one 728×90 display banner or a native unit on narrower screens. Wildbyte and Reborn local results share another three-minute cooldown. Leaving results destroys the frame. No timed refresh.
+- Labelled Smartlink banners appear above and below the menus, inside the catalogue and in the Reborn lobby when space permits. They also replace empty or unavailable placements and fill cooldowns. The artwork is local. Only a deliberate click opens the Smartlink. Displaying this artwork does not generate a provider impression.
+- The footer keeps Social Bar and popunder opt-in with a shared daily limit. Game controls are outside ad frames. There are no placements during active play or in fullscreen.
+- Production checks for cosmetic filters, a missing sponsor controller, hidden frames and blocking of the local `ads.js` script before or during play. When detected, play is locked until a clean retry or reload. No click on an ad is required. Empty inventory alone does not lock games. These browser checks are best effort and cannot detect every blocker.
+- The first-party controller, access check and styles are precached. The script probe and provider frames are excluded. Ad scripts run in an opaque-origin sandbox. No player identifiers, room codes or scores are passed to the provider. Requests still disclose connection information. Review ad categories and privacy/consent settings before serving new audiences.
+- Run `node tests/access.cjs` and `node tests/sponsors.cjs` for simulated cases without generating ad traffic. Use publisher reporting to check real delivery.
 
 ## Development
 

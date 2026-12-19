@@ -21,7 +21,7 @@ function page({origin=production,store=new Map(),game=false,online=true,width=80
   IntersectionObserver:class{constructor(f){intersect=f}observe(el){target=el;el.clientWidth=width}disconnect(){target=null}},
   ResizeObserver:class{observe(){}disconnect(){}}};
  const ctx={...window,window,top:window,location:{origin},navigator:{onLine:online},
-  document:{body,documentElement:{lang:'en'},getElementById:id=>elements[id],createElement:node,addEventListener:on},
+  document:{body,querySelector:()=>null,documentElement:{lang:'en'},getElementById:id=>elements[id],createElement:node,addEventListener:on},
   MutationObserver:class{observe(){}},Date:{now:()=>time},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
   setTimeout(f,ms){timers.set(++seq,{f,at:time+ms});return seq},clearTimeout(id){timers.delete(id)}};
  vm.runInNewContext(script,ctx);
@@ -43,16 +43,16 @@ assert.equal(ad.referrerPolicy,'origin');
 p.message(ad.contentWindow,'size',600);assert.equal(ad.height,90);
 p.ctx.window.arcadeBusy=()=>true;p.api.sync();
 assert(p.offers.hidden && !p.slot.children.length);
-p.ctx.window.arcadeBusy=()=>false;p.api.sync();p.tick(300000);assert(!p.slot.children.length);
-const tab=page({store:p.store});tab.visible(true);tab.tick();assert(!tab.slot.children.length);
+p.ctx.window.arcadeBusy=()=>false;p.api.sync();p.tick(300000);assert.equal(p.slot.children[0].tag,'a');
+const tab=page({store:p.store});tab.visible(true);tab.tick();assert.equal(tab.slot.children[0].tag,'a');
 const mobile=page({width:375});mobile.visible(true);mobile.tick();
 const native=mobile.slot.children[1];assert.match(native.src,/#native/);
 mobile.message({},'size',100);assert.equal(native.height,145);
 mobile.message(native.contentWindow,'size',178);assert.equal(native.height,178);
 mobile.message(native.contentWindow,'size',9999);assert.equal(native.height,420);
-mobile.slot.children[0].children[0].onclick();assert(mobile.offers.hidden && !mobile.slot.children.length);
-assert(page({store:mobile.store}).offers.hidden);
-const blocked=page();blocked.visible(true);blocked.tick();blocked.tick(10001);assert(!blocked.slot.children.length);
+const empty=page();empty.visible(true);empty.tick();empty.tick(10001);
+assert.match(empty.slot.children[0].href,/araplhn/);
+assert.equal(empty.slot.children[0].children[0].className,'pa-art');
 const gate=page();gate.elements['pa-gate']={};gate.visible(true);gate.tick();assert(gate.offers.hidden);
 delete gate.elements['pa-gate'];gate.ctx.document.body.matches=()=>true;gate.api.sync();assert(gate.offers.hidden);
 const more=page(),[link,details]=more.offers.children,options=details.children.at(-1);
@@ -78,12 +78,12 @@ for(const width of [375,728]){
  g.message(unit.contentWindow,'size',194);
  assert.equal(unit.height,width>=728?90:194);
  g.api.clearResult();assert.equal(dialog.children.length,1);
- g.api.result(button,true);assert.equal(dialog.children.length,1,'result cooldown');
+ g.api.result(button,true);assert.equal(dialog.children[1].children[0].tag,'a','Smartlink during cooldown');
  g.tick(180001);g.api.result(button,true);g.visible(true);
  g.ctx.document.fullscreenElement={};g.api.sync();g.tick();assert.equal(dialog.children.length,1);
  g.ctx.document.fullscreenElement=null;g.api.result(button,true);g.visible(true);g.tick();
- dialog.children[1].children[0].children[0].onclick();assert.equal(dialog.children.length,1);
- g.tick(3600000);g.api.result(button,true);assert.equal(dialog.children.length,1,'24h opt out');
+ g.tick(6000);assert.equal(dialog.children[1].children[0].tag,'a');
+ g.api.clearResult();assert.equal(dialog.children.length,1);
 }
 const quick=page({game:true}),box=node('dialog'),next=node('button');box.append(next);
 quick.api.result(next,true);quick.visible(true);quick.api.clearResult();quick.tick();
@@ -92,24 +92,11 @@ const paused=page({game:true});paused.api.result(next,true);paused.visible(true)
 paused.ctx.navigator.onLine=false;paused.fire('offline');assert.equal(box.children.length,1);
 // No fill, ordinary network failure and offline do not trigger the blocker message.
 const failure=page();failure.visible(true);failure.tick();failure.message(failure.slot.children[1].contentWindow,'failed');
-assert.equal(failure.slot.children.length,0);assert(!failure.store.has('pocket-sponsor-hint'));
+assert.equal(failure.slot.children[0].tag,'a');
 const filter=page();filter.visible(true);filter.tick();
+let blocked=false;filter.ctx.window.PAaccess={block(){blocked=true}};
 const original=filter.slot.children[1];original.offsetWidth=0;
-filter.message(original.contentWindow,'failed');
-const hint=filter.slot.children[0];assert.equal(hint.role,'status');
-assert.match(hint.children[0].textContent,/may be blocked/);
-hint.children[1].onclick();const retry=filter.slot.children[1];assert.notEqual(original,retry);
-filter.message(original.contentWindow,'failed');assert.equal(filter.slot.children[1],retry);
-filter.message(retry.contentWindow,'failed');assert.equal(filter.slot.children[0].children.length,2);
-filter.slot.children[0].children[1].onclick();assert(!filter.slot.children.length);
-const again=page({store:filter.store});again.tick(181000);again.visible(true);again.tick();
-again.slot.children[1].offsetWidth=0;again.tick(10001);assert(!again.slot.children.length);
-const css=page();css.visible(true);css.tick();
-css.ctx.document.createElement=tag=>Object.defineProperty(node(tag),'offsetHeight',{get(){return this.className?.includes('adsbox')?0:2}});
-css.tick(10001);assert.equal(css.slot.children[0].role,'status');
-css.slot.children[0].children[1].onclick();
-css.message(css.slot.children[1].contentWindow,'size',90);css.tick(10001);
-assert.equal(css.slot.children[1].tag,'iframe');
+filter.message(original.contentWindow,'failed');assert(blocked);
 const code=frame.split('<script>')[1].split('</script>')[0];
 for(const format of ['banner','native','pop','social']){
  const body=node('body'),tags=[];
@@ -122,7 +109,7 @@ for(const format of ['banner','native','pop','social']){
  if(format==='native')assert(payload.includes('container-'+payload.match(/21\/(\w+)/)[1]));
 }
 for(const f of ['index.html','classic.html','ant-volley.html','wildbyte.html']){
- const html=read(f);assert(html.includes('arcade/sponsors.js'));assert(!/bauval|abscloud|araplhn/.test(html));
+ const html=read(f);assert(html.includes('arcade/sponsors.js'));assert(html.includes('arcade/access.js'));assert(!/bauval|abscloud|araplhn/.test(html));
 }
 assert(!/sponsor-frame|bauval|abscloud|araplhn/.test(read('sw.js')));
 assert(!/sponsors\.js|bauval|abscloud|araplhn/.test(require('../tools/wildbyte.cjs')()));

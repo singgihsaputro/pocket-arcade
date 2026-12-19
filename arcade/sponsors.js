@@ -17,14 +17,36 @@
   if(css)el.className=css;
   return el;
  }
- function smartlink(){
-  const link=element('a',text('Ad · View sponsor offer ↗','Iklan · Lihat penawaran sponsor ↗'),'pa-offer');
+ // Publisher artwork links to the supplied Smartlink. Only an explicit click opens it.
+ function smartlink(theme='violet'){
+  const link=element('a',null,'pa-offer pa-'+theme);
   link.href='https://araplhn.org/4/7d1eaf76958bbd7c0f13474d854eed2d';
   link.target='_blank';link.rel='sponsored noopener noreferrer';
+  const copy=element('span',null,'pa-copy');
+  copy.append(element('small',text('AD · ADSTERRA','IKLAN · ADSTERRA')),
+   element('strong',text('Sponsor offers','Penawaran sponsor')));
+  const art=element('span',null,'pa-art');art.setAttribute('aria-hidden','true');
+  art.append(element('i'),element('i'),element('i'));
+  link.append(art,copy,element('span',text('View ad ↗','Lihat iklan ↗'),'pa-cta'));
   return link;
  }
  const available=()=>navigator.onLine && !document.fullscreenElement &&
-  !document.body.matches('.play-wide,.zoom') && until('quiet')<=now();
+  !document.body.matches('.play-wide,.zoom') && !window.PAaccess?.locked;
+ const extras=[];
+ function place(parent,kind,theme,first=false){
+  if(!parent)return;
+  const block=element('div',null,'pa-placement pa-'+kind);
+  block.append(smartlink(theme));
+  if(first)parent.after(block);else parent.append(block);
+  extras.push(block);
+ }
+ const cards=document.getElementById('cards');
+ if(cards){
+  place(document.querySelector('header'),'lead','violet',true);
+  place(cards,'middle','teal');
+ }else if(offers)place(document.querySelector('.classicNav'),'lead','violet',true);
+ const lobby=document.getElementById('lobby');
+ if(lobby)place(document.getElementById('stage'),'lobby','teal');
  const browsing=()=>available() && !window.arcadeBusy?.() && !document.getElementById('pa-gate');
  const isGame=!offers, cooldownKey=isGame?'result':'display';
  const eligible=()=>isGame ? available() && slot?.isConnected : browsing();
@@ -46,7 +68,7 @@
  function result(after,show){
   if(!isGame)return;
   clearResult();
-  if(!show || !available() || document.hidden || until(cooldownKey)>now())return;
+  if(!show || !available() || document.hidden)return;
   rendered=false;
   slot=element('div',null,'pa-result');
   after.after(slot);
@@ -69,67 +91,42 @@
   el.title=title+' · Adsterra';
   el.width=width;el.height=height;
   el.src='arcade/sponsor-frame.html#'+format+'/'+document.documentElement.lang;
-  const timeout=setTimeout(stop,10000);
+  const timeout=setTimeout(stop,format==='banner'||format==='native'?5500:10000);
   return {el,format,timeout};
  }
  function removeDisplay(){
   clearTimeout(pending);pending=null;
   if(display)clearTimeout(display.timeout);
   display=null;
+  slot?.classList.remove('pa-loading');
   slot?.replaceChildren();
  }
- // Local cosmetic-filter check. No external probe, user identifiers or blocker telemetry.
- function filtered(){
-  const test=element('div');
-  test.style.cssText='position:fixed;left:-20px;top:0;width:2px;height:2px;pointer-events:none';
-  test.setAttribute('aria-hidden','true');
-  document.body.append(test);
-  const baseline=test.offsetHeight;
-  test.className='adsbox ad-banner pub_300x250';
-  const hidden=baseline>0 && (test.offsetHeight===0 || getComputedStyle(test).visibility==='hidden');
-  test.remove();
-  return hidden;
- }
- function unavailable(retried=false){
+ function fallback(){
   if(!slot)return;
-  const hidden=display && display.el.offsetWidth===0 && slot.clientWidth>0;
   removeDisplay();
-  // A network error or empty inventory alone isn't evidence of ad blocking.
-  if(!eligible() || document.hidden || (!retried && (until('hint')>now() || !(hidden || filtered())))){
-   clearResult();return;
-  }
-  if(!retried)limit('hint',day);
-  const notice=element('div',null,'pa-hint');
-  notice.setAttribute('role','status');
-  notice.append(element('p',retried ? text('Ad unavailable. You can keep playing.','Iklan belum tersedia. Silakan lanjut bermain.') :
-   text('Ads may be blocked. To support Pocket Arcade, allow ads on this site, then retry.',
-        'Iklan mungkin diblokir. Untuk mendukung Pocket Arcade, izinkan iklan di situs ini lalu coba lagi.')));
-  if(!retried){
-   const retry=element('button',text('Try again','Coba lagi'));
-   retry.onclick=()=>{if(visible && eligible() && !document.hidden)load(true)};
-   notice.append(retry);
-  }
-  const dismiss=element('button',text('Dismiss','Tutup'));
-  dismiss.onclick=()=>{removeDisplay();clearResult()};
-  notice.append(dismiss);
-  slot.append(notice);
+  slot.classList.remove('pa-wait');
+  if(!eligible())return;
+  rendered=true;
+  slot.replaceChildren(smartlink(isGame?'violet':'sunset'));
  }
- function load(retried=false){
+ function unavailable(){
+  if(!slot || !display)return;
+  if(display.el.offsetWidth===0 && slot.clientWidth>0 && window.PAaccess){
+   removeDisplay();window.PAaccess.block();return;
+  }
+  fallback();
+ }
+ function load(){
   pending=null;
-  if(!slot || !visible || !eligible() || document.hidden || details?.open)return;
-  if(!retried && (rendered || until(cooldownKey)>now()))return;
+  if(!slot || !visible || !eligible() || document.hidden || details?.open || rendered)return;
   const wide=slot.clientWidth>=728;
-  if(slot.clientWidth<240 || !limit(cooldownKey,3*minute))return;
+  if(slot.clientWidth<240 || until(cooldownKey)>now() || !limit(cooldownKey,3*minute))return fallback();
   rendered=true;slot.classList.remove('pa-wait');
-  const bar=element('div',title,'pa-label');
-  const close=element('button',text('Hide ads for 24 h ×','Sembunyikan iklan 24 jam ×'));
-  close.onclick=()=>{limit('quiet',day);removeDisplay();sync()};
-  bar.append(close);
-  display=frame(wide?'banner':'native',wide?'728':'100%',wide?90:145,()=>unavailable(retried));
-  display.retried=retried;
+  const bar=element('div',title+' · Adsterra','pa-label');
+  display=frame(wide?'banner':'native',wide?'728':'100%',wide?90:145,unavailable);
+  slot.classList.toggle('pa-loading',true);
   slot.replaceChildren(bar,display.el);
-  // A filter can hide the frame before the provider has a chance to respond.
-  if(display.el.offsetWidth===0 && slot.clientWidth>0)unavailable(retried);
+  if(display.el.offsetWidth===0 && slot.clientWidth>0)unavailable();
  }
  function removeExtra(){
   if(extra){clearTimeout(extra.timeout);extra.el.remove();extra=null}
@@ -159,18 +156,20 @@
   options.replaceChildren(inline,extra.el);
  }
  function sync(){
+  for(const block of extras)block.hidden=!available() || (!isGame && !browsing());
   if(!slot)return;
   if(isGame){
-   if(!eligible() || (!rendered && until(cooldownKey)>now())){clearResult();return}
+   if(!eligible()){clearResult();return}
   }else{
    const allowed=browsing();
    slot.hidden=offers.hidden=!allowed;
-   if(!allowed){removeDisplay();closeOptions();return}
+   if(!allowed){removeDisplay();rendered=false;closeOptions();return}
    details.hidden=!details.open && until('extra')>now();
   }
-  const canLoad=!rendered && !details?.open && until(cooldownKey)<=now() && slot.clientWidth>=240;
+  if(!rendered && !details?.open && until(cooldownKey)>now())return fallback();
+  const canLoad=!rendered && !details?.open && slot.clientWidth>=240;
   slot.classList.toggle('pa-wait',canLoad);
-  if(display?.format==='banner' && slot.clientWidth<728){removeDisplay();clearResult();return}
+  if(display?.format==='banner' && slot.clientWidth<728)return fallback();
   if(!visible || document.hidden || !canLoad){
    clearTimeout(pending);pending=null;
   }else if(!pending)pending=setTimeout(load,450);
@@ -181,11 +180,12 @@
   if(!current)return;
   const {event,height}=e.data;
   if(event==='failed'){
-   if(current===display)unavailable(current.retried);
+   if(current===display)unavailable();
    else if(current.format==='pop')removeExtra();
    else closeOptions();
   }else if(event==='size' && current===display && Number.isFinite(height) && height>=24){
-   if(current.el.offsetWidth===0 && slot.clientWidth>0)return unavailable(current.retried);
+   if(current.el.offsetWidth===0 && slot.clientWidth>0)return unavailable();
+   slot.classList.remove('pa-loading');
    clearTimeout(current.timeout);
    const h=current.format==='banner'?90:Math.min(420,Math.ceil(height));
    if(Number(current.el.height)!==h)current.el.height=h;
@@ -198,6 +198,7 @@
  });
  document.addEventListener('visibilitychange',sync);
  if(isGame){
+  sync();
   window.addEventListener('pagehide',clearResult);
   return;
  }
@@ -206,7 +207,7 @@
  details.append(element('summary',text('Optional ads','Iklan opsional')),
   element('p',text('Choose an Adsterra ad. Opening a new tab is optional.','Pilih iklan Adsterra. Membuka tab baru bersifat opsional.')),options);
  details.ontoggle=showOptions;
- offers.append(smartlink(),details);
+ offers.append(smartlink('violet'),details);
  observe();
  window.addEventListener('storage',e=>{if(e.key===key('extra')){closeOptions();sync()}});
  window.addEventListener('pagehide',()=>{removeDisplay();closeOptions()});

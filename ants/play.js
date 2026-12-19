@@ -233,6 +233,7 @@
   }
  }
  async function roomAction(host){
+  if(window.PAaccess && !PAaccess.allow())return;
   if(pending)return;
   audioReady();pending=true;
   $('host').disabled=$('join').disabled=$('leaving').disabled=true;
@@ -303,6 +304,7 @@
  $('prev').onclick=()=>{arena=(arena+total-1)%total;switchScene(true);note(340)};
  $('next').onclick=()=>{arena=(arena+1)%total;switchScene(true);note(435)};
  $('play').onclick=async()=>{
+  if(window.PAaccess && !PAaccess.allow())return;
   if(!save||busy||arena>unlocked())return;
   audioReady();busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
   try{
@@ -608,6 +610,7 @@
  });
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!menu&&!dialog&&!room)popup('pause')});
  function frame(now){
+  if(window.PAaccess?.locked){previous=now;requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-previous)/1000);previous=now;
   if(!dialog){
    time+=dt;transitioning=Math.max(0,transitioning-dt);
