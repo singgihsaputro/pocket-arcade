@@ -99,11 +99,89 @@
    }
   }
   for(const a of ants)a.armorType=a.armor;
-  const s={width,arena,duo,campaign,land,turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
+  const s={width,arena,duo,campaign,land,cover:[],turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
+  buildCover(s);s.decks=s.cover.filter(o=>o.kind==='deck');
   s.wind=wind(s);begin(s);return s
  }
  function wind(s){return Math.round((s.random()-.5)*26*(s.campaign?stages[s.arena].wind:1))/10}
+ // A second collision layer leaves air below roofs and between sky islands.
+ // Measurements are in the same metres as terrain, movement and shots.
+ function buildCover(s){
+  const add=(kind,x,y,w,h,hp=1,grounded=false)=>{
+   s.cover.push({kind,x,y,w,h,hp,max:hp,grounded})
+  };
+  const prop=(kind,x,h,w,hp=1)=>add(kind,x,ground(s,x)+h/2,w,h,hp,true);
+  const box=x=>prop('crate',x,2.65,2.65);
+  const keg=x=>prop('barrel',x,2.55,1.82);
+  const gem=(x,h=5)=>prop('crystal',x,h,2.5,2);
+  const pencil=(x,h=6)=>prop('pencil',x,h,1.65);
+  const island=(x,y,w)=>add('island',x,y,w,2.55,2);
+  const mushroom=(x,h,w=7)=>{
+   prop('stem',x,h,1.65);
+   add('cap',x,ground(s,x)+h,w,2.1);
+  };
+  function arch(x,y,w){
+   // Individual keystones can be shot out to open a window.
+   for(const side of [-1,1]){
+    const px=x+side*(w/2-1),h=y-1-ground(s,px);
+    if(h>0)add('pillar',px,y-1-h/2,2,h,2)
+   }
+   for(let j=-2;j<=2;j++)add('moss',x+j*w/5,y+.85-.22*j*j,w/5,2,1);
+  }
+  function bridge(left,top,n=5){
+   const right=left+n*2;
+   for(let i=0;i<=samples;i++){
+    const x=terrainX(s,i),inside=Math.min(x-left,right-x);
+    if(inside<=-2)continue;
+    const blend=cap(1+inside/2,0,1);
+    s.land[i]+=(top-s.land[i])*blend-5.8*cap(inside/.85,0,1);
+   }
+   for(let i=0;i<n;i++)add('deck',left+1+i*2,top-.46,2,.92);
+  }
+  switch(s.arena){
+   case 0:arch(0,5.1,11);box(9);break;
+   case 1:bridge(-14,1);pencil(0,6.5);keg(10);break;
+   case 2:mushroom(-10,5);island(4,7.8,8);box(12);break;
+   case 3:gem(-11,4);gem(-2,6);island(6,9,6);break;
+   case 4:bridge(-13,1.5,6);mushroom(4,4.3);keg(14);break;
+   case 5:arch(-3,8,14);keg(6);keg(9);break;
+   case 6:mushroom(-14,6,8);mushroom(-3,4,6);pencil(11);break;
+   case 7:arch(-6,9,16);gem(-5);gem(12,6);break;
+   case 8:bridge(-17,1.6);box(-5);island(1,9,8);keg(12);break;
+   case 9:pencil(-13,7);gem(-4);island(4,7,7);gem(15);break;
+   case 10:bridge(-17,1,7);island(-8,8,9);keg(1);box(12);break;
+   case 11:arch(-9,6.5,13);arch(5,8,14);break;
+   case 12:box(-14);keg(-10);keg(-6);pencil(0,7);island(10,10,8);break;
+   case 13:bridge(-16,3,6);mushroom(0,6);pencil(12);break;
+   case 14:mushroom(-14,5);arch(-4,10,12);gem(9);break;
+   case 15:island(-14,8,6);island(-4,10,9);island(5,7,6);box(-9);keg(11);break;
+   case 16:arch(-9,8,14);bridge(0,1,5);box(16);break;
+   case 17:bridge(-19,1,6);gem(-4);gem(1,7);island(9,9,11);break;
+   case 18:pencil(-16);arch(-5,7,16);box(-9);keg(12);break;
+   case 19:mushroom(-18,6,9);bridge(-14,2,5);mushroom(0,6);island(10,9,9);break;
+   case 20:arch(-10,6,14);gem(1);keg(8);keg(10.6);break;
+   case 21:bridge(-18,2,6);keg(-4);keg(-1);island(-3,10,10);pencil(9,7);break;
+   case 22:island(-18,7,8);arch(-8,10,15);gem(-5);island(4,9,9);box(10);break;
+   case 23:bridge(-23,2,6);arch(-5,11,14);box(-8);keg(-4);island(-20,9,6);gem(18,5);break;
+  }
+ }
  function floor(s,x){
+  let y=ground(s,x);
+  for(const o of s.decks)if(o.hp&&Math.abs(x-o.x)<=o.w/2)y=Math.max(y,o.y+o.h/2);
+  return y
+ }
+ function coverAt(s,x,y){
+  for(const o of s.cover){
+   if(!o.hp)continue;
+   const u=Math.abs(x-o.x)*2/o.w,v=(y-o.y)*2/o.h;
+   if(u>1||Math.abs(v)>1)continue;
+   if((o.kind==='cap'||o.kind==='island')&&u*u+v*v>1)continue;
+   if(o.kind==='crystal'&&u>Math.min(1,(1-v)*1.32))continue;
+   if(o.kind==='pencil'&&u>(1-v)*o.h/2.8)continue;
+   return o
+  }
+ }
+ function ground(s,x){
   const p=cap((x/s.width+.5)*samples,0,samples-.00001),j=Math.floor(p);
   return s.land[j]+(p-j)*(s.land[j+1]-s.land[j])
  }
@@ -115,6 +193,14 @@
    if(i===j||!s.ants[j].hp)continue;
    if(j<i)lo=Math.max(lo,s.ants[j].x+2.8);
    else hi=Math.min(hi,s.ants[j].x-2.8)
+  }
+  const x=s.ants[i].x;
+  for(const o of s.cover){
+   if(!o.hp||o.kind==='deck')continue;
+   const edge=o.x+Math.sign(x-o.x)*(o.w/2+.85),base=floor(s,edge);
+   if(o.y-o.h/2>=base+2.45||o.y+o.h/2<=base)continue;
+   if(o.x<x)lo=Math.max(lo,Math.min(x,edge));
+   else hi=Math.min(hi,Math.max(x,edge))
   }
   return [lo,hi]
  }
@@ -141,7 +227,10 @@
  }
  function launch(s,a,angle=a.angle,power=a.power,type=a.type){
   const theta=angle*rad,dx=Math.cos(theta)*(s.turn?-1:1),dy=Math.sin(theta);
-  const x0=a.x+dx*1.16,y0=floor(s,a.x)+1.02+dy*1.16,v=5+.225*power;
+  const base=floor(s,a.x)+1.02,v=5+.225*power;
+  let length=1.16;
+  for(let r=.2;r<length;r+=.1)if(coverAt(s,a.x+dx*r,base+dy*r)){length=r;break}
+  const x0=a.x+dx*length,y0=base+dy*length;
   return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled}
  }
  function at(s,p,t){
@@ -150,7 +239,7 @@
   return {x:p.x0+p.vx*t+drift*t*t/2+Math.sign(p.vx)*5*boost*(t-boost/2),y:p.y0+p.vy*t-5*t*t}
  }
  function hit(s,x,y){
-  if(y<=floor(s,x))return true;
+  if(y<=ground(s,x)||coverAt(s,x,y))return true;
   for(let i=s.turn?0:1;i<(s.turn?1:s.ants.length);i++){
    const a=s.ants[i];
    if(a.hp&&Math.abs(x-a.x)<.87&&Math.hypot(x-a.x,y-floor(s,a.x)-1)<.87)return true
@@ -159,8 +248,8 @@
  }
  function predict(s,p){
   let q;
-  for(let i=1;i<=420;i++){
-   q=at(s,p,i/60);
+  for(let i=1;i<=840;i++){
+   q=at(s,p,i/120);
    if(Math.abs(q.x)>s.width/2||hit(s,q.x,q.y))break
   }
   return q
@@ -197,6 +286,18 @@
  }
  function impact(s,p,emit){
   const spec=specs[p.type],x=p.x,y=p.y,shooter=s.ants[s.turn],hits=[];
+  const obstacle=coverAt(s,x,y),broken=[],chain=[];
+  // Fragments chip nearby cover. Direct heavy hits smash even stone.
+  for(const o of s.cover){
+   if(!o.hp)continue;
+   const dx=Math.max(0,Math.abs(o.x-x)-o.w/2),dy=Math.max(0,Math.abs(o.y-y)-o.h/2);
+   if(o!==obstacle&&dx*dx+dy*dy>(spec.radius*(p.chain?1:.65))**2)continue;
+   o.hp=Math.max(0,o.hp-(spec.damage>=50||p.type===11?2:1));
+   if(!o.hp){
+    broken.push(o);
+    if(o.kind==='barrel')chain.push(o)
+   }
+  }
   let damage=0,blocked=0;
   s.ants.forEach((a,i)=>{
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
@@ -210,19 +311,26 @@
    if(p.type===2&&a.hp)a.chilled=true;
    hits.push(i)
   });
+  for(const stem of broken)if(stem.kind==='stem'){
+   const hat=s.cover.find(o=>o.hp&&o.kind==='cap'&&o.x===stem.x);
+   if(hat){hat.hp=0;broken.push(hat)}
+  }
   const healed=Math.min(shooter.max-shooter.hp,(p.type===3&&hits.length?24:0)+(shooter.leech?Math.round(damage*.19):0));
   shooter.hp+=healed;
   const r=spec.crater||spec.radius*.87;
-  const base=Math.min(floor(s,x),y);
+  const base=Math.min(ground(s,x),y);
   for(let i=0;i<s.land.length;i++){
-   const dx=(terrainX(s,i)-x)/r;
+   const gap=obstacle?Math.max(0,y-s.land[i]):0;
+   const dx=gap?Math.hypot(terrainX(s,i)-x,gap)/r:(terrainX(s,i)-x)/r;
    if(Math.abs(dx)>=1)continue;
    const depth=r*(p.type===11?.45:p.type===9?1.5:.83)*(1-dx*dx)**1.35;
    // Excavate from the surface, including hits on helmets. Smooth the rim.
    const surface=s.land[i];
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
   }
-  emit({kind:'burst',x,y,damage,blocked,hits,healed,type:p.type})
+  for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
+  emit({kind:'burst',x,y,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
+  for(const o of chain)impact(s,{x:o.x,y:o.y,type:5,chain:true},emit)
  }
  function defeated(s){return !s.ants[0].hp||s.ants.slice(1).every(a=>!a.hp)}
  function step(s,dt,emit=()=>{}){
@@ -243,7 +351,7 @@
     for(let j=0;j<steps;j++){
      p.t+=dt/steps;Object.assign(p,at(s,p,p.t));
      if(Math.abs(p.x)>s.width/2||p.t>7){p.done=true;emit({kind:'out'});break}
-     if(p.type===10&&!p.fragment&&p.t>.1&&p.vy<=10*p.t&&p.y>floor(s,p.x)){
+     if(p.type===10&&!p.fragment&&p.t>.1&&p.vy<=10*p.t&&!hit(s,p.x,p.y)){
       for(let k=-2;k<=2;k++){
        s.shots.push({...p,x0:p.x,y0:p.y,vx:p.vx+k*2.35,vy:-.35*Math.abs(k),fragment:true,t:0})
       }
@@ -298,7 +406,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

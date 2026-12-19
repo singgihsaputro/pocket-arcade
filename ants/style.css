@@ -246,3 +246,5 @@ article #detail{overflow-wrap:anywhere}
 }
 .play-wide{overflow:hidden}
 .play-wide #stage{position:fixed;inset:0}
+
+#notice.obstructed{background:#5a2130f5;color:#fff3cc;border-color:#ff9278}

@@ -10,6 +10,11 @@
   T('Mirage Pass','Celah Fatamorgana'),T('Emerald Forest','Hutan Zamrud'),T('Rose Hive','Sarang Mawar'),
   T('Magma Gate','Gerbang Magma'),T('Star Craters','Kawah Bintang'),T('Golden Frontier','Benteng Emas')];
  const total=arenas.length;
+ const obstacles={
+  deck:T('Bridge','Jembatan'),moss:T('Arch','Lengkung'),pillar:T('Pillar','Pilar'),
+  cap:T('Mushroom','Jamur'),stem:T('Mushroom','Jamur'),island:T('Island','Pulau'),
+  barrel:T('Barrel','Tong'),crate:T('Crate','Peti'),pencil:T('Pencil','Pensil'),crystal:T('Crystal','Kristal')
+ };
  const names=[T('Seed','Biji'),T('Berries','Beri'),T('Frost','Es'),T('Sap','Getah'),T('Bolt','Petir'),T('Meteor','Meteor'),T('Solar','Surya'),
   T('Rocket','Roket'),T('Big bomb','Bom besar'),T('Drill','Bor'),T('Cluster','Gugus'),T('Quake','Gempa'),'Nova'];
  const labels={
@@ -291,6 +296,8 @@
   if(!save)return;
   refreshLobby();
   if(!menu){
+   // Show the terrain before aiming on wide screens. Walking switches to follow mode.
+   s.overview=canvas.clientWidth>=900 && canvas.clientWidth>canvas.clientHeight;
    prior=save.cleared;
    for(const w of weapons)w.hidden=![0,7,8].includes(+w.dataset.shot)&&!(room?room.game.kits[room.seat].some(id=>V.items.find(i=>i.id===id).shot===+w.dataset.shot):s.ants[0].ammo[+w.dataset.shot]);
    note(370);note(550,.17,1.2,.11);canvas.focus();sync()
@@ -390,18 +397,29 @@
   function dot(px,py,r,color){
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(px),y(py),r,0,Math.PI*2);ctx.fill()
   }
+  for(const o of s.cover)if(o.hp){
+   ctx.fillStyle=({barrel:'#ff5141',crystal:'#bcacff',pencil:'#ffcb33',deck:'#f6ba63',crate:'#ff9c4a',cap:'#ff7168',stem:'#fff1bc'})[o.kind]||'#8cda70';
+   const left=x(o.x-o.w/2),top=y(o.y+o.h/2);
+   ctx.fillRect(left,top,x(o.x+o.w/2)-left,Math.max(3,y(o.y-o.h/2)-top))
+  }
   for(const [i,a] of s.ants.entries())if(a.hp){
    const h=V.floor(s,a.x)+2;
    dot(a.x,h,i===s.turn?10:8,i===s.turn?'#ffdf59':'#15283b');
    dot(a.x,h,6,i?'#ff756c':'#58ffcc')
   }
+  s.aimBlock=null;
   if(s.phase==='aim'&&myTurn()){
    const p=V.launch(s,player());
-   for(let j=0;j<210;j++){
-    const q=V.at(s,p,j/30);
+   for(let j=1;j<=840;j++){
+    const q=V.at(s,p,j/120);
     if(Math.abs(q.x)>s.width*.5)break;
-    if(V.hit(s,q.x,q.y)){dot(q.x,q.y,4,'#ffda59');break}
-    if(j%3===0)dot(q.x,q.y,1.9,'#ffed9b')
+    if(p.type===10&&j>12&&p.vy<=10*j/120&&!V.hit(s,q.x,q.y))break;
+    if(V.hit(s,q.x,q.y)){
+     const obstacle=V.coverAt(s,q.x,q.y);
+     if(obstacle)s.aimBlock={...q,t:j/120,obstacle};
+     dot(q.x,q.y,obstacle?6:4,obstacle?'#ff5450':'#ffda59');break
+    }
+    if(j%12===0)dot(q.x,q.y,1.9,'#ffed9b')
    }
   }
   for(const p of s.shots)if(!p.done)dot(p.x,p.y,5,'#ffdb38')
@@ -484,6 +502,11 @@
   });
   if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
   if(a.chilled&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
+  if(s.aimBlock){
+   const o=s.aimBlock.obstacle;
+   message='⊗ '+obstacles[o.kind]+(o.kind==='barrel'?T(' · Explosive',' · Meledak'):T(' · Blocks shot',' · Menghalangi'))+'  '+ '◆'.repeat(o.hp)
+  }
+  $('notice').classList.toggle('obstructed',!!s.aimBlock);
   $('notice').textContent=message||(s.phase==='bot'?T('Enemy ','Musuh ')+s.turn+T(' is aiming…',' membidik…'):s.phase==='flight'?T('In flight!','Meluncur!'):
    (s.turn?'Roux':'Pip')+T(' · Drag to aim',' · Geser untuk membidik'))
  }
@@ -495,8 +518,8 @@
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
   $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. The arrow shows the wind. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Panah menunjukkan angin. Tim musuh menembak sekali tiap ronde.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. A red cross means cover blocks your shot. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Silang merah berarti tembakan terhalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -570,7 +593,8 @@
     $('hud').appendChild(pop);setTimeout(()=>pop.remove(),930)
    }
    impactSound(e);
-   sync(e.blocked?'⛨ −'+e.blocked+' · −'+e.damage+' HP':e.damage?'−'+e.damage+' HP':T('Blocked by terrain','Terhalang tanah'))
+   if(e.broken.length)voice(242,52,.19,.15,0,'triangle');
+   sync(e.blocked?'⛨ −'+e.blocked+' · −'+e.damage+' HP':e.damage?'−'+e.damage+' HP':e.chain?T('Barrel exploded!','Tong meledak!'):e.broken.length?T('Cover destroyed!','Penghalang hancur!'):e.obstacle?obstacles[e.obstacle.kind]+' · ◆'.repeat(e.obstacle.hp):T('Blocked by terrain','Terhalang tanah'))
   }
   if(e.kind==='out')sync(T('Out of range','Keluar arena'));
   if(e.kind==='turn'){sync();note(550);if(myTurn()&&player().hp<=33){note(135,.23,.49,.1);note(114,.21,.48,.29)}if(room){if(ply>=120)popup('draw');else schedule(100)}}

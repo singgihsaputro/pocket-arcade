@@ -322,6 +322,130 @@ function Garden(canvas) {
   }
  }
 
+ // All foreground silhouettes share dimensions with the simulation. Batch once
+ // per structural change, keeping foliage out of the projectile collision plane.
+ const cube=new G.BoxGeometry(1,1,1);
+ const block=(parent,c,x,y,z,w,h,d)=>piece(parent,cube,c,x,y,z,w,h,d);
+ const structures=group(scene);
+ function rebuild(s){
+  structures.traverse(m=>{if(m.isInstancedMesh)m.dispose()});
+  structures.clear();
+  if(!s)return;
+  const [, ,leaf,grass,cap,petals,clay]=palettes[s.arena];
+  // Exposed cross section follows the latest crater, including bridge ravines.
+  const random=V.seeded(814+s.arena);
+  const dark=new G.Color(clay).multiplyScalar(.56).getHex();
+  const light=new G.Color(clay).lerp(new G.Color(0xffbb66),.28).getHex();
+  for(let i=0;i<230;i++){
+   const x=(random()-.5)*(s.width-.5),surface=V.ground(s,x);
+   const r=.045+random()**2*.32,y=surface-.75-r-random()*8.7;
+   if(y<V.ground(s,x-r)&&y<V.ground(s,x+r)){
+    const pebble=piece(structures,rock,i%3?dark:light,x,y,1.878,r,r*(.44+.31*random()),.09);
+    pebble.rotation.z=random()-.5
+   }
+   if(i%3||Math.abs(V.ground(s,x+.25)-surface)>.26)continue;
+   dot(structures,grass,x,surface-.28,1.92,.16+random()*.22,.24,.105);
+   if(i%9===0){
+    const len=.5+random()*.6;
+    rod(structures,dark,[x,surface-.39,1.94],[x+.2,surface-.4-len,1.94],.045);
+    rod(structures,dark,[x+.135,surface-.4-len*.7,1.94],[x-.18,surface-.48-len,1.94],.029)
+   }
+  }
+  for(const o of s.cover){
+   if(!o.hp)continue;
+   const {x,y,w,h,kind}=o,r=w/2,b=h/2,p=group(structures,x,y,0);
+   const wood=0xbc612a,honey=0xffbd53,rope=0xffdf81;
+   if(kind==='deck'){
+    block(p,0x623126,0,-.1,0,w,.62,1.92);
+    for(const i of [-1,1]){
+     block(p,i<0?wood:0xd4873d,i*.49,.09,0,.95,.73,2.3);
+     block(p,honey,i*.49,.39,1.16,.95,.1,.04);
+     dot(p,ink,i*.49,.13,1.18,.1);
+     rod(p,rope,[i*.78,-.36,1.18],[i*.78,.47,1.18],.068);
+     rod(p,rope,[i*.78,.47,1.18],[i*.78,.47,-1.18],.068)
+    }
+    const left=s.decks[0].x-1,span=s.decks.length*2;
+    const sag=dx=>-.37-1.05*sin(PI*(x+dx-left)/span);
+    for(const z of [-.86,.86]){
+     rod(p,wood,[-1,sag(-1),z],[1,sag(1),z],.082);
+     rod(p,rope,[0,-.32,z],[0,sag(0),z],.052)
+    }
+   }else if(kind==='crate'){
+    block(p,0x743325,0,0,0,w,h,1.85);
+    for(let i=-2;i<=2;i++)block(p,i%2?wood:0xe78c39,i*w/5,0,.95,w/5-.05,h,.12);
+    for(const k of [-1,1]){
+     block(p,honey,k*(r-.15),0,1.04,.29,h,.18);
+     block(p,honey,0,k*(b-.15),1.04,w,.29,.18);
+     block(p,0xffd079,0,0,1.15,.25,w*1.22,.13).rotation.z=k*PI/4;
+     for(const j of [-1,1])dot(p,ink,j*(r-.17),k*(b-.17),1.2,.08)
+    }
+   }else if(kind==='barrel'){
+    piece(p,cyl,0xdb2931,0,0,0,r,h-.12,r,40);
+    for(const k of [-1,1]){
+     piece(p,cyl,ink,0,k*(b-.13),0,r+.04,.24,r+.04,50);
+     piece(p,cyl,0xffae25,0,k*.7,0,r+.02,.13,r+.02);
+    }
+    block(p,0xffda39,0,0,r,.91,.91,.06).rotation.z=PI/4;
+    block(p,ink,0,.1,r+.05,.15,.45,.05);dot(p,ink,0,-.26,r+.07,.09);
+    piece(p,cyl,0x393153,.42,b,-.2,.18,.17,.18)
+   }else if(kind==='pencil'){
+    piece(p,cyl,0xffb313,0,0,0,r,h-2.8,r,32);
+    piece(p,tip,0xffdf95,0,b-.71,0,r,1.46,r);
+    piece(p,tip,ink,0,b-.26,0,.32,.58,.32);
+    piece(p,cyl,0xf77385,0,-b+.43,0,r,.86,r);
+    for(let j=0;j<4;j++)piece(p,cyl,j%2?0xc1e2f7:0x7289a4,0,-b+.83+j*.16,0,r+.035,.18,r+.035,50);
+    block(p,0xffdc4d,0,0,r,.47,h-2.8,.04)
+   }else if(kind==='crystal'){
+    for(const i of [0,-1,1]){
+     const offset=group(p,i*.63,-b,0);
+     offset.rotation.z=-i*.115;
+     const size=i?.43:.91,high=i?h*.61:h,colour=i?0x36c3fa:0x8450ec;
+     piece(offset,cyl,colour,0,high*.325,0,size,high*.65,size,72);
+     piece(offset,tip,i?0x99ffff:0xebafff,0,high*.825,0,size,high*.35,size,85);
+     rod(offset,0xbffffa,[-size*.5,.2,size*.87],[-size*.5,high*.65,size*.87],.043)
+    }
+   }else if(kind==='stem'){
+    piece(p,cyl,0xffdb99,0,0,0,r,h,r);
+    ball(p,0xffefb7,0,-b+.34,0,r*1.25,.57,r);
+    ball(p,0xffedbc,0,b-.98,0,r*1.45,.24,r)
+   }else if(kind==='cap'){
+    ball(p,0xffca78,0,-.18,0,r*.98,b*.77,1.45);
+    ball(p,0xf43240,0,.19,0,r,b*.85,1.59,28);
+    for(let i=-2;i<=2;i++){
+     const u=i*.37;
+     dot(p,0xfff2cc,u*r,.25+.24*cos(i*3),1.53*Math.sqrt(1-u*u),.35,.24,.13).rotation.y=u*.56
+    }
+   }else{
+    const island=kind==='island',pillar=kind==='pillar';
+    const n=pillar?Math.max(1,Math.ceil(h/1.18)):1;
+    for(let i=0;i<n;i++){
+     const mid=-b+(i+.5)*h/n;
+     ball(p,i%2?0x7c4331:clay,.05*sin(i*8),mid,0,r*1.04,h/n*.57,1.15);
+     if(!island)block(p,clay,0,mid,0,w*.9,h/n*.82,1.53);
+     ball(p,leaf,0,mid+h/n*.22,.1,r*1.05,h/n*.29,1.18);
+     ball(p,grass,0,mid+h/n*.34,.1,r*1.04,h/n*.19,1.21);
+     for(let k=-1;k<2;k++)dot(p,grass,k*r*.6,mid+h/n*.29,1.06-.14*k*k,r*.33,.14+.09*cos(k*4+i),.19)
+    }
+    if(!pillar){
+     for(let i=-1;i<=1;i++){
+      const px=i*w*.32;
+      rod(p,leaf,[px,-.28,.24],[px-.14,-b-.85-.3*cos(i+x),.18],.044);
+      dot(p,leaf,px-.26,-b-.52,.22,.23,.09,.1).rotation.z=-.45;
+      if(i||island)dot(p,grass,px,b,.22,.095,.29,.1).rotation.z=.52*i
+     }
+     if(island||x<0)daisy(p,-.23,b-.1,.15,.39,petals);
+     if(island)mushroom(p,r*.49,b-.17,.2,.66,cap)
+    }
+   }
+   if(o.hp<o.max){
+    for(const j of [-1,1])rod(p,ink,[0,0,1.4],[j*.34,j*.59,1.4],.066)
+   }
+  }
+  batch(structures)
+ }
+ const reticle=group(scene);
+ piece(reticle,torus,0xff4645,0,0,0,.36,.36,.36,-1);
+ for(const i of [-1,1])block(reticle,mat(0xfff5bb,-1),0,0,.02,.085,.44,.05).rotation.z=i*PI/4;
  const gardenBed=group(scene);
  for(let j=0;j<26;j++){
   const x=(j-13)*.34;
@@ -424,15 +548,16 @@ function Garden(canvas) {
   for(let i=0;i<24;i++){
    const b=bits[cursor++%bits.length],a=TAU*i/24,speed=2+Math.random()*(e.type===8||e.type===11?15:e.type===5?9:5);
    b.ice=e.type===2;b.geometry=b.ice?tip:e.type===1?mini:rock;
-   b.material=mat([0xffffe6,V.specs[e.type].color,b.ice?0xbbfaff:V.specs[e.type].color,b.ice?0x37adff:0xffef56][i%4],-1);
+   b.material=e.broken.length&&i%3===0?mat(e.obstacle?.kind==='crystal'?0x84f3ff:0xe99846):mat([0xffffe6,V.specs[e.type].color,b.ice?0xbbfaff:V.specs[e.type].color,b.ice?0x37adff:0xffef56][i%4],-1);
    b.position.set(e.x,e.y,.8);b.vx=cos(a)*speed;b.vy=sin(a)*speed+2;
    b.life=.4+Math.random()*.42
   }
   shake=reduce?0:e.type===8||e.type===11?.32:e.type===5?.23:.125
  }
+ let impactY=null;
  function event(s,e){
   if(e.kind==='burst'){
-   impactX=e.x;
+   impactX=e.x;impactY=e.obstacle?e.y:null;rebuild(s);
    if(e.hits.length)struck=e.hits.reduce((best,i)=>Math.abs(s.ants[i].x-e.x)<Math.abs(s.ants[best].x-e.x)?i:best);
    burst(e);reshape(s);for(const i of e.hits)actors[i].hurt=1;
    if(e.healed){
@@ -451,7 +576,7 @@ function Garden(canvas) {
  function reset(s,menu){
   if(s.arena!==theme)landscape(s.arena);
   if(menu||!hero)span=0;
-  hero=menu;shake=0;gardenBed.visible=hero;
+  hero=menu;shake=0;rebuild(menu?null:s);gardenBed.visible=hero;
   reshape(hero?{width:s.width,land:s.land.map(()=>1)}:s);
   for(const b of [...bits,...rings,...smoke,...flashes,healing,thunder])b.life=0;
   for(const a of actors){a.last=undefined;a.hurt=a.kick=0}
@@ -486,7 +611,7 @@ function Garden(canvas) {
     const victim=s.ants[struck];
     height=Math.max((portrait?7.8:14)/aspect,small?10:8);
     x=victim?victim.x:impactX;
-    center=V.floor(s,x)+1.25
+    center=victim||impactY===null?V.floor(s,x)+1.25:impactY
    }
    if(!wide)x=V.cap(x,-s.width*.5+2,s.width*.5-2)
   }
@@ -554,9 +679,14 @@ function Garden(canvas) {
   }
   const aim=V.launch(s,s.ants[s.turn]);
   let show=!hero&&s.phase==='aim';
+  reticle.visible=show&&!!s.aimBlock;
+  if(reticle.visible){
+   reticle.position.set(s.aimBlock.x,s.aimBlock.y,1.86);
+   reticle.scale.setScalar((s.overview?2:1)*(reduce?1:1+.1*sin(t*6)))
+  }
   for(let j=0;j<arc.length;j++){
-   const dot=arc[j],q=V.at(s,aim,(j+.8+(reduce?0:t*2%1))*.069);
-   if(V.hit(s,q.x,q.y)||Math.abs(q.x)>s.width/2)show=false;
+   const dt=(j+.8+(reduce?0:t*2%1))*.069,dot=arc[j],q=V.at(s,aim,dt);
+   if(V.hit(s,q.x,q.y)||Math.abs(q.x)>s.width/2||(s.aimBlock&&dt>=s.aimBlock.t))show=false;
    dot.visible=outline[j].visible=show;
    if(show){dot.position.set(q.x,q.y,.39);const r=(.084-j*.0017)*(portrait?1.55:1);
     dot.scale.setScalar(r);outline[j].position.set(q.x,q.y+.035,.13);outline[j].scale.setScalar(r*1.35);dot.material=mat(j%4?0xffffff:0xffcc14,-1)}

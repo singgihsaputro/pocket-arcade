@@ -21,7 +21,7 @@ for(const arena of [0,1,2]){
   const ev=shoot(s),impact=ev.find(e=>e.kind==='burst');
   assert(impact&&Math.abs(prediction.x-impact.x)<.26);
   assert(s.land.every((h,i)=>h<=before[i]));
-  assert(impact.damage>0||s.land.some((h,i)=>h<before[i]));
+  assert(impact.damage>0||impact.obstacle||s.land.some((h,i)=>h<before[i]));
   assert.equal(s.turn,1);assert.equal(s.phase,'aim');
   assert.equal(s.wind,wind,'both players see the same wind in a round');
   s.ants[1].type=1;
@@ -96,3 +96,46 @@ const launchState=V.create(0,true,V.seeded(20));
 const range=type=>V.at(launchState,V.launch(launchState,launchState.ants[0],45,50,type),1).x;
 assert(range(7)>range(0)+2);
 console.log('PASS movement limits, replicated shots, crater sizes, cluster and rockets');
+
+// Reproduce actual client shots, including the online animated/replayed paths.
+function coveredShot(stage,angle,power,kind){
+ const game={stage,seed:12,kits:[[],[]],moves:[[angle,power,0,0]]};
+ const s=V.create(stage,true,V.seeded(12),game.kits),before=s.land.slice();
+ const q=V.predict(s,V.launch(s,s.ants[0],angle,power));
+ assert.equal(V.coverAt(s,q.x,q.y)?.kind,kind);
+ assert(V.move(s,game.moves[0],true));
+ const events=simulate(s,1/60).filter(e=>e.kind==='burst');
+ assert.equal(events[0].obstacle.kind,kind);
+ assert(Math.hypot(q.x-events[0].x,q.y-events[0].y)<.001);
+ const replayed=V.duel(game);
+ for(const key of ['cover','land','ants'])assert.deepEqual(replayed[key],s[key]);
+ return {s,events,before}
+}
+const arch=coveredShot(0,45,48,'moss');
+assert.deepEqual(arch.s.land,arch.before,'a high roof absorbs the hit above the soil');
+assert.equal(arch.events[0].obstacle.hp,0);
+assert.equal(coveredShot(0,19,80,'pillar').events[0].obstacle.hp,1);
+const bridge=coveredShot(1,53,28,'deck');
+assert(V.floor(bridge.s,-5)<-3,'the exposed gap drops to the ravine');
+assert.equal(V.floor(bridge.s,-11),1);
+assert(!V.hit(bridge.s,-11,-2),'air under a plank stays open');
+assert(V.hit(bridge.s,-11,.6));
+assert.equal(coveredShot(1,52,50,'pencil').events[0].obstacle.hp,0);
+assert.equal(coveredShot(2,78,64,'cap').events[0].obstacle.hp,0);
+assert.equal(coveredShot(2,67,70,'island').events[0].obstacle.hp,1);
+const drums=coveredShot(5,60,64,'barrel');
+assert.equal(drums.events.filter(e=>e.chain).length,2,'each drum should burst once');
+const walker=V.create(0,true,V.seeded(1),[[],[]]);
+walker.ants[0].x=walker.startX=-8;
+assert(!V.move(walker,[42,55,0,22]),'server rejects walking through a pillar');
+while(V.walk(walker,1)){}
+assert(walker.ants[0].x<=-6.35 && walker.fuel>0);
+for(let stage=0;stage<V.stages.length;stage++){
+ for(const duo of [true,false]){
+  const s=V.create(stage,duo,V.seeded(12),[]);
+  assert(s.cover.length);
+  for(const a of s.ants)for(const h of [.1,1,2.2])
+   assert(!V.coverAt(s,a.x,V.floor(s,a.x)+h),'clear spawn on stage '+(stage+1))
+ }
+}
+console.log('PASS • layered maps, breakable props, bridge gaps, chain reactions and room replay');
