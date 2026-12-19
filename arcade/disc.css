@@ -133,3 +133,40 @@ body.ps1 .ps1x,.ps1 .pad,.ps1 .ab{display:contents}
 .ps1 .mid button span{width:clamp(24px,6vw,34px);height:10px;background:#41454f;box-shadow:inset 0 2px 1px #ffffff30,0 0 0 3px var(--well);transform:rotate(-18deg)}
 .ps1 .mid button[data-on] span{background:#24272e}
 .ps1 .strip .brandt{color:#5a6172}
+/* The disc iframe and the classic canvas share one 4:3 screen. */
+#expand,#padView{display:grid;place-items:center;position:absolute;right:7px;bottom:7px;z-index:8;background:#0a102cc9;color:white;border:1px solid #fff6;width:38px;height:38px;border-radius:50%;padding:8px;cursor:pointer;touch-action:manipulation}
+#padView{right:52px}
+#expand svg,#padView svg{width:100%;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+#padView[hidden]{display:none}
+body.play-wide{overflow:hidden}
+.play-wide #console{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;width:100%;height:100dvh;max-width:none;margin:0;background:#090b1c;box-shadow:none;padding:0;border-radius:0}
+.play-wide #console:before,.play-wide #console:after,.play-wide #console .strip,.play-wide #console .lcd,
+.play-wide:not(.with-pads) #console :is(.pad,.ps1x){display:none}
+.play-wide #console .bezel{background:none;box-shadow:none;margin:0;padding:0;width:min(100vw,133.33dvh)}
+.play-wide #screen{width:100%;aspect-ratio:4/3}
+.play-wide #scr,.play-wide #ps1f{border-radius:0}
+.play-wide.with-pads #console{--padH:clamp(110px,29dvh,172px);--extra:0px;--f:clamp(31px,9vw,44px)}
+.play-wide.with-pads.ps1 #console{--extra:54px}
+.play-wide.with-pads #console .bezel{width:min(100vw,calc((100dvh - var(--padH) - var(--extra))*1.3333))}
+.play-wide.with-pads #console .pad{display:flex;justify-content:space-around;width:min(100%,640px);height:var(--padH);gap:3px;margin:0;align-items:center}
+.play-wide.with-pads #console .dpad{--d:min(12vw,calc((var(--padH) - 12px)/3));padding:0}
+.play-wide.with-pads #console .mid{flex-direction:column;margin:0;gap:0}
+.play-wide.with-pads #console .ab{display:flex;gap:6px}
+.play-wide.with-pads #console .ab button{width:min(13vw,58px);height:min(13vw,58px);margin:0}
+.play-wide.with-pads.ps1 #console .ps1x{display:flex;align-items:center;justify-content:space-evenly;width:min(100%,600px);height:var(--extra);margin:0}
+.play-wide.with-pads.ps1 #console .ps1x button{align-self:center;margin:0;padding:0;min-height:36px;height:36px;width:min(14vw,74px);align-items:center}
+@media(orientation:landscape){
+ .play-wide.with-pads #console{display:grid;grid-template-columns:1fr min(62vw,133.33dvh) 1fr;grid-template-rows:var(--extra) 1fr auto;align-items:center;justify-items:center}
+ .play-wide.with-pads #console .bezel{width:100%;grid-area:1/2/-1/3}
+ .play-wide.with-pads #console .pad,.play-wide.with-pads.ps1 #console .ps1x{display:contents}
+ .play-wide.with-pads #console .dpad{--d:min(6vw,14dvh,58px);grid-area:2/1}
+ .play-wide.with-pads #console .mid{grid-area:3/1;flex-direction:row;flex-wrap:wrap}
+ .play-wide.with-pads #console .ab{grid-area:2/3}
+ .play-wide.with-pads #console .ab button{width:min(8vw,58px);height:min(8vw,58px)}
+ .play-wide.with-pads.ps1 #console .ps1x button{grid-area:1/1;width:min(8vw,62px);justify-self:start;margin-left:1vw}
+ .play-wide.with-pads.ps1 #console .ps1x :is([data-b=r1],[data-b=r2]){grid-area:1/3}
+ .play-wide.with-pads.ps1 #console .ps1x :is([data-b=tri],[data-b=sq]){grid-area:3/3}
+ .play-wide.with-pads.ps1 #console .ps1x :is([data-b=l2],[data-b=r2],[data-b=tri]){justify-self:end;margin:0 1vw 0 0}
+}
+.play-wide.with-pads #console .mid button{color:#e1e6ff;min-width:44px}
+.play-wide.with-pads #console .ps1x button{display:flex;justify-content:center}

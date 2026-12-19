@@ -19,15 +19,21 @@ function element(){
 const els=Object.fromEntries([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
 const btns=[...html.matchAll(/data-key="([^"]+)"/g)].map(m=>({...element(),dataset:{key:m[1]}}));
 const sticks=[element(),element()];
-const context=vm.createContext({console,devicePixelRatio:1,
+const context=vm.createContext({console,devicePixelRatio:1,atob,URL,Blob,
  document:{getElementById:k=>els[k],createElement:element,querySelectorAll:q=>q==='.stick'?sticks:btns,body:element(),documentElement:element()},
  history:{replaceState(){}},location:{hash:''},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)},
- addEventListener:(k,fn)=>handler[k]=fn,requestAnimationFrame:fn=>handler.tick=fn,
+ addEventListener(k,fn){const prev=handler[k];handler[k]=e=>{prev?.(e);fn(e)}},requestAnimationFrame:fn=>handler.tick=fn,
  performance:{now:()=>time},matchMedia:()=>({matches:false}),ResizeObserver:class{observe(){}}
 });
 const run=str=>vm.runInContext(str,context),tick=()=>handler.tick(time+=34);
 if(process.argv[2]){assert(!html.includes('classic.html'));assert(!html.includes('dukung.html'));assert(!html.includes('feedback.html'));assert(!html.includes('src="arcade/'));run(html.split('<script>')[1].split('</script>')[0])}
 else for(let src of html.matchAll(/script defer src="([^"]+)"/g))run(read(src[1]));
+if (process.argv[2]) {
+ const blob=require('node:buffer').resolveObjectURL(els.portableWild.href);
+ assert.equal(blob.type,'text/html;charset=utf-8');
+ assert.equal(blob.size,Buffer.byteLength(require('../tools/wildbyte.cjs')()));
+ URL.revokeObjectURL(els.portableWild.href);
+}
 tick();
 assert.equal(els.cards.children.length,54);
 assert.equal(run('games[id].id'),'rimbagem');
@@ -38,6 +44,8 @@ const touch={pointerId:1,preventDefault(){},clientX:180,clientY:118};
 for(let [i,b] of els.cards.children.entries()){
  b.onclick();tick();assert.equal(run('id'),i);
  els.play.onclick();tick();assert.equal(run('mode'),'play');
+ els.expand.onclick();assert(context.document.body.classList.contains('play-wide'));
+ els.expand.onclick();assert(!context.document.body.classList.contains('play-wide'));
  if(run('games[id].id')==='peakstack')for(let n=0;n<34;n++)tick();
  els.world.onpointerdown(touch);els.world.onpointerup(touch);els.world.onlostpointercapture();tick();
  sticks[0].onpointerdown(touch);sticks[0].onpointermove({...touch,clientX:335});sticks[0].onlostpointercapture();tick();

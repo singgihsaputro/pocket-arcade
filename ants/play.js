@@ -80,7 +80,7 @@
      try{enter(await api('login',{credential:result.credential}))}catch(e){authError(e)}
     }});
    google.accounts.id.renderButton($('google'),{theme:'outline',shape:'pill',size:'large',locale:PAlang.code});
-   $('message').textContent=T('Sign in to play and save your stages and gear on this Google account.','Masuk untuk bermain dan menyimpan progres serta perlengkapan di akun Google ini.')
+   $('message').textContent=T('Sign in to save progress. We record your Google email, sign-ins and game activity for 30 days for player statistics.','Masuk untuk menyimpan progres. Untuk statistik pemain, kami mencatat email Google, login, dan aktivitas game selama 30 hari.')
   }catch(e){authError(e)}
  }
  $('refresh').onclick=()=>location.reload();
@@ -152,8 +152,6 @@
  }
  $('sound').onclick=()=>{sound=!sound;if(master)master.gain.value=sound?.68:0;setSound();note(620);try{localStorage.setItem('pocket-arcade-snd',sound?'1':'0')}catch{}};
  setSound();
- $('expand').hidden=!document.fullscreenEnabled;
- $('expand').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else $('stage').requestFullscreen().catch(()=>{})};
  const player=()=>s.ants[s.turn];
  const active=()=>!menu&&!dialog&&!pending&&myTurn()&&s.phase==='aim';
  const myTurn=()=>!room||room.seat===s.turn;
@@ -307,7 +305,7 @@
   if(!save||busy||arena>unlocked())return;
   audioReady();busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
   try{
-   const data=await api(duo?'equip':'start',{gear:save.gear,stage:arena});
+   const data=await api(duo?'duel':'start',{gear:save.gear,stage:arena});
    save=data.save;switchScene(false)
   }catch(e){$('state').textContent=problem(e)}
   finally{busy=false;refreshLobby()}

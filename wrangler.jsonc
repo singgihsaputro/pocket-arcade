@@ -5,6 +5,7 @@
   "name": "pocket-arcade",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
+  "triggers": { "crons": ["15 17 * * *"] },
   "build": { "command": "node tools/cache.cjs" },
   "assets": {
     "directory": ".",

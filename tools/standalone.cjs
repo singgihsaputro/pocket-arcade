@@ -14,7 +14,11 @@ let html=get('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon
 .replace(/<a href="classic.html".*?<\/a><a href="classic.html#ps1">.*?<\/a><a href="dukung.html".*?<\/a>/,'')
 .replace(/<a href="feedback.html".*?<\/a>/,'');
 let code=scripts.join('\n').replace(/ *\$\('retro'\).href=.*?;/,'').replace(/ *if\(location.hash==='#ps1'\).*?return\}/,'');
-html=html.replace('href="wildbyte.html"','href="https://pocket-arcade.singdev.workers.dev/wildbyte.html" target="_blank" rel="noopener"');
+// Bundle Wildbyte so local copies don't depend on any deployed site version.
+html=html.replace('href="wildbyte.html"','id="portableWild" href="#" target="_blank" rel="noopener"');
+const wild=Buffer.from(require('./wildbyte.cjs')()).toString('base64');
+code+='\n;{const bytes=Uint8Array.from(atob("'+wild+'"),ch=>ch.charCodeAt(0));'+
+ 'document.getElementById("portableWild").href=URL.createObjectURL(new Blob([bytes],{type:"text/html;charset=utf-8"}));}';
 html=html.replace('href="ant-volley.html"','href="'+require('./volley.cjs')+'" target="_blank" rel="noopener"');
 html=html.replace('</body>',()=>'<script>\n'+code+'\n</script>\n<!--\n'+get('arcade/fonts/LICENSE')+'\n-->\n</body>');
 fs.writeFileSync(process.argv[2],html);

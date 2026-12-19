@@ -1,5 +1,6 @@
 // Google Identity Services popup. Saves and sessions are scoped to this game only.
 import '../ants/match.js';
+import {track} from './reborn-activity.js';
 import {readJson,validEmail} from './store.js';
 const V=globalThis.Volley;
 const cookieName='__Host-reborn',challenge='__Host-reborn-nonce';
@@ -82,11 +83,16 @@ export async function reborn(request,env){
  // A tab left open when another user signs in must never apply its kit to the new account.
  if(session&&op!=='session'&&op!=='login'&&body.sessionTag!==id.slice(0,24))return error(401,'session');
  if(op==='logout'){
-  await db.prepare('DELETE FROM reborn_sessions WHERE id=?').bind(id).run();
+  const removed=await db.prepare('DELETE FROM reborn_sessions WHERE id=?').bind(id).run();
+  if(session&&removed.meta.changes)await track(db,session,'logout');
   return reply({},200,[cookie(cookieName,'',0),cookie(challenge,'',0)])
  }
  if(op==='session'){
-  if(session)return reply({sessionTag:id.slice(0,24),email:session.email,save:await read(db,session.subject)});
+  if(session){
+   const save=await read(db,session.subject);
+   await track(db,session,'resume');
+   return reply({sessionTag:id.slice(0,24),email:session.email,save})
+  }
   const nonce=token();
   return reply({client,nonce},200,[cookie(challenge,nonce,600)])
  }
@@ -98,20 +104,23 @@ export async function reborn(request,env){
    db.prepare('DELETE FROM reborn_sessions WHERE expires<=? OR id=?').bind(seconds(),id),
    db.prepare('INSERT INTO reborn_sessions VALUES (?,?,?,?)').bind(sessionId,user.sub,user.email,seconds()+ttl)
   ]);
+  await track(db,{subject:user.sub,email:user.email},'login');
   return reply({sessionTag:sessionId.slice(0,24),email:user.email,save:await read(db,user.sub)},200,[cookie(cookieName,raw,ttl),cookie(challenge,'',0)])
  }
  if(!session)return error(401,'session');
- if(op.startsWith('room-'))return room(db,session.subject,op,body);
+ if(op.startsWith('room-'))return room(db,session,op,body);
  const {revision,...save}=await read(db,session.subject);
  if(body.revision!==revision)return error(409,'conflict');
- if(op==='equip'||op==='start'){
+ if(op==='equip'||op==='start'||op==='duel'){
   if(!V.loadout(body.gear,save.cleared))return error(400,'gear');
   save.gear=body.gear;
   save.seed=0;
-  if(op==='start'){
+  if(op==='start'||op==='duel'){
    if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
-   save.stage=body.stage;
-   save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
+   if(op==='start'){
+    save.stage=body.stage;
+    save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
+   }
   }
  }else if(op==='clear'){
   if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves))return error(400,'result');
@@ -122,11 +131,13 @@ export async function reborn(request,env){
   'INSERT INTO reborn_saves (subject,revision,data) VALUES (?1,?2,?3) ON CONFLICT(subject) DO UPDATE SET revision=?2,data=?3 WHERE revision=?4'
  ).bind(session.subject,revision+1,JSON.stringify(save),revision).run();
  if(!result.meta.changes)return error(409,'conflict');
+ await track(db,session,op,op==='equip'?null:op==='duel'?body.stage:save.stage,op==='clear'?body.moves.length:null);
  return reply({save:{revision:revision+1,...save}})
 }
 // A room stores only a seed, two loadouts and the accepted inputs. Neither peer
 // supplies the score, the wind, or the outcome. A revision admits one move at a time.
-async function room(db,user,op,body){
+async function room(db,session,op,body){
+ const user=session.subject;
  const expires=seconds()+3600;
  if(op==='room-create'){
   const save=await read(db,user);
@@ -137,6 +148,7 @@ async function room(db,user,op,body){
    db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(seconds(),user),
    db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires)
   ]);
+  await track(db,session,op,game.stage);
   return reply({code,seat:0,game})
  }
  const code=body.code;
@@ -150,10 +162,12 @@ async function room(db,user,op,body){
   game.kits.push((await read(db,user)).gear);seat=1;
   const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL')
    .bind(user,JSON.stringify(game),expires,code).run();
-  if(!joined.meta.changes)return error(409,'full')
+  if(!joined.meta.changes)return error(409,'full');
+  await track(db,session,op,game.stage)
  }else if(seat<0)return error(403,'private');
  else if(op==='room-leave'){
-  await db.prepare('DELETE FROM reborn_rooms WHERE code=?').bind(code).run();
+  const removed=await db.prepare('DELETE FROM reborn_rooms WHERE code=?').bind(code).run();
+  if(removed.meta.changes)await track(db,session,op,game.stage);
   return reply({})
  }else if(op==='room-fire'){
   if(game.kits.length!==2||game.moves.length!==body.ply||seat!==body.ply%2||game.moves.length>=120)return error(409,'turn');
@@ -162,7 +176,8 @@ async function room(db,user,op,body){
   game.moves.push(body.shot);
   const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
    .bind(JSON.stringify(game),expires,code,row.revision).run();
-  if(!changed.meta.changes)return error(409,'turn')
+  if(!changed.meta.changes)return error(409,'turn');
+  await track(db,session,op,game.stage)
  }else if(op!=='room-get'&&op!=='room-join')return error(404,'route');
  return reply({code,seat,game})
 }

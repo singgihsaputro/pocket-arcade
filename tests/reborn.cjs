@@ -9,9 +9,11 @@ function database(){
   let values=[];
   return {bind(...args){values=args;return this},
    first(){return db.prepare(sql).get(...values)},
-   run(){return {meta:db.prepare(sql).run(...values)}}
+   all(){return {results:db.prepare(sql).all(...values)}},
+   run(){return {meta:db.prepare(sql).run(...values)}},
+   execute(){return /^\s*SELECT/i.test(sql)?this.all():this.run()}
   }
- },batch(statements){return Promise.resolve(statements.map(s=>s.run()))}}
+ },batch(statements){return Promise.resolve(statements.map(s=>s.execute()))}}
 }
 function win(stage,gear,seed){
  const s=V.create(stage,false,V.seeded(seed),gear);
@@ -139,6 +141,55 @@ async function test(){
  assert.equal(state.turn,0);assert.equal(state.ants[0].ammo[6],1);assert.equal(state.ants[1].ammo[1],1);
  await b('room-leave',{code});await a('room-get',{code},404);
  assert.deepEqual((await a('session')).save,save);
+ // The report is separate from unverified emails and only accepts verified identities.
+ const route='/analytics?game=reborn';
+ const admin={...env,ANALYTICS_USER:'test',ANALYTICS_PASS:'local:only'};
+ const dashboard=(path=route,auth='test:local:only',config=admin)=>
+  worker.fetch(new Request(origin+path,{headers:{authorization:'Basic '+btoa(auth)}}),config);
+ assert.equal((await dashboard(route,'wrong')).status,401);
+ assert.equal((await dashboard(route,'',env)).status,503);
+ assert.equal((await dashboard(route+'&player=abc')).status,400);
+ assert.equal((await dashboard(route+'&page=-1')).status,400);
+ const home=await (await dashboard('/analytics')).text();
+ assert(home.includes('href="?game=reborn"'));assert(!home.includes('updated@example.com'));
+ await a('duel',{stage:20,revision:save.revision,gear:save.gear},400);
+ await a('duel',{stage:2,revision:save.revision,gear:save.gear,email:'forged@example.com'});
+ const {report,track}=await import('../worker/reborn-activity.js');
+ const {players,events,totals}=await report(db,0,0);
+ assert.deepEqual({...totals},{players:3,today:3,logins:4,starts:9,wins:9,duels:1,rooms:1,shots:2});
+ const playerOne=players.find(r=>r.email==='updated@example.com');
+ assert.equal(playerOne.logins,2);
+ assert.equal(events[0].kind,'duel');assert.equal(events[0].stage,3);
+ assert.equal(events.filter(r=>r.kind==='room-join').length,1);
+ assert.equal(events.filter(r=>r.kind==='room-leave').length,1);
+ assert.equal(events.filter(r=>r.kind==='equip').length,1);
+ assert.equal(events.filter(r=>r.kind==='logout').length,1);
+ assert.equal(events.filter(r=>r.kind==='resume').length,1);
+ assert(!events.some(r=>r.kind==='room-get'||r.email==='forged@example.com'));
+ assert(events.some(r=>r.kind==='clear'&&r.stage===9&&r.shots===save.best[8]));
+ const response=await dashboard();
+ assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');
+ const html=await response.text();
+ for(const item of ['Login Google','WIB','updated@example.com','two@example.com','Tembakan online','Menang kampanye'])assert(html.includes(item));
+ for(const item of ['one@example.com',code,credential,again.sessionTag,'forged@example.com'])assert(!html.includes(item));
+ const detail=await (await dashboard(route+'&player='+playerOne.id)).text();
+ assert(detail.includes('updated@example.com'));assert(!detail.includes('two@example.com'));
+ const fake={subject:'four',email:'<tag>@example.com'};
+ await track(db,fake,'login');
+ const escaped=await (await dashboard()).text();
+ assert(escaped.includes('&lt;tag&gt;@example.com'));assert(!escaped.includes('<tag>'));
+ for(let i=0;i<51;i++)await track(db,fake,'resume');
+ const paged=await (await dashboard()).text();
+ assert(paged.includes('Berikutnya'));assert((await (await dashboard(route+'&page=1')).text()).includes('Sebelumnya'));
+ const old=Math.floor(Date.now()/1000)-31*86400;
+ await db.prepare('UPDATE reborn_activity SET at=? WHERE member=(SELECT id FROM reborn_members WHERE subject=?)').bind(old,'four').run();
+ await db.prepare('UPDATE reborn_members SET last_active=? WHERE subject=?').bind(old,'four').run();
+ assert.equal((await report(db,0,0)).totals.players,3);
+ await worker.scheduled({},env);
+ assert.equal((await db.prepare('SELECT count(*) AS n FROM reborn_members').first()).n,3);
+ assert.equal((await db.prepare('SELECT count(*) AS n FROM reborn_activity WHERE at<=?').bind(old).first()).n,0);
+ assert.equal((await a('session')).save.cleared,9);
+ console.log('PASS Reborn activity identity, counts, privacy, pagination, admin gate and 30-day retention');
  const iceGame={seed:123,stage:0,kits:[['frost'],['leaf']],moves:[[42,54,2]]};
  const ice=V.duel(iceGame);assert(ice.ants[1].chilled);
  assert.equal(ice.ants[1].armor,0);assert(ice.ants[1].hp<100);

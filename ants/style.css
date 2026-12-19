@@ -244,3 +244,5 @@ article #detail{overflow-wrap:anywhere}
  .hp canvas{width:32px;height:32px;left:4px}
  #scores .hp span{display:block;float:none;font-size:10px;line-height:1.2}
 }
+.play-wide{overflow:hidden}
+.play-wide #stage{position:fixed;inset:0}

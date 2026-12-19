@@ -161,3 +161,18 @@ nav a[href$="#ps1"]:hover{border-color:var(--mint)}
 @media(max-width:1160px){.specials .volley span{display:none}}
 @media(max-width:810px){.specials .volley{gap:6px;padding:6px 8px}.specials .volley svg{height:32px}.specials .volley b{padding-inline:9px}.specials .volley strong{font-size:14px}}
 @media(max-width:655px){.specials{grid-template-columns:1fr;gap:7px;margin-bottom:16px}.specials .volley{padding:5px 12px;gap:9px}.specials .volley strong{max-width:none;font-size:16px}.specials .volley em{display:inline}.specials .volley b{padding-inline:14px}}
+/* Keep the handheld zoom separate from the browser's full-screen mode. */
+#zoomDevice,#padView,#expand{position:absolute;display:grid;place-items:center;right:1.4%;bottom:3%;width:clamp(32px,5.5cqw,48px);height:auto;aspect-ratio:1;background:#111028ad;border:1px solid #fff5;border-radius:50%;z-index:4}
+#zoomDevice,#padView{right:calc(1.4% + clamp(32px,5.5cqw,48px) + 6px)}
+body.play-wide{overflow:hidden;background:#060718}
+.play-wide main{position:fixed;inset:0;display:grid;place-items:center;max-width:none;width:100%;height:100dvh;padding:0}
+.play-wide main>:not(#device),.play-wide #zoomDevice{display:none}
+.play-wide #device{width:min(99vw,218dvh)}
+.play-wide:not(.with-pads) #device{width:min(100vw,188dvh)}
+.play-wide:not(.with-pads) #device :is(.side,.mark,.shoulder){display:none}
+.play-wide:not(.with-pads) #device :is(.shell,.bezel){display:block;background:none;padding:0;border-radius:0;box-shadow:none}
+.play-wide:not(.with-pads) #glass{width:100%;height:min(100dvh,83.33vw);aspect-ratio:auto;border-radius:0}
+@media(max-aspect-ratio:1/1){
+ .play-wide.with-pads #device{width:min(99vw,72dvh)}
+ .play-wide.with-pads #glass{aspect-ratio:1.2}
+}

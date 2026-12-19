@@ -2,6 +2,10 @@
 
 56 games including Wildbyte, Perjuangan Semut Reborn and 54 cartridges in a responsive handheld console. The 3D edition runs from local assets without npm or a build step. Open `index.html` in a modern browser, or serve this directory for access to the original PS1 disc player. Select **Klasik** for the original 2D cartridges. No disc image or BIOS is bundled.
 
+## Full screen
+
+Press **F** or tap the four corners on the game screen to enter or exit full screen. In Reborn and Wildbyte this button is in the top bar. The console icon still enlarges the handheld. On touch devices the 3D, Classic and PS1 consoles keep their controls visible. Toggle them with the gamepad icon. If the browser blocks full screen, the game uses the available tab area. Press Escape or tap the corners to return. When a PS1 disc has keyboard focus, use the button.
+
 ## Wildbyte
 
 Open the Wildbyte banner or `wildbyte.html` for a six-stage single-player 3D league. Choose a wild fighter from Team before the first move. Defeat Circuit rivals to recruit them. Selecting a Circuit fighter reverses the matchup.
@@ -40,7 +44,7 @@ For local testing, run `python3 -m http.server 8000 --bind 127.0.0.1` and open `
 
 ## Playing
 
-Choose a cartridge, then select **Main**. The palette changes the shell between pearl, graphite and lilac. The screen corner enlarges the device. Desktop uses side grips. Portrait screens place the controls below the display.
+Choose a cartridge, then select **Main**. The palette changes the shell between pearl, graphite and lilac. The handheld icon enlarges the device and the four corners switch to full screen. Desktop uses side grips. Portrait screens place the controls below the display.
 
 | Game | Controls |
 | --- | --- |
@@ -79,9 +83,10 @@ The 3D renderer generates meshes, transforms and lighting in JavaScript. WebGL r
 ```sh
 node tests/arcade.cjs
 node tests/controls.cjs
+node tests/fullscreen.cjs
+node tests/wildbyte.cjs
 node tests/progression.cjs
 node tests/legends.cjs
-node tests/wildbyte.cjs
 node tests/volley.cjs
 node tests/reborn.cjs
 node tests/lang.cjs
@@ -92,7 +97,7 @@ node tools/standalone.cjs Pocket-Arcade.html
 node tests/controls.cjs Pocket-Arcade.html
 ```
 
-The tests simulate game rules, rendering geometry and input events. The standalone file contains 54 cartridges and links to the hosted editions of Wildbyte and Perjuangan Semut Reborn. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
+The tests simulate game rules, rendering geometry and input events. The standalone file contains 54 cartridges plus Wildbyte and opens the online campaign in a new tab. Classic mode loads Google Fonts. The 3D edition ships Poppins under the SIL Open Font License in `arcade/fonts/LICENSE`.
 
 ## Files
 
@@ -144,6 +149,14 @@ Databases → D1** and add it in the Worker's **Settings → Bindings** as a D1 
 then redeploy.
 
 To deploy from your own computer instead, run `npx wrangler login`, then `npx wrangler deploy`.
+
+## Reborn activity
+
+Open `/analytics?game=reborn` with the existing Worker analytics credentials. Select a Google email to filter the totals and timeline by account. Dates use WIB. This view is independent of the self-reported arcade addresses and their CSV.
+
+The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, local duel starts, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
+
+The new D1 tables are created on first use. `reborn_members` holds the Google subject, latest verified email and last activity time. `reborn_activity` references a numeric member ID and stores the time, action, optional stage and shot count. Analytics excludes events older than 30 days and the daily Worker cron at 00:15 WIB removes expired rows and inactive analytics profiles. To remove a profile and its related history early, delete its row from `reborn_members` using its numeric ID. This does not remove saves or revoke existing sessions.
 
 ## Player records and analytics
 

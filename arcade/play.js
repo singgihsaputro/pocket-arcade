@@ -212,14 +212,14 @@ function resize(){
  world.width=back.width=Math.round(r.width*d);world.height=back.height=Math.round(r.height*d);dirty=true;prevSky=-1
 }
 function zoomDevice(){
- let big=document.body.classList.toggle('zoom');$('expand').title=big?T('Shrink','Perkecil'):T('Enlarge','Perbesar');$('expand').setAttribute('aria-label',$('expand').title);resize()
+ let big=document.body.classList.toggle('zoom');$('zoomDevice').title=big?T('Shrink','Perkecil'):T('Enlarge','Perbesar');$('zoomDevice').setAttribute('aria-label',$('zoomDevice').title);resize()
 }
 function audioUI(){
  $('wave').setAttribute('d',sound?'M15 8q4 4 0 8m3-11q7 7 0 14':'m16 9 6 6m0-6-6 6');
  $('sound').setAttribute('aria-pressed',String(sound))
 }
 $('play').onclick=launch;$('start').onclick=$('pause').onclick=$('resume').onclick=toggle;
-$('exit').onclick=$('home').onclick=()=>select(id);$('expand').onclick=zoomDevice;
+$('exit').onclick=$('home').onclick=()=>select(id);$('zoomDevice').onclick=zoomDevice;
 $('sound').onclick=()=>{sound=!sound;save('pocket-arcade-snd',sound?'1':'0');audioUI();sfx('flip')};
 const root=document.documentElement;root.dataset.skin=read('pa-skin','0');
 $('skin').onclick=()=>{root.dataset.skin=(+root.dataset.skin+1)%3;save('pa-skin',root.dataset.skin);sfx('flip')};

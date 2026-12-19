@@ -40,4 +40,5 @@ for(let stage=0;stage<6;stage++)for(let pick=0;pick<6;pick++){
 const portable=require('../tools/wildbyte.cjs')();
 assert(!/<script[^>]* src=|<link rel="stylesheet"/.test(portable));
 assert(portable.includes('three.js authors'));
+assert(portable.includes('id="expand"') && portable.includes('requestFullscreen'));
 console.log('PASS Wildbyte 36 matchups, recruitment, evolution, energy, profile and portable assets');
