@@ -278,6 +278,7 @@
   for(const id of ['gear','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked)
  }
  function switchScene(lobby){
+  window.PAsponsors?.clearResult?.();
   transitioning=!lobby&&menu&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.53:0;
   stopWalk();menu=lobby;drag=null;dialog='';tick=0;won=false;
   $('stage').classList.toggle('battle',!lobby);
@@ -486,8 +487,8 @@
  }
  function popup(type){
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=true;
-  window.PAsponsors?.result($('leave'),type==='end'&&!room);
   stopWalk();drag=null;dialog=type;$('shade').hidden=false;
+  window.PAsponsors?.result($('leave'),type==='end'&&!room);
   const help=type==='help',end=type==='end',account=type==='account';
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');

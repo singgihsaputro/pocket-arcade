@@ -497,7 +497,7 @@ function load(i,keepHash){cur=(i+GAMES.length)%GAMES.length;const G=GAMES[cur];i
  if(G.disc)checkEmu().then(ok=>{if(!ok&&GAMES[cur].disc)setStat(NOEMU,true)});
  lcdTxt='';if(!keepHash)try{history.replaceState(null,'','#'+G.id)}catch(e){}}
 window.arcadeBusy=()=>mode==='play'||mode==='paused'||ps.busy||ps.live||!!ps.files.length;
-function finish(){mode='over';window.PAsponsors?.sync();overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
+function finish(){mode='over';window.PAsponsors?.finished?.();overT=0;const G=GAMES[cur];S.newBest=false;if(S.score>(hi[G.id]||0)){hi[G.id]=S.score;S.newBest=S.score>0;saveHi();updBest()}sfx(S.win?'level':'over')}
 function press(b){const G=GAMES[cur];
  if(b==='select'){load(cur+1);sfx('flip');return}
  if(G.disc){if(b==='start'||b==='a')insertDisc();return}

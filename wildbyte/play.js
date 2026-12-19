@@ -68,6 +68,7 @@
   $('#log').textContent=b.name+'  →  '+intents[threat.kind]+'  ·  '+threat.power+' DMG'
  }
  function start(){
+  window.PAsponsors?.clearResult?.();
   done=false;busy=false;game=create(p);
   $('#course b').textContent=T('STAGE ','STAGE ')+n(game.stage+1)+' / 06';
   $('#course strong').textContent=region();
@@ -133,8 +134,8 @@
    const b=document.createElement('button');b.textContent=name;
    b.onclick=()=>{dialog.close();action?.()};$('#choices').append(b)
   }
-  window.PAsponsors?.result($('#choices'),isResult);
-  if(!dialog.open)dialog.showModal()
+  if(!dialog.open)dialog.showModal();
+  window.PAsponsors?.result($('#choices'),isResult)
  }
  function team(){
   const between=game.round===1||done,photos=view.thumbnails();

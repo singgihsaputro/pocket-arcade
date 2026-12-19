@@ -1,21 +1,38 @@
-#sponsorSlot,#sponsorOffers,.pa-offer{box-sizing:border-box;font:500 13px/1.5 system-ui,sans-serif;text-align:center}
+#sponsorSlot,#sponsorOffers,.pa-offer,.pa-result{box-sizing:border-box;font:500 13px/1.5 system-ui,sans-serif;text-align:center}
 #sponsorSlot{width:100%;max-width:728px;margin:auto;min-height:1px}
 #sponsorSlot.pa-wait{min-height:179px}
 @media(min-width:775px){#sponsorSlot.pa-wait{min-height:124px}}
 #sponsorSlot.pa-wait,#sponsorSlot:not(:empty){margin:20px auto 26px}
 #sponsorOffers{max-width:728px;width:92%;margin:28px auto 18px;padding-top:14px;border-top:1px solid #ffffff24}
-#sponsorSlot iframe,#sponsorOffers iframe{display:block;margin:auto;border:0;max-width:100%;color-scheme:normal}
-#sponsorSlot .pa-label{display:flex;align-items:center;justify-content:space-between;color:#adb2cc;font-size:10px;letter-spacing:1.4px;text-transform:uppercase}
-#sponsorSlot button,#sponsorOffers button{appearance:none;cursor:pointer;background:none;color:#d2d5e5;font:500 12px system-ui;border:0;border-radius:10px;min-height:34px;padding:5px 9px}
-#sponsorSlot button:hover,#sponsorOffers button:hover{background:#ffffff15}
+#sponsorSlot iframe,#sponsorOffers iframe,.pa-result iframe{display:block;margin:auto;border:0;max-width:100%;color-scheme:normal}
+#sponsorSlot .pa-label,.pa-result .pa-label{display:flex;align-items:center;justify-content:space-between;color:#adb2cc;font-size:10px;letter-spacing:1.4px;text-transform:uppercase}
+#sponsorSlot button,#sponsorOffers button,#shade .pa-result button,#dialog .pa-result button{appearance:none;cursor:pointer;background:none;color:#d2d5e5;font:500 12px system-ui;border:0;border-radius:10px;min-height:34px;padding:5px 9px}
+#sponsorSlot button:hover,#sponsorOffers button:hover,.pa-result button:hover{background:#ffffff15}
 #sponsorOffers summary{cursor:pointer;font-size:12px;padding:8px;color:#b4badd}
 #sponsorOffers p{color:#b4badd;margin:0 auto 12px;font:500 12px/1.5 system-ui}
 #sponsorOffers .pa-options{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px}
 #sponsorOffers .pa-inline{width:206px;min-height:42px;border:1px solid #ffffff38;border-radius:12px;background:#ffffff0d;color:white;font-size:13px}
 a.pa-offer{display:block;width:fit-content;max-width:100%;margin:0 auto;padding:8px 12px;color:#bfc8ed;text-decoration:underline;text-underline-offset:3px;font-size:12px}
-#dialog .pa-offer,#shade .pa-offer{border-top:1px solid #ffffff26;border-radius:0;background:none;margin:14px auto 0;padding:12px 16px 4px}
-#shade .pa-offer{margin-top:0}
 #sponsorSlot[hidden],#sponsorOffers[hidden],.pa-offer[hidden],.play-wide .pa-offer,.zoom #sponsorOffers,.zoom #sponsorSlot,.play-wide #sponsorOffers,.play-wide #sponsorSlot{display:none!important}
 body:not(.ps1) .band #sponsorSlot .pa-label,body:not(.ps1) .band #sponsorSlot button{color:inherit}
 
 body:has(.classicNav) #sponsorOffers{background:#171939;border:1px solid #ffffff25;border-radius:16px;padding:12px}
+
+/* Keep the game actions first. Only expand a results dialog while an ad is present. */
+.pa-result{min-width:0;width:100%;max-width:728px;margin:14px auto 0;border-top:1px solid #ffffff26}
+#shade .pa-result{margin-top:0}
+.pa-result.pa-wait{min-height:179px}
+#shade article:has(.pa-result){grid-template-columns:minmax(0,1fr)}
+#dialog:has(.pa-result){max-height:90dvh;overflow:auto}
+#dialog:has(.pa-result) #choices,#shade article:has(.pa-result) #resume{max-width:420px;margin-inline:auto}
+@media(min-width:860px){
+ #shade article:has(.pa-result),#dialog:has(.pa-result){width:812px}
+ .pa-result.pa-wait{min-height:124px}
+}
+@media(max-width:400px){
+ #shade article:has(.pa-result),#dialog:has(.pa-result) section{padding:16px}
+}
+.pa-hint{background:#121634;color:#e6ebff;border-radius:14px;padding:10px 16px;margin:10px auto;max-width:480px}
+#sponsorSlot .pa-hint p,.pa-result .pa-hint p{font:500 13px/1.45 system-ui;margin:3px 0 6px}
+#sponsorSlot .pa-hint button,#dialog .pa-hint button,#shade .pa-hint button{color:#d2d5e5;padding:5px 14px;min-height:38px}
+#sponsorSlot .pa-hint button:first-of-type,#dialog .pa-hint button:first-of-type,#shade .pa-hint button:first-of-type{background:#31476a;color:#a8ffee}
