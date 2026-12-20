@@ -8,8 +8,17 @@
   T('Ash Valley','Lembah Abu'),T('Cactus Flats','Padang Kaktus'),T('Midnight Pines','Pinus Malam'),
   T('Amber Hive','Sarang Ambar'),T('Moon Ruins','Reruntuhan Bulan'),T('Ice Volcano','Gunung Es'),
   T('Mirage Pass','Celah Fatamorgana'),T('Emerald Forest','Hutan Zamrud'),T('Rose Hive','Sarang Mawar'),
-  T('Magma Gate','Gerbang Magma'),T('Star Craters','Kawah Bintang'),T('Golden Frontier','Benteng Emas')];
+  T('Magma Gate','Gerbang Magma'),T('Star Craters','Kawah Bintang'),T('Golden Frontier','Benteng Emas'),T('Thunder Circuit','Sirkuit Guntur')];
  const total=arenas.length;
+ const ultNames=[T('Comet','Komet'),T('Mushroom blast','Ledakan jamur'),T('Ice cyclone','Pusaran es'),T('Fault line','Retakan bumi'),T('Soul eclipse','Gerhana jiwa'),T('Turbo nova','Nova turbo')];
+ const ultEffects=[T('Explosive orb','Bola ledak'),T('Wide crater','Kawah lebar'),T('No wind + frost','Tanpa angin + beku'),T('10 m crater','Kawah 10 m'),T('Heal 30 HP on hit','Pulih 30 HP saat kena'),T('Triple · No wind','Trio · Tanpa angin')];
+ const bossTips={
+  giant:T('Giant · Aim for the body','Raksasa · Bidik tubuhnya'),
+  wings:T('Flies for 1 turn in 3','Terbang tiap 3 ronde'),
+  burrow:T('Burrows · 25% less damage','Bersembunyi · Damage −25%'),
+  ghost:T('Fades · Follow the sparks','Menghilang · Ikuti kilauan'),
+  dash:T('Dashes 6 m every other turn','Lari 6 m tiap 2 ronde')
+ };
  const obstacles={
   deck:T('Bridge','Jembatan'),moss:T('Arch','Lengkung'),pillar:T('Pillar','Pilar'),
   cap:T('Mushroom','Jamur'),stem:T('Mushroom','Jamur'),island:T('Island','Pulau'),
@@ -47,7 +56,11 @@
  let view,s,arena=0,duo=false,menu=true,dialog='',previous=0,time=0,sound=true,audio,drag=null;
  let save,email,sessionTag,busy=false,draft=[],tick=0,won=false,prior=0;
  const num=n=>String(n).padStart(2,'0');
- const rewards=n=>V.items.filter(i=>i.unlock===n).map(i=>labels[i.id][0]).join(', ')||T('Capacity +1','Kapasitas +1');
+ const rewards=n=>{
+  const list=V.items.filter(i=>i.unlock===n).map(i=>labels[i.id][0]);
+  if(V.stages[n-1].boss)list.push('Ulti '+ultNames[n/5]);
+  return list.join(', ')||T('Capacity +1','Kapasitas +1')
+ };
  let room=null,ply=0,pending=false,pollTimer,epoch=0;
  window.arcadeBusy=()=>!menu||!!dialog||!!room||pending||busy;
  const unlocked=()=>Math.min(arenas.length-1,save.cleared);
@@ -63,6 +76,7 @@
    case 'configuration':return T('Google sign-in is not configured.','Login Google belum dikonfigurasi.');
    case 'google':return T('Google sign-in expired. Retry to sign in.','Login Google kedaluwarsa. Silakan coba lagi.');
    case 'session':return T('Session expired. Reload to sign in.','Sesi habis. Muat ulang untuk masuk.');
+   case 'coins':return T('Not enough coins.','Koin belum cukup.');
    case 'conflict':return T('Save changed on another tab. Reload to sync.','Progres berubah di tab lain. Muat ulang untuk sinkronisasi.');
    default:return T('Connection failed. Please retry.','Koneksi gagal. Silakan coba lagi.')
   }
@@ -136,14 +150,14 @@
   const pan=s.turn?.62:-.62;
   voice(164,42,.25,.45,0,'sine',pan);
   voice(2900,240,.26,.46,0,'noise',pan);
-  const hz=[720,960,1450,840,2230,390,1070,340,225,1180,510,170,555][type];
+  const hz=[720,960,1450,840,2230,390,1070,340,225,1180,510,170,555,590,410,1230,270,710,940][type];
   for(let j=0;j<s.shots.length;j++)voice(hz+j*130,hz*.23,.38,.105,j*.052,'triangle',pan);
   if(type===7||type===12){voice(155,1020,.95,.36,0,'noise',pan);voice(160,620,.75,.19,.08,'sawtooth',pan)}
   if(type===8||type===11)voice(260,42,.51,.49,0,'triangle',pan);
   voice(440,1430,.59,.08,.075,'noise',-pan*.3)
  }
  function impactSound(e){
-  const pan=e.x/(s.width/2),large=[5,8,9,11,12].includes(e.type);
+  const pan=e.x/(s.width/2),large=e.type>=V.ULT||[5,8,9,11,12].includes(e.type);
   voice(large?108:162,33,large?.83:.44,.53,0,'sine',pan);
   voice(1800,85,large?.88:.52,.65,0,'noise',pan);
   voice(340,72,.5,.24,.066,'noise',pan);
@@ -274,6 +288,94 @@
  };
 
  let transitioning=0;
+ const slotNames={hat:T('Hats','Topi'),eyes:T('Glasses','Kacamata'),mask:T('Masks','Topeng'),shirt:T('Tops','Baju'),pants:T('Pants','Celana')};
+ const styles={
+  cap:[T('Rally cap','Topi reli'),'#ff4659'],shroom:[T('Toadstool','Jamur merah'),'#ff7b72'],magic:[T('Stargazer','Penyihir'),'#bb81ff'],
+  round:[T('Gold frames','Bingkai emas'),'#ffce43'],shade:[T('Midnight','Tengah malam'),'#8096ff'],visor:[T('Ice visor','Visor es'),'#4df9ff'],
+  ninja:['Ninja','#b799fd'],fang:[T('Crimson fang','Taring merah'),'#ff4b64'],mech:[T('Mecha','Robot'),'#82c8fc'],
+  sailor:[T('Sailor','Pelaut'),'#579aff'],jacket:[T('Race jacket','Jaket balap'),'#ff7341'],royal:[T('Royal cape','Jubah raja'),'#dc83ff'],
+  denim:['Denim','#63adff'],sunset:[T('Sunset','Senja'),'#ff963e'],cosmic:[T('Nebula','Nebula'),'#b472ff']
+ };
+ let slot,selection;
+ const worn=()=>save.look[slot]||null;
+ function rack(hint=''){
+  $('balance').textContent=save.coins;
+  for(const b of $('categories').children){
+   b.setAttribute('aria-pressed',String(b.dataset.slot===slot));b.disabled=busy
+  }
+  for(const b of $('stock').children){
+   const id=b.dataset.item||null;
+   b.setAttribute('aria-pressed',String(selection===id));b.disabled=busy;
+   b.lastChild.textContent=id===worn()?T('✓ Wearing','✓ Dipakai'):!id||save.owned.includes(id)?T('Owned','Milikmu'):'◉ '+V.wardrobe[slot][id]
+  }
+  const price=selection&&!save.owned.includes(selection)?V.wardrobe[slot][selection]:0;
+  const short=price-save.coins,applied=selection===worn();
+  $('shopAction').disabled=busy||applied||short>0;
+  $('shopClose').disabled=busy;
+  $('shopAction').textContent=busy?T('Saving…','Menyimpan…'):applied?T('Equipped','Dipakai'):price?T('Buy & wear','Beli & pakai')+' · '+price:selection?T('Wear','Pakai'):T('Remove','Lepas');
+  $('shopInfo').textContent=hint||(short>0?T('Earn ','Kumpulkan ')+short+T(' more coins in campaign',' koin lagi di kampanye'):T('Cosmetic only · Earn coins by clearing stages','Hanya tampilan · Menangkan stage untuk dapat koin'));
+  s.ants[0].look={...save.look,[slot]:selection};view.preview(s.ants[0].look)
+ }
+ function browse(key){
+  slot=key;selection=worn();
+  $('stock').replaceChildren();
+  for(const item of [null,...Object.keys(V.wardrobe[slot])]){
+   const b=document.createElement('button'),label=document.createElement('strong');
+   const [name,tint]=styles[item]||[T('Default','Standar'),'#85efd1'];
+   label.textContent=name;b.dataset.item=item||'';
+   b.style.setProperty('--dye',tint);
+   b.append(label,document.createElement('span'));
+   b.onclick=()=>{selection=item;note(520);rack()};
+   $('stock').append(b)
+  }
+  rack()
+ }
+ for(const [key,name] of Object.entries(slotNames)){
+  const b=document.createElement('button');b.textContent=name;b.dataset.slot=key;
+  b.onclick=()=>browse(key);$('categories').append(b)
+ }
+ $('shop').onclick=()=>{
+  if(!save||busy)return;
+  audioReady();dialog='shop';s.fitting=true;
+  $('lobby').hidden=document.querySelector('header').hidden=true;
+  $('boutique').hidden=false;browse('hat');$('shopClose').focus()
+ };
+ $('shopClose').onclick=()=>{
+  if(busy)return;
+  $('boutique').hidden=true;document.querySelector('header').hidden=false;
+  switchScene(true);$('shop').focus()
+ };
+ $('shopAction').onclick=async()=>{
+  if(busy||selection===worn())return;
+  const buy=!!selection&&!save.owned.includes(selection);
+  busy=true;rack();
+  let hint='';
+  try{
+   save=(await api('dress',{slot,item:selection,buy})).save;
+   hint=buy?T('Purchased & equipped ✓','Berhasil dibeli dan dipakai ✓'):T('Outfit saved ✓','Kostum tersimpan ✓');
+   note(640);note(960,.2,1.2,.1)
+  }catch(e){hint=problem(e)}
+  finally{busy=false;rack(hint)}
+ };
+ function describeUlt(){
+  const u=V.ultimates[+$('ultSelect').value];
+  $('ultInfo').textContent=(u.triple?'3 × ':'')+u.damage+' DMG · '+u.radius+' m · '+ultEffects[+$('ultSelect').value]
+ }
+ $('ultSelect').onchange=describeUlt;
+ function equipUlt(){
+  $('ultSelect').replaceChildren(...V.ultimates.map(({unlock},i)=>{
+   const locked=unlock>save.cleared;
+   const opt=new Option(ultNames[i]+(locked?' · '+T('Beat ','Kalahkan ')+V.stages[unlock-1].boss.name+' ('+unlock+')':''),String(i));
+   opt.disabled=locked;return opt
+  }));
+  $('ultSelect').value=String(save.ult);describeUlt()
+ }
+ $('ulti').onclick=()=>{
+  const a=player();
+  if(!active()||!V.ready(a))return;
+  a.form=0;a.type=a.type>=V.ULT?0:V.ULT+a.ult;
+  note(409);sync();canvas.focus()
+ };
  function refreshLobby(){
   const stage=V.stages[arena],locked=arena>unlocked();
   $('name').textContent=arenas[arena];
@@ -282,9 +384,14 @@
    duo?T('One device · Matching gear','Satu perangkat · Perlengkapan sama'):
    stage.enemies+T(stage.enemies===1?' enemy':' enemies',' musuh')+' · '+(save.best[arena]?
    T('Best • ','Rekor • ')+save.best[arena]+T(' shots',' tembakan'):T('Reward • ','Hadiah • ')+rewards(arena+1));
+  $('funds').textContent=save.coins;
+  const boss=!duo&&stage.boss;
+  $('intel').classList.toggle('boss',!!boss);
+  if(boss)$('intel').textContent='♛ '+boss.name+' · '+bossTips[boss.id]+(locked?' 🔒':'');
+  if(!locked&&!duo)$('intel').textContent+='  ·  ◉ '+V.prize(arena,arena>=save.cleared);
   $('gear').textContent=T('Loadout','Perlengkapan')+'   ⚡ '+V.loadout(save.gear,save.cleared).used+' / '+V.capacity(save.cleared)+'   ›';
   $('play').textContent=locked?T('Locked','Terkunci'):duo?T('Start duel','Mulai duel'):T('Play stage ','Main stage ')+num(arena+1);
-  for(const id of ['gear','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked)
+  for(const id of ['gear','shop','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked)
  }
  function switchScene(lobby){
   window.PAsponsors?.clearResult?.();
@@ -295,7 +402,9 @@
   $('lobby').hidden=$('back').hidden=!lobby;
   $('hud').hidden=$('pause').hidden=lobby;
   $('shade').hidden=true;$('lang').hidden=!lobby;$('state').textContent='';
-  s=room&&!lobby?V.duel(room.game):V.create(arena,duo,V.seeded(save?.seed||77),save?.gear||[]);view.reset(s,lobby);
+  s=room&&!lobby?V.duel(room.game):V.create(arena,duo,V.seeded(save?.seed||77),save?.gear||[],save?.ult||0);
+  if(!room&&save)s.ants[0].look=save.look;
+  view.reset(s,lobby);
   if(!save)return;
   refreshLobby();
   if(!menu){
@@ -303,7 +412,10 @@
    s.overview=canvas.clientWidth>=900 && canvas.clientWidth>canvas.clientHeight;
    prior=save.cleared;
    for(const w of weapons)w.hidden=![0,7,8].includes(+w.dataset.shot)&&!(room?room.game.kits[room.seat].some(id=>V.items.find(i=>i.id===id).shot===+w.dataset.shot):s.ants[0].ammo[+w.dataset.shot]);
-   note(370);note(550,.17,1.2,.11);canvas.focus();sync()
+   if(s.intro){
+    voice(75,38,.75,.22,0,'triangle');note(220,.4,.75,.2);note(294,.42,.68,.44)
+   }else{note(370);note(550,.17,1.2,.11)}
+   canvas.focus();sync()
   }
  }
  function mode(value){
@@ -337,7 +449,7 @@
  }
  $('gear').onclick=()=>{
   $('lobby').inert=document.querySelector('header').inert=true;
-  draft=[...save.gear];dialog='kit';$('locker').hidden=false;$('items').replaceChildren();
+  draft=[...save.gear];equipUlt();dialog='kit';$('locker').hidden=false;$('items').replaceChildren();
   for(const item of V.items){
    const {id,unlock,cost,armor,shot}=item,locked=unlock>save.cleared;
    const b=document.createElement('button');
@@ -364,7 +476,7 @@
   if(busy)return;
   busy=true;$('equip').disabled=true;displayKit(T('Saving…','Menyimpan…'));
   try{
-   save=(await api('equip',{gear:draft})).save;closeKit();switchScene(true);
+   save=(await api('equip',{gear:draft,ult:+$('ultSelect').value})).save;closeKit();switchScene(true);
    $('state').textContent=T('Gear saved ✓','Perlengkapan tersimpan ✓')
   }catch(e){displayKit(problem(e))}
   finally{busy=false;$('equip').disabled=false;refreshLobby()}
@@ -406,9 +518,9 @@
    ctx.fillRect(left,top,x(o.x+o.w/2)-left,Math.max(3,y(o.y-o.h/2)-top))
   }
   for(const [i,a] of s.ants.entries())if(a.hp){
-   const h=V.floor(s,a.x)+2;
+   const h=V.bodyY(s,a)+1;
    dot(a.x,h,i===s.turn?10:8,i===s.turn?'#ffdf59':'#15283b');
-   dot(a.x,h,6,i?'#ff756c':'#58ffcc')
+   dot(a.x,h,a.boss?7:6,a.boss?'#ffbd35':i?'#ff756c':'#58ffcc')
   }
   s.aimBlock=null;
   if(s.phase==='aim'&&myTurn()){
@@ -502,7 +614,13 @@
    btn.disabled=!ready||!active();
    btn.setAttribute('aria-pressed',String(owner.form===i+1))
   });
-  $('stage').dataset.form=a.form||'';
+  const ulti=$('ulti'),chosen=owner.type>=V.ULT;
+  ulti.disabled=!active()||!V.ready(owner);
+  ulti.style.setProperty('--mana',owner.mana+'%');
+  ulti.setAttribute('aria-pressed',String(chosen));
+  $('mana').textContent=V.ready(owner)?(chosen?'✓':T('READY','SIAP')):owner.mana+'/100';
+  ulti.title=ultNames[owner.ult]+' (U) · '+T('Enemy +50, terrain +25','Musuh +50, tanah +25');
+  $('stage').dataset.form=a.type>=V.ULT?'ult':a.form||'';
   $('stage').classList.toggle('awakening',s.phase==='awaken');
  }
  function sync(message){
@@ -515,6 +633,11 @@
    const hp=total('hp'),armor=team.filter(a=>a.hp).reduce((n,b)=>n+b.armor,0);
    $('h'+i).style.width=100*hp/total('max')+'%';$('v'+i).textContent=hp+(armor?' + ⛨'+armor:'');
    $('p'+i).textContent=room?(i===room.seat?T('You','Kamu'):T('Rival','Lawan')):i?(duo?'P2 · Roux':'CPU ×'+team.filter(a=>a.hp).length):'P1 · Pip';
+   const boss=team.at(-1);
+   if(i&&boss.boss&&boss.hp){
+    const guards=team.filter(b=>b.hp&&!b.boss).length;
+    $('p1').textContent='♛ '+boss.boss.name+(guards?' +'+guards:'')
+   }
    $('p'+i).parentNode.classList.toggle('active',i===Number(!!s.turn))
   }
   $('round').textContent=T('ROUND ','RONDE ')+s.round;
@@ -532,13 +655,19 @@
   if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
   if(a.chilled&&a.form!==V.MOON&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
   if(a.form&&s.phase==='aim'&&(!message||room&&myTurn()&&!pending))message=formNames[a.form]+' · '+formBuffs[a.form];
+  const rival=s.ants.at(-1);
+  if(s.phase==='aim'&&!message&&rival.boss&&rival.hp){
+   message=rival.boss.name+' · '+(rival.altitude?T('Airborne','Terbang'):rival.hidden?bossTips[rival.boss.id]:rival.hp+' HP')
+  }
+  if(a.type>=V.ULT&&s.phase==='aim')message='✦ '+ultNames[a.ult]+' · '+ultEffects[a.ult];
   if(s.aimBlock&&s.phase==='aim'){
    const o=s.aimBlock.obstacle;
    message='⊗ '+obstacles[o.kind]+(o.kind==='barrel'?T(' · Explosive',' · Meledak'):T(' · Blocks shot',' · Menghalangi'))+'  '+ '◆'.repeat(o.hp)
   }
-  $('notice').classList.toggle('obstructed',!!s.aimBlock&&s.phase==='aim');
-  $('formHint').textContent=a.form?formBuffs[a.form]:'';
-  $('formHint').hidden=!a.form||s.phase!=='aim'||!s.aimBlock;
+  if(s.intro)message='♛ '+rival.boss.name+' · '+bossTips[rival.boss.id];
+  $('notice').classList.toggle('obstructed',!s.intro&&!!s.aimBlock&&s.phase==='aim');
+  $('formHint').textContent=a.type>=V.ULT?ultNames[a.ult]:a.form?formBuffs[a.form]:'';
+  $('formHint').hidden=(!a.form&&a.type<V.ULT)||s.phase!=='aim'||!s.aimBlock;
   $('notice').textContent=message||(s.phase==='bot'?T('Enemy ','Musuh ')+s.turn+T(' is aiming…',' membidik…'):s.phase==='flight'?T('In flight!','Meluncur!'):
    (s.turn?'Roux':'Pip')+T(' · Drag to aim',' · Geser untuk membidik'))
  }
@@ -550,8 +679,8 @@
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
   $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. A red cross means cover blocks your shot. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nPick Solar (Z) for +50% damage, Storm (X) to ignore wind and widen blasts, or Lunar (C) for +35 armor and thawing. Tap again to cancel. Three ordinary shots recharge a transformation.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Silang merah berarti tembakan terhalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nPilih Surya (Z) untuk serangan +50%, Badai (X) untuk mengabaikan angin dan memperluas ledakan, atau Bulan (C) untuk perisai +35 dan mencairkan es. Ketuk lagi untuk batal. Tiga tembakan biasa mengisi ulang energi.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+   'Earn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire. It replaces a transformation for that shot.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. A red cross means cover blocks your shot. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nPick Solar (Z) for +50% damage, Storm (X) to ignore wind and widen blasts, or Lunar (C) for +35 armor and thawing. Tap again to cancel. Three ordinary shots recharge a transformation.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Kemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak. Ulti dan transformasi dipakai bergantian.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Silang merah berarti tembakan terhalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nPilih Surya (Z) untuk serangan +50%, Badai (X) untuk mengabaikan angin dan memperluas ledakan, atau Bulan (C) untuk perisai +35 dan mencairkan es. Ketuk lagi untuk batal. Tiga tembakan biasa mengisi ulang energi.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -573,9 +702,13 @@
   busy=true;$('resume').disabled=$('leave').disabled=true;
   $('detail').textContent=T('Saving victory…','Menyimpan kemenangan…');
   try{
-   save=(await api('clear',{moves:s.history,seed:save.seed})).save;
+   const result=await api('clear',{moves:s.history,seed:save.seed});
+   save=result.save;
+   const {first,coins}=result.reward;
+   note(830,.19,1.25);note(1200,.24,1.15,.12);
    won=true;
    $('detail').textContent=arenas[arena]+' · '+s.history.length+T(' shots',' tembakan')+'\n'+
+    '◉ +'+coins+(first?T(' · First clear',' · Menang pertama'):T(' · Replay',' · Main ulang'))+'  ·  '+T('Balance ','Saldo ')+save.coins+'\n'+
     (save.cleared>prior?T('Unlocked • ','Terbuka • ')+rewards(arena+1)+'\n'+
       T('Capacity ','Kapasitas ')+V.capacity(save.cleared)+' ⚡\n':'')+
     T('Saved to your account ✓','Tersimpan di akun ✓');
@@ -617,10 +750,10 @@
   view.event(s,e);
   if(e.kind==='awaken'){
    stopWalk();s.overview=false;
-   const form=player().form,hz=[0,196,247,165][form];
+   const form=player().form,hz=form?[0,196,247,165][form]:294;
    voice(hz/3,hz*2,.64,.15,0,'triangle');
    [1,1.5,2,3].forEach((v,i)=>note(hz*v,.26,.82,i*.13));
-   sync('✦ '+formNames[form].toUpperCase()+' ✦')
+   sync('✦ '+(form?formNames[form]:ultNames[player().ult]).toUpperCase()+' ✦')
   }
   if(e.kind==='split'){note(960,.22,.46);note(1250,.22,.51,.05)}
   if(e.kind==='fire'){stopWalk();s.overview=false;launchSound(player().type);sync(T('In flight!','Meluncur!'))}
@@ -637,6 +770,9 @@
    impactSound(e);
    if(e.broken.length)voice(242,52,.19,.15,0,'triangle');
    sync(e.blocked?'⛨ −'+e.blocked+' · −'+e.damage+' HP':e.damage?'−'+e.damage+' HP':e.chain?T('Barrel exploded!','Tong meledak!'):e.broken.length?T('Cover destroyed!','Penghalang hancur!'):e.obstacle?obstacles[e.obstacle.kind]+' · ◆'.repeat(e.obstacle.hp):T('Blocked by terrain','Terhalang tanah'))
+  }
+  if(e.kind==='mana'&&myTurn()&&(!s.turn||duo)){
+   sync();if(V.ready(player()))note(990,.21,1.38,.14)
   }
   if(e.kind==='out')sync(T('Out of range','Keluar arena'));
   if(e.kind==='turn'){sync();note(550);if(myTurn()&&player().hp<=33){note(135,.23,.49,.1);note(114,.21,.48,.29)}if(room){if(ply>=120)popup('draw');else schedule(100)}}
@@ -656,16 +792,23 @@
   a.angle=V.cap(Math.round(Math.atan2(dy,dx)*180/Math.PI),15,78);
   a.power=V.cap(Math.round(Math.hypot(dx,dy)*(s.overview?2.5:10)),10,100);sync()
  }
+ // Skip the entrance immediately on any battle input, before changing the shot.
+ function skipIntro(){
+  if(s?.intro&&!menu&&!dialog){s.intro=0;transitioning=.53;sync()}
+ }
+ addEventListener('pointerdown',skipIntro,true);
+ addEventListener('keydown',skipIntro,true);
  canvas.onpointerdown=e=>{if(active()){drag=e.pointerId;canvas.setPointerCapture(drag);aim(e)}};
  canvas.onpointermove=aim;canvas.onlostpointercapture=()=>drag=null;
  addEventListener('keydown',e=>{
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.key==='Escape'&&!e.repeat){
-   if(dialog==='room')$('leaving').click();else if(dialog==='kit')$('cancel').click();else if(dialog&&dialog!=='end')$('resume').click();else if(!menu&&!dialog)popup('pause');return
+   if(dialog==='shop')$('shopClose').click();else if(dialog==='room')$('leaving').click();else if(dialog==='kit')$('cancel').click();else if(dialog&&dialog!=='end')$('resume').click();else if(!menu&&!dialog)popup('pause');return
   }
   if(!active())return;
   if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();$('fire').click()}
   if(['KeyZ','KeyX','KeyC'].includes(e.code)&&!e.repeat){toggleForm(['KeyZ','KeyX','KeyC'].indexOf(e.code)+1);return}
+  if(e.code==='KeyU'&&!e.repeat){$('ulti').click();return}
   if(e.code==='KeyM'&&!e.repeat){$('map').click();return}
   if(e.code==='KeyA'||e.code==='KeyD'){e.preventDefault();if(!e.repeat)startWalk(e.code==='KeyA'?-1:1);return}
   if(/^[1-9]$/.test(e.key))weapons.filter(b=>!b.hidden)[+e.key-1]?.click();
@@ -679,9 +822,10 @@
  function frame(now){
   if(window.PAaccess?.locked){previous=now;requestAnimationFrame(frame);return}
   const dt=Math.min(.05,(now-previous)/1000);previous=now;
-  if(!dialog){
+  if(!dialog||dialog==='shop'){
    time+=dt;transitioning=Math.max(0,transitioning-dt);
    if(!menu){
+    if(s.intro){s.intro=Math.max(0,s.intro-dt);if(!s.intro){transitioning=.53;sync()}}
     if(stride){stepTime-=dt;if(stepTime<=0){takeStep();stepTime=.052}}
     tick+=dt*(s.phase==='flight'?1.35:1);
     while(tick>=1/60&&!dialog){V.step(s,1/60,event);tick-=1/60}

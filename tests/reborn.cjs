@@ -27,7 +27,7 @@ function win(stage,gear,seed){
     let value=0;
     for(const b of s.ants.slice(1)){
      if(!b.hp)continue;
-     const d=Math.hypot(q.x-b.x,q.y-V.floor(s,b.x)-.87);
+     const d=Math.hypot(q.x-b.x,q.y-V.bodyY(s,b));
      if(d<spec.radius)value+=Math.min(b.hp+b.armor,spec.damage*(type===1||type===6?2.7:1)*(1-d/spec.radius))
     }
     if(value>score){choice={angle,power,type};score=value}
@@ -81,8 +81,12 @@ async function test(){
  await a('equip',{revision:0,gear:['steel']},400);
  await a('equip',{revision:0,gear:['leaf','leaf']},400);
  let save=data.save;
+ assert.equal(save.coins,0);assert.equal(save.ult,0);assert.deepEqual(save.owned,[]);
+ await a('dress',{revision:0,slot:'hat',item:'cap',buy:true,coins:500,price:0},400);
+ await a('dress',{revision:0,slot:'__proto__',item:'cap',buy:true},400);
+ await a('equip',{revision:0,gear:[],ult:1},400);
  const gears=[['leaf','berry'],['leaf','berry'],['core','berry'],['core','berry','sap'],['core','berry','sap'],['core','berry','steel'],['core','meteor','berry'],['core','meteor','regen'],['core','meteor','regen']];
- assert.equal(V.stages.length,24);
+ assert.equal(V.stages.length,25);
  const layouts=new Set();
  for(let stage=0;stage<V.stages.length;stage++){
   const gear=gears[stage]||[stage>=17?'titan':'crown','core',stage>=14?'meteor':'berry'];
@@ -94,8 +98,8 @@ async function test(){
   layouts.add(JSON.stringify(s.land));
   assert(V.replay(stage,gear,123,win(stage,gear,123)))
  }
- assert.equal(layouts.size,24);
- console.log('PASS 24 distinct arenas with campaign wins and server replay');
+ assert.equal(layouts.size,25);
+ console.log('PASS 25 distinct arenas with campaign wins and server replay');
  for(let stage=0;stage<9;stage++){
   const gear=gears[stage];
   assert(V.loadout(gear,stage));
@@ -105,15 +109,33 @@ async function test(){
   const moves=win(stage,gear,seed);
   assert(!V.replay(stage,gear,seed,[[90,100,0]]));
   await a('clear',{revision,seed,moves:[[45,50,6]]},400);
-  save=(await a('clear',{revision,seed,moves})).save;
+  const result=await a('clear',{revision,seed,moves,coins:99999});
+  const amount=100+stage*5+(stage===4?100:0);
+  assert.deepEqual(result.reward,{coins:amount,first:true});
+  assert.equal(result.save.coins,save.coins+amount);save=result.save;
   await a('clear',{revision,seed,moves},409);
   assert.equal(save.cleared,stage+1);assert.equal(save.best[stage],moves.length)
  }
  await a('equip',{revision:save.revision,gear:['crown','steel']},400);
  await a('equip',{revision:save.revision,gear:['sun','meteor','core']},400);
- save=(await a('equip',{revision:save.revision,gear:['crown','sun']})).save;
+ await a('equip',{revision:save.revision,gear:[],ult:2},400);
+ save=(await a('equip',{revision:save.revision,gear:['crown','sun'],ult:1})).save;
+ assert.equal(save.ult,1);
+ const before=save.coins;
+ const dress=async(slot,item,buy=false)=>save=(await a('dress',{revision:save.revision,slot,item,buy,price:0})).save;
+ await a('dress',{revision:save.revision,slot:'hat',item:'ninja',buy:true},400);
+ await a('dress',{revision:save.revision,slot:'hat',item:'cap'},400);
+ const previous=save.revision;
+ await dress('hat','cap',true);
+ await a('dress',{revision:previous,slot:'hat',item:'magic',buy:true},409);
+ await dress('hat',null);assert.deepEqual(save.look,{});
+ await dress('hat','cap');await dress('hat','cap',true);
+ assert.deepEqual(save.owned,['cap']);assert.equal(save.coins,before-80);
+ for(const [slot,item] of [['eyes','round'],['mask','ninja'],['shirt','sailor'],['pants','denim']])await dress(slot,item,true);
+ assert.equal(save.coins,before-80-60-90-100-85);
+ assert.equal(Object.keys(save.look).length,5);
  const other=await b('login',{credential:await jwt((await b('session')).nonce,{sub:'two',email:'two@example.com'})});
- assert.equal(other.save.cleared,0);
+ assert.equal(other.save.cleared,0);assert.equal(other.save.coins,0);assert.deepEqual(other.save.look,{});
  await a('logout');await a('clear',{},401);
  const again=await a('login',{credential:await jwt((await a('session')).nonce,{email:'updated@example.com'})});
  assert.deepEqual(again.save,save);
@@ -124,6 +146,8 @@ async function test(){
  await a('room-fire',{code,ply:0,shot:[45,30,0]},409);
  const guest=await b('room-join',{code});assert.equal(guest.seat,1);
  assert.equal((await a('room-get',{code})).seat,0);
+ assert.deepEqual(guest.game.looks,[save.look,{}]);assert.deepEqual(guest.game.ults,[1,0]);
+ await a('room-fire',{code,ply:0,shot:[45,30,V.ULT+1]},400);
  assert.deepEqual(guest.game.kits,[['crown','sun'],['leaf','berry']]);
  await c('room-join',{code},409);
  await c('room-fire',{code,ply:0,shot:[45,30,0]},403);
@@ -199,6 +223,21 @@ async function test(){
  assert.equal(ice.ants[1].armor,0);assert(ice.ants[1].hp<100);
  assert(V.move(ice,[42,54,0]));assert(ice.shots[0].chilled);assert(!ice.ants[1].chilled);
  console.log('PASS online room admission, move validation, resync, equipment, frost status and exit')
+ const replayStart=(await a('start',{revision:(await a('session')).save.revision,stage:0,gear:[]})).save;
+ const replayBody={revision:replayStart.revision,seed:replayStart.seed,moves:win(0,[],replayStart.seed)};
+ const replayWin=await a('clear',replayBody);
+ assert.deepEqual(replayWin.reward,{first:false,coins:20});
+ assert.equal(replayWin.save.coins,save.coins+20);
+ await a('clear',replayBody,409);
+ await a('clear',{...replayBody,revision:replayWin.save.revision},400);
+ const legacy={cleared:24,gear:['leaf'],best:{0:2},stage:23,seed:0};
+ db.prepare('INSERT INTO reborn_saves VALUES(?,?,?)').bind('two',1,JSON.stringify(legacy)).run();
+ const veteran=(await b('session')).save;
+ assert.equal(veteran.coins,4180);assert.equal(veteran.best[0],2);
+ await b('dress',{revision:1,slot:'hat',item:'cap',buy:true});
+ assert.equal((await b('session')).save.coins,4100);
+ assert.equal((await b('session')).save.coins,4100);
+ console.log('PASS first/repeat rewards, legacy credit, all outfit slots, boss unlocks and account isolation');
  global.fetch=oldFetch;
  console.log('PASS Google token checks, sessions, 9 victories, gear, replay, conflicts and account isolation')
 }

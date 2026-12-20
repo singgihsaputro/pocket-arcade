@@ -3,6 +3,15 @@
  const cap=(x,a,b)=>Math.max(a,Math.min(x,b)),rad=Math.PI/180;
  // Form ids are part of the persisted move format. Zero is a normal shot.
  const SUN=1,STORM=2,MOON=3,chargeMax=3;
+ // Ultimates occupy distinct replay ammo IDs, never regular ammo slots.
+ const ULT=13,ultimates=[
+  {unlock:0,damage:72,radius:5,color:0xffad24},
+  {unlock:5,damage:88,radius:8,color:0xff455e,crater:8},
+  {unlock:10,damage:100,radius:7,color:0x54ebff,calm:true,frost:true},
+  {unlock:15,damage:108,radius:9,color:0x9dff49,crater:10},
+  {unlock:20,damage:116,radius:8,color:0xc37bff,drain:30},
+  {unlock:25,damage:49,radius:7,crater:2,color:0xffdd47,triple:true,calm:true}
+ ];
  const specs=[
   {damage:38,radius:2.55,color:0xffdb36},
   {damage:19,radius:2.2,color:0xfe5883},
@@ -16,7 +25,7 @@
   {damage:65,radius:5,color:0x64eee4,crater:4.7},
   {damage:24,radius:3.5,color:0xfd82cc,crater:3.1},
   {damage:58,radius:10,color:0x98e740,crater:10},
-  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3}
+  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3},...ultimates
  ];
  // id, required stage clear, energy, ammo index, charges, armor points
  const items=[
@@ -28,13 +37,32 @@
   ['titan',16,6,0,0,125],['rockets',18,3,7,2],['amp',19,4],['bombs',21,4,8,2],
   ['leech',22,4],['nova',24,6,12,2]
  ].map(([id,unlock,cost,shot=0,count=0,armor=0])=>({id,unlock,cost,shot,count,armor}));
+ // Cosmetics have no impact on loadout cost or simulation.
+ const wardrobe={
+  hat:{cap:80,shroom:180,magic:310},
+  eyes:{round:60,shade:145,visor:260},
+  mask:{ninja:90,fang:175,mech:275},
+  shirt:{sailor:100,jacket:210,royal:350},
+  pants:{denim:85,sunset:150,cosmic:240}
+ };
+ const bosses={
+  5:{id:'giant',name:'Bongo',hp:122,scale:1.85},
+  10:{id:'wings',name:'Zizi',hp:150,scale:1.3},
+  15:{id:'burrow',name:'Mochi',hp:185,scale:1.4},
+  20:{id:'ghost',name:'Nyx',hp:220,scale:1.35},
+  25:{id:'dash',name:'Turbo',hp:270,scale:1.5}
+ };
+ function prize(arena,first){
+  const coins=100+5*arena+(bosses[arena+1]?100:0);
+  return first?coins:coins/5
+ }
  const stages=[
-  [1,66,0,52],[1,80,0,56],[1,100,10,60],[2,60,0,56],[2,68,0,60],
+  [1,66,0,52],[1,80,0,56],[1,100,10,60],[2,60,0,56],[1,68,0,60],
   [2,76,12,62],[3,56,0,64],[3,65,0,68],[3,70,25,68],
-  [2,85,30,62],[3,72,20,68],[3,75,24,70],[4,58,0,70],[3,80,28,68],
-  [4,62,15,72],[3,85,32,66],[4,68,20,72],[4,72,24,74],
-  [3,92,45,70],[4,75,26,76],[4,80,28,72],[4,85,35,76],[4,88,42,78],[4,95,65,80]
- ].map(([enemies,hp,armor,width],i)=>({enemies,hp,armor,width,wind:1+Math.min(i,13)*.072}));
+  [2,65,8,62],[3,72,20,68],[3,75,24,70],[4,58,0,70],[3,80,28,68],
+  [2,75,15,72],[3,85,32,66],[4,68,20,72],[4,72,24,74],
+  [3,92,45,70],[3,70,20,76],[4,80,28,72],[4,85,35,76],[4,88,42,78],[4,95,65,80],[3,85,32,80]
+ ].map(([enemies,hp,armor,width],i)=>({enemies,hp,armor,width,boss:bosses[i+1],wind:1+Math.min(i,13)*.072}));
  const samples=480,bedrock=-9;
  const capacity=cleared=>4+Math.min(6,cleared)+[11,14,17,20,23].filter(n=>n<=cleared).length;
  const terrainX=(s,i)=>s.width*(i/samples-.5);
@@ -68,6 +96,7 @@
    case 20:return ripple+shelf(2,3,6.8)-hill(-14,6,3.2)+shelf(15,6,3);
    case 21:return ripple+1.8*cos(.47*x)+3.2*cos(x*.17)+hill(-9,2.2,3);
    case 22:return ripple+hill(-7,4,6)+hill(6,4,6)-shelf(0,3,3)+1.1*cos(.5*x);
+   case 24:return ripple+shelf(-16,5,3)-hill(-6,4,2)+hill(5,5,3.6)+shelf(22,8,2.5);
    default:return ripple+shelf(0,11,3.5)+shelf(-8,3,3.6)+shelf(8,3,3.6)+1.4*cos(x*.3)
   }
  }
@@ -80,21 +109,22 @@
   return {used,armor:selected.find(i=>i.armor)?.armor||0,selected}
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- function create(arena=0,duo=false,random=Math.random,gear=null){
+ function create(arena=0,duo=false,random=Math.random,gear=null,ult=0){
   const campaign=gear!==null&&!duo,stage=stages[arena],count=campaign?stage.enemies:1;
   const width=stage.width;
   const land=Array.from({length:samples+1},(_,i)=>terrain(arena,width*(i/samples-.5),width));
   const ants=Array.from({length:count+1},(_,i)=>{
-   const hp=i&&campaign?stage.hp:100;
+   const boss=campaign&&i===count?stage.boss:null;
+   const hp=boss?boss.hp:i&&campaign?stage.hp:100;
    const x=i?width*[[],[.30],[.18,.36],[.105,.25,.39],[.07,.18,.29,.4]][count][i-1]:-width*(.30+.018*(arena%4));
    const armor=campaign&&i===count?stage.armor:0;
-   return {x,hp,max:hp,armor,charge:chargeMax,form:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
+   return {x,hp,max:hp,armor,look:{},mana:0,contacts:0,ult:Array.isArray(ult)?ult[i]:ult,boss,scale:boss?.scale||1,altitude:boss?.id==='wings'?4:0,charge:chargeMax,form:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
   });
   if(gear!==null){
    for(const a of duo?ants:[ants[0]]){
     const chosen=Array.isArray(gear[0])?gear[ants.indexOf(a)]:gear;
     const kit=loadout(chosen,stages.length);
-    a.armor=kit.armor;a.ammo=specs.map((_,j)=>!j?Infinity:+(j===7||j===8));
+    a.armor=kit.armor;a.ammo=specs.slice(0,ULT).map((_,j)=>!j?Infinity:+(j===7||j===8));
     for(const i of kit.selected)if(i.shot)a.ammo[i.shot]+=i.count;
     a.boots=chosen.includes('boots');a.leech=chosen.includes('leech');a.amp=chosen.includes('amp');
     a.boost=chosen.includes('core');a.regen=chosen.includes('regen')
@@ -164,6 +194,7 @@
    case 20:arch(-10,6,14);gem(1);keg(8);keg(10.6);break;
    case 21:bridge(-18,2,6);keg(-4);keg(-1);island(-3,10,10);pencil(9,7);break;
    case 22:island(-18,7,8);arch(-8,10,15);gem(-5);island(4,9,9);box(10);break;
+   case 24:bridge(-13,2,6);island(-6,9,9);gem(1,5);keg(14);island(17,10,7);break;
    case 23:bridge(-23,2,6);arch(-5,11,14);box(-8);keg(-4);island(-20,9,6);gem(18,5);break;
   }
  }
@@ -171,6 +202,23 @@
   let y=ground(s,x);
   for(const o of s.decks)if(o.hp&&Math.abs(x-o.x)<=o.w/2)y=Math.max(y,o.y+o.h/2);
   return y
+ }
+ // Shots, camera, radar and character models must agree on the boss position.
+ function baseY(s,a){return floor(s,a.x)+a.altitude}
+ function burrowed(a){return a.hidden&&a.boss.id==='burrow'}
+ function bodyY(s,a){return baseY(s,a)+a.scale*(burrowed(a)?.46:.87)}
+ function bossTurn(s){
+  const a=s.ants.at(-1);
+  if(!a.boss||!a.hp)return;
+  const id=a.boss.id;
+  a.hidden=(id==='burrow'||id==='ghost')&&s.round%3===2&&!a.chilled;
+  if(id==='wings')a.altitude=s.round%3===1&&!a.chilled?4:0;
+  if(id==='dash'&&s.round%2===0&&!a.chilled){
+   const [lo,hi]=limits(s,s.ants.length-1);
+   const dir=s.round%4===2?-1:1;
+   const step=d=>cap(a.x+d*6,lo,hi);
+   a.x=Math.abs(step(dir)-a.x)<2?step(-dir):step(dir)
+  }
  }
  function coverAt(s,x,y){
   for(const o of s.cover){
@@ -229,22 +277,23 @@
  }
  function launch(s,a,angle=a.angle,power=a.power,type=a.type){
   const theta=angle*rad,dx=Math.cos(theta)*(s.turn?-1:1),dy=Math.sin(theta);
-  const base=floor(s,a.x)+1.02,v=5+.225*power;
-  let length=1.16;
+  const base=baseY(s,a)+1.02*a.scale,v=5+.225*power;
+  let length=1.16*a.scale;
   for(let r=.2;r<length;r+=.1)if(coverAt(s,a.x+dx*r,base+dy*r)){length=r;break}
   const x0=a.x+dx*length,y0=base+dy*length;
   return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled,form:a.form}
  }
  function at(s,p,t){
   const boost=[7,12].includes(p.type)?Math.min(t,.85):0;
-  const drift=p.type===4||p.form===STORM?0:s.wind*(boost?.28:1);
+  const drift=p.type===4||specs[p.type].calm||p.form===STORM?0:s.wind*(boost?.28:1);
   return {x:p.x0+p.vx*t+drift*t*t/2+Math.sign(p.vx)*5*boost*(t-boost/2),y:p.y0+p.vy*t-5*t*t}
  }
  function hit(s,x,y){
   if(y<=ground(s,x)||coverAt(s,x,y))return true;
   for(let i=s.turn?0:1;i<(s.turn?1:s.ants.length);i++){
    const a=s.ants[i];
-   if(a.hp&&Math.abs(x-a.x)<.87&&Math.hypot(x-a.x,y-floor(s,a.x)-1)<.87)return true
+   const r=.87*a.scale;
+   if(a.hp&&Math.abs(x-a.x)<r&&Math.hypot(x-a.x,y-baseY(s,a)-a.scale*(burrowed(a)?.46:1))<r)return true
   }
   return false
  }
@@ -282,7 +331,13 @@
  function selectForm(s,id){
   const a=s.ants[s.turn];
   if(s.phase!=='aim'||!validForm(a,id))return false;
+  if(id&&a.type>=ULT)a.type=0;
   a.form=id;return true
+ }
+ function ready(a){return a.mana>=100&&a.contacts>=2}
+ function canShoot(a,type,form){
+  if(type>=ULT)return !form&&type===ULT+a.ult&&!!specs[type]&&ready(a);
+  return !!a.ammo[type]
  }
  function shotInput(s){
   const a=s.ants[s.turn],shot=[a.angle,a.power,a.type,s.steps];
@@ -292,11 +347,13 @@
  function fire(s){
   if(s.phase!=='aim'&&s.phase!=='bot')return false;
   const a=s.ants[s.turn];
-  if(!a.ammo[a.type]||!validForm(a,a.form))return false;
+  if(!canShoot(a,a.type,a.form)||!validForm(a,a.form))return false;
   if(s.campaign&&!s.turn)s.history.push(shotInput(s));
-  if(a.type)a.ammo[a.type]--;
-  a.charge=a.form?0:Math.min(chargeMax,a.charge+1);
-  if(a.form){
+  s.manaGain=0;
+  if(a.type>=ULT){a.mana=0;a.contacts=0}
+  else if(a.type)a.ammo[a.type]--;
+  if(a.type<ULT)a.charge=a.form?0:Math.min(chargeMax,a.charge+1);
+  if(a.form||a.type>=ULT){
    if(a.form===MOON){a.armor+=35;a.chilled=false}
    s.phase='awaken';s.time=0
   }else release(s);
@@ -304,7 +361,7 @@
  }
  function release(s){
   const a=s.ants[s.turn];
-  const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:a.type===12?[-5,0,5]:[0];
+  const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:specs[a.type].triple?[-1,0,1]:a.type===12?[-5,0,5]:[0];
   s.shots=spread.map(offset=>launch(s,a,a.angle,cap(a.power+offset,10,100)));
   a.chilled=false;s.phase='flight';s.time=0
  }
@@ -324,28 +381,32 @@
    }
   }
   let damage=0,blocked=0;
+  const enemyPower=stages[s.arena].boss ? .55+.014*s.arena : .53+Math.min(15,s.arena)*.032;
   s.ants.forEach((a,i)=>{
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
-   const dist=Math.hypot(a.x-x,floor(s,a.x)+.87-y);
-   if(dist>=radius)return;
-   const force=Math.round(spec.damage*(p.form===SUN?1.5:1)*(1-Math.max(0,dist-.87)/radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
-    (s.campaign&&s.turn?.53+Math.min(15,s.arena)*.032:1));
+   const dist=Math.hypot(a.x-x,bodyY(s,a)-y);
+   if(dist>=radius+.87*(a.scale-1))return;
+   const force=Math.round(spec.damage*(p.form===SUN?1.5:1)*(1-Math.max(0,dist-.87*a.scale)/radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
+    (burrowed(a)?.75:1)*(s.campaign&&s.turn?enemyPower:1));
    const shield=Math.min(a.armor,force),loss=Math.min(a.hp,force-shield);
+   if(a.hidden&&force)a.hidden=false;
    a.armor-=shield;a.hp-=loss;blocked+=shield;damage+=loss;
    a.x=cap(a.x+Math.sign(a.x-x)*loss*.023,...limits(s,i));
-   if(p.type===2&&a.hp)a.chilled=true;
+   if((p.type===2||spec.frost)&&a.hp)a.chilled=true;
    hits.push(i)
   });
   for(const stem of broken)if(stem.kind==='stem'){
    const hat=s.cover.find(o=>o.hp&&o.kind==='cap'&&o.x===stem.x);
    if(hat){hat.hp=0;broken.push(hat)}
   }
-  const healed=Math.min(shooter.max-shooter.hp,(p.type===3&&hits.length?24:0)+(shooter.leech?Math.round(damage*.19):0));
+  // One charge per volley. Fragments and chains can upgrade a terrain hit to an enemy hit.
+  if(shooter.type<ULT)s.manaGain=Math.max(s.manaGain,hits.length?50:25);
+  const healed=Math.min(shooter.max-shooter.hp,(hits.length?(p.type===3?24:spec.drain||0):0)+(shooter.leech?Math.round(damage*.19):0));
   shooter.hp+=healed;
   const r=(spec.crater||spec.radius*.87)*size;
-  const base=Math.min(ground(s,x),y);
+  const base=Math.min(ground(s,x),y),above=obstacle||hits.some(j=>s.ants[j].altitude);
   for(let i=0;i<s.land.length;i++){
-   const gap=obstacle?Math.max(0,y-s.land[i]):0;
+   const gap=above?Math.max(0,y-s.land[i]):0;
    const dx=gap?Math.hypot(terrainX(s,i)-x,gap)/r:(terrainX(s,i)-x)/r;
    if(Math.abs(dx)>=1)continue;
    const depth=r*(p.type===11?.45:p.type===9?1.5:.83)*(1-dx*dx)**1.35;
@@ -387,11 +448,18 @@
      if(hit(s,p.x,p.y)){p.done=true;impact(s,p,emit);break}
     }
    }
-   if(s.shots.every(p=>p.done)){s.phase='settle';s.time=0}
+   if(s.shots.every(p=>p.done)){
+    const a=s.ants[s.turn];
+    if(s.manaGain){
+     a.mana=Math.min(100,a.mana+s.manaGain);a.contacts=Math.min(2,a.contacts+1);
+     emit({kind:'mana',gain:s.manaGain})
+    }
+    s.phase='settle';s.time=0
+   }
   }else if(s.phase==='settle'&&s.time>1.05){
    s.shots=[];s.time=0;s.ants[s.turn].form=0;
    if(defeated(s)){s.phase='end';emit({kind:'win'});return}
-   if(s.turn){s.turn=0;s.round++;s.wind=wind(s)}
+   if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s)}
    else{
     do{s.lastBot=s.lastBot%(s.ants.length-1)+1}while(!s.ants[s.lastBot].hp);
     s.turn=s.lastBot
@@ -399,7 +467,11 @@
    const a=s.ants[s.turn];if(!a.ammo[a.type])a.type=0;
    if(a.regen)a.hp=Math.min(a.max,a.hp+9);
    s.phase=s.turn&&!s.duo?'bot':'aim';
-   if(s.phase==='bot'){steerBot(s);s.plan=bot(s)}
+   if(s.phase==='bot'){
+    if(a.boss)a.hidden=false;
+    if(!a.boss||!['giant','dash'].includes(a.boss.id))steerBot(s);
+    s.plan=bot(s)
+   }
    begin(s);
    emit({kind:'turn'})
   }
@@ -408,7 +480,7 @@
   if(!Array.isArray(input)||![3,4,5].includes(input.length)||!input.every(Number.isInteger))return false;
   const [angle,power,type,steps=0,form=0]=input,a=s.ants[s.turn];
   if(!validForm(a,form))return false;
-  if(angle<15||angle>78||power<10||power>100||!a.ammo[type]||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
+  if(angle<15||angle>78||power<10||power>100||!canShoot(a,type,form)||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
   const x=s.startX+steps/4,[lo,hi]=limits(s,s.turn);
   if(x<lo||x>hi)return false;
   Object.assign(a,{angle,power,type,form});s.steps=steps;
@@ -418,23 +490,24 @@
   a.x=x;return fire(s)
  }
  function duel(game){
-  const s=create(game.stage,true,seeded(game.seed),game.kits);
+  const s=create(game.stage,true,seeded(game.seed),game.kits,game.ults||0);
+  s.ants.forEach((a,i)=>a.look=game.looks?.[i]||{});
   for(const input of game.moves){
    if(!move(s,input))throw Error('Invalid room input');
    while(!['end','aim'].includes(s.phase))step(s,1/60)
   }
   return s
  }
- function replay(arena,gear,seed,moves){
+ function replay(arena,gear,seed,moves,ult=0){
   if(!Array.isArray(moves)||!moves.length||moves.length>64)return false;
-  const s=create(arena,false,seeded(seed),gear);
+  const s=create(arena,false,seeded(seed),gear,ult);
   for(const input of moves){
    if(!move(s,input))return false;
    while(s.phase!=='aim'&&s.phase!=='end')step(s,1/60)
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={SUN,STORM,MOON,chargeMax,selectForm,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,SUN,STORM,MOON,chargeMax,selectForm,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

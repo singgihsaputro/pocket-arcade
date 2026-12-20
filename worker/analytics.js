@@ -127,7 +127,7 @@ async function page(db) {
 
 const actions = {
   login: 'Login Google', resume: 'Buka kembali game', logout: 'Keluar akun',
-  start: 'Mulai kampanye', clear: 'Menang kampanye', equip: 'Simpan perlengkapan',
+  start: 'Mulai kampanye', clear: 'Menang kampanye', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
   duel: 'Mulai duel lokal', 'room-create': 'Buat room', 'room-join': 'Gabung room',
   'room-fire': 'Tembakan online', 'room-leave': 'Keluar room',
 };

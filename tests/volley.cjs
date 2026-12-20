@@ -60,7 +60,7 @@ for(const arena of [0,1,2]){
  console.log('PASS arena',arena+1,'wind, craters, ammo, local victory and CPU responses')
 }
 
-assert.equal(V.specs.length,13);
+assert.equal(V.ULT,13);assert.equal(V.specs.length,19);
 assert.equal(V.capacity(24),15);
 assert(!V.loadout(['nova'],23));assert(V.loadout(['nova'],24));
 for(const boots of [false,true]){
@@ -187,3 +187,69 @@ assert.equal(sequence.filter(e=>e.kind==='burst'&&e.form===V.STORM).length,3);
 const synced=V.duel({seed:12,kits:comboKits,stage:0,moves:[input]});
 for(const key of ['turn','ants','cover','land'])assert.deepEqual(combo[key],synced[key]);
 console.log('PASS • transformations, damage, wind, thaw, cooldown, multi-shot and replay');
+
+// A hit count and the mana balance are reconstructed from normal moves only.
+const drillGame={seed:12,stage:0,kits:[['berry'],['titan']],looks:[{hat:'magic'},{}],moves:[]};
+const trial=input=>V.duel({...drillGame,moves:[input]}).ants[0];
+assert.equal(trial([42,100,0]).mana,0);
+assert.equal(trial([42,54,0]).mana,50);
+assert.equal(trial([42,54,1]).mana,50);
+assert.equal(trial([42,54,1]).contacts,1);
+assert.equal(trial([78,10,0]).mana,25);
+const training=Array.from({length:8},()=>[78,10,0]);
+assert(!V.move(V.duel({...drillGame,moves:training.slice(0,6)}),[59,65,V.ULT]));
+for(const [i,u] of V.ultimates.entries()){
+ const game={...drillGame,ults:[i,0],moves:training};
+ const state=V.duel(game),a=state.ants[0],b=state.ants[1];
+ assert.equal(a.look.hat,'magic');assert.equal(a.mana,100);assert(V.ready(a));
+ assert(!V.move(state,[59,65,V.ULT+(i+1)%6]),'cannot fire another ultimate');
+ assert(!V.move(state,[59,65,V.ULT+i,0,V.SUN]),'cannot stack with Solar');
+ a.hp=50;
+ const input=u.calm?[55,61,V.ULT+i]:[59,65,V.ULT+i];
+ assert(V.move(state,input));
+ assert.equal(a.mana,0);assert.equal(a.contacts,0);
+ const events=simulate(state,1/60);
+ assert.equal(a.mana,0,'no refill from an ultimate');
+ assert.equal(events.filter(e=>e.kind==='burst'||e.kind==='out').length,u.triple?3:1);
+ assert.equal(a.hp,u.drain?80:50);
+ if(u.frost)assert(b.chilled);
+ if(u.triple)assert(b.hp+b.armor<225-116,'final salvo outdamages single shots');
+ const replayed=V.duel({...game,moves:[...training,input]});
+ assert.equal(replayed.ants[1].hp,b.hp);assert.equal(replayed.ants[1].armor,b.armor);
+ assert.equal(replayed.ants[0].mana,0)
+}
+console.log('PASS • mana credit, cooldown, six ultimates, outfit and online replay');
+
+let bossHp=0;
+for(const [arena,stage] of V.stages.entries()){
+ assert.equal(!!stage.boss,(arena+1)%5===0);
+ if(!stage.boss)continue;
+ const s=V.create(arena,false,seeded(123),['titan']),boss=s.ants.at(-1);
+ assert(!V.create(arena,true,seeded(123),[]).ants[1].boss);
+ assert(boss.hp>bossHp);bossHp=boss.hp;
+ const id=boss.boss.id,start=boss.x;
+ if(id==='giant')assert(boss.scale>1.7);
+ if(id==='wings'){
+  assert.equal(boss.altitude,4);
+  assert(V.hit(s,boss.x,V.bodyY(s,boss)));
+  assert(!V.hit(s,boss.x,V.floor(s,boss.x)+.8))
+ }
+ for(let round=2;round<=4;round++){
+  assert(V.move(s,[78,10,0]));
+  let shots=0;
+  while(!['end','aim'].includes(s.phase))V.step(s,1/60,e=>{if(e.kind==='fire')shots++});
+  assert.equal(s.round,round);assert.equal(shots,1);
+  if(id==='dash')assert.equal(boss.x,start-(round===4?0:6));
+  if(id==='wings')assert.equal(boss.altitude,round===4?4:0);
+  if(id==='ghost'||id==='burrow'){
+   assert.equal(boss.hidden,round===2);
+   assert(V.hit(s,boss.x,V.bodyY(s,boss)),'hidden bosses are still hittable')
+  }
+ }
+}
+console.log('PASS • five campaign bosses, counterplay, cadence and difficulty');
+
+const victory=[...training.slice(0,4),[53,67,V.ULT]];
+assert(V.replay(0,['leaf','berry'],12,victory));
+assert(!V.replay(0,['leaf','berry'],12,victory,1),'campaign rejects an unequipped ultimate');
+assert(!V.replay(0,['leaf','berry'],12,victory.slice(1)),'insufficient mana');
