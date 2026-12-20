@@ -215,6 +215,37 @@ for(const [i,u] of V.ultimates.entries()){
 }
 console.log('PASS • mana credit, cooldown, six ultimates, outfit and online replay');
 
+// Sweep the whole probability range on an unobstructed range. Use real impacts
+// instead of checking just the random threshold, including multi-berry volleys.
+for(const [stage,expected] of [[1,50],[8,50],[9,60],[16,60],[17,70],[24,70],[5,80],[10,80],[15,85],[20,85],[25,90]]){
+ let hits=0,short=0,long=0;
+ for(let j=0;j<100;j++){
+  const s=V.create(stage-1,false,V.seeded(j*33919+13),['leaf']);
+  s.turn=s.ants.length-1;s.round=j%5+1;
+  const actor=s.ants[s.turn],player=s.ants[0];
+  s.cover=[];s.decks=[];s.land.fill(0);s.wind=0;player.x=-14;actor.x=14;
+  const rand=s.random,roll=(j+.5)/100;
+  s.random=()=>{s.random=rand;return roll};
+  const aim=V.bot(s);
+  assert.equal(player.armor,26);
+  Object.assign(actor,aim);assert(V.fire(s));
+  let first;
+  while(s.phase==='flight')V.step(s,1/60,e=>{if(e.kind==='burst')first??=e.x});
+  if(player.armor<26)hits++;
+  else if(first>player.x)short++;
+  else if(first<player.x)long++
+ }
+ assert.equal(hits,expected,'stage '+stage+' accuracy');
+ assert(short&&long,'misses must vary in direction')
+}
+for(const stage of [10,15,20,25]){
+ const s=V.create(stage-1,false,V.seeded(12),[]);
+ s.turn=1;
+ assert(!s.ants[1].boss);
+ assert.equal(V.botAccuracy(s),stage<=16?.6:.7,'guards use ordinary accuracy')
+}
+console.log('PASS • campaign accuracy bands, misses, guards and boss odds');
+
 let bossHp=0;
 for(const [arena,stage] of V.stages.entries()){
  assert.equal(!!stage.boss,(arena+1)%5===0);
@@ -244,7 +275,7 @@ for(const [arena,stage] of V.stages.entries()){
 }
 console.log('PASS • five campaign bosses, counterplay, cadence and difficulty');
 
-const victory=[...training.slice(0,4),[53,67,V.ULT]];
+const victory=[...training.slice(0,4),[57,74,V.ULT]];
 assert(V.replay(0,['leaf','berry'],12,victory));
 assert(!V.replay(0,['leaf','berry'],12,victory,1),'campaign rejects an unequipped ultimate');
 assert(!V.replay(0,['leaf','berry'],12,victory.slice(1)),'insufficient mana');

@@ -347,25 +347,51 @@
   }
   return q
  }
+ // One roll per turn, including multi-shot volleys. Guards never inherit boss odds.
+ function botAccuracy(s){
+  if(s.ants[s.turn].boss)return s.arena<10?.8:s.arena<20?.85:.9;
+  return s.arena<8?.5:s.arena<16?.6:.7
+ }
+ // Check planned misses against real splash, falling terrain, secondary berries
+ // and chain blasts without advancing the match or consuming any random numbers.
+ function wouldHurtPlayer(s,aim){
+  const cover=s.cover.map(o=>({...o}));
+  const test={...s,cover,decks:cover.filter(o=>o.kind==='deck'),land:s.land.slice(),
+   ants:s.ants.map(a=>({...a})),manaGain:0};
+  Object.assign(test.ants[test.turn],aim);
+  release(test);
+  while(test.phase==='flight')step(test,1/60);
+  const before=s.ants[0],after=test.ants[0];
+  return after.hp<before.hp||after.armor<before.armor||after.chilled&&!before.chilled
+ }
  function bot(s){
-  const a=s.ants[s.turn],other=s.ants[0];
-  let aim,best=Infinity;
-  // Solve a high and a low trajectory for each candidate elevation, then check obstacles.
+  const a=s.ants[s.turn],other=s.ants[0],accuracy=botAccuracy(s);
+  const type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
+  const roll=s.random(),miss=roll>=accuracy;
+  // The part of the roll above the threshold picks a short or long miss.
+  // Account for the outer berries and prefer a landing inside the arena.
+  const fraction=(roll-accuracy)/(1-accuracy);
+  const gap=(type===1?6:3.7)+3*Math.abs(fraction*2-1);
+  const side=fraction<.5||other.x-gap < -s.width/2+1?1:-1;
+  const target=miss?other.x+side*gap:other.x;
+  const y=floor(s,target)+(miss?0:.87),options=[];
   for(let angle=30;angle<=74;angle+=4){
-   const p=launch(s,a,angle,50,0);
-   const dy=p.y0-floor(s,other.x)-1,dx=p.x0-other.x,ratio=Math.tan(rad*angle);
+   const p=launch(s,a,angle,50,type);
+   const dy=p.y0-y,dx=p.x0-target,ratio=Math.tan(rad*angle);
    const t=Math.sqrt((dy+dx*ratio)/(5-s.wind*ratio/2));
-   if(!Number.isFinite(t))continue;
+   if(!Number.isFinite(t)||!t)continue;
    const power=cap(Math.round(((dx+s.wind*t*t/2)/t/Math.cos(rad*angle)-5)/.225),10,100);
-   const q=predict(s,launch(s,a,angle,power,0));
-   const err=Math.hypot(q.x-other.x,q.y-floor(s,other.x)-.87)+s.random()*.48;
-   if(err<best){best=err;aim={angle,power}}
+   const q=predict(s,launch(s,a,angle,power,type));
+   const err=Math.hypot(q.x-target,q.y-y)+s.random()*.65;
+   options.push({aim:{angle,power,type},err})
   }
-  aim??={angle:48,power:55};
-  const spread=s.campaign?Math.max(2.2,7.4-.21*s.arena-s.round*.24):Math.max(1.8,6-s.round*.6);
-  aim.power=cap(aim.power+(s.random()*2-1)*spread,10,100);
-  aim.type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
-  return aim
+  options.sort((l,r)=>l.err-r.err);
+  const best=options[0]?.aim||{angle:48,power:55,type};
+  if(!miss)return best;
+  // Try alternative arcs when a wall, barrel or close opponent spoils a miss.
+  const alternatives=options.slice(0,3).map(o=>o.aim);
+  for(const delta of [-12,12,-25,25])alternatives.push({...best,power:cap(best.power+delta,10,100)});
+  return alternatives.find(aim=>!wouldHurtPlayer(s,aim))||{angle:78,power:10,type}
  }
  function ready(a){return a.mana>=100&&a.contacts>=2}
  function canShoot(a,type){
@@ -536,7 +562,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

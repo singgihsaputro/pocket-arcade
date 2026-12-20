@@ -20,7 +20,7 @@ function win(stage,gear,seed){
  const a=s.ants[0];
  while(s.phase!=='end'&&s.history.length<20){
   let score=-Infinity,choice;
-  for(const type of [8,V.DURIAN,7,6,5,1,3,4,2,0].filter(i=>a.ammo[i])){
+  for(const type of [8,V.DURIAN,V.ULT,7,6,5,1,3,4,2,0].filter(i=>i===V.ULT?V.ready(a):a.ammo[i])){
    const spec=V.specs[type];
    for(let angle=25;angle<=71;angle+=4)for(let power=15;power<=100;power+=2){
     const q=V.predict(s,V.launch(s,a,angle,power,type));
