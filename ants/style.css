@@ -334,3 +334,19 @@ article #detail{overflow-wrap:anywhere}
  #forms{width:355px}
  #locker article{gap:5px;padding:10px}
 }
+
+/* The centre stays clear for the character, even with short mobile browser bars. */
+@media(max-aspect-ratio:4/5){
+ #stage:not(.battle) #vignette{background:linear-gradient(180deg,#0c1a425e,transparent 32%,transparent 54%,#06132c99 73%,#06132ce6)}
+ #title{top:max(60px,8dvh,calc(env(safe-area-inset-top) + 50px))}
+ #title h1{font-size:min(9.8vw,4.95dvh)}
+ #setup{bottom:max(10px,env(safe-area-inset-bottom));gap:6px}
+ #stage #arena{background:#0a243bee}
+ #stage #intel.boss{color:#fff2b1;background:#321f37ef}
+}
+@media(max-aspect-ratio:4/5) and (max-height:660px){
+ #title h1{font-size:min(9.3vw,4.5dvh)}
+ #setup{gap:5px}
+ #gear,#shop{padding:6px 2px}
+ #stage #intel{line-height:1.35}
+}

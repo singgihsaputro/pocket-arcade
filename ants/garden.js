@@ -316,7 +316,52 @@ function Garden(canvas) {
   a.tube.scale.setScalar(1-.18*kick);
   a.pellet.material=mat(V.specs[ammo].color,44)
  }
- let env,theme=-1,ground,soil;
+ // Compose a vertical vista for the lobby instead of cropping a full arena
+ // behind the character. Keep this texture separate from the gameplay sky.
+ function lobbySky(n){
+  const [sky,haze,leaf,grass,cap,petals]=palettes[n];
+  const cn=document.createElement('canvas');cn.width=768;cn.height=1440;
+  const c=cn.getContext('2d'),rand=V.seeded(123+n);
+  const tint=(a,b,t)=>'#'+new G.Color(a).lerp(new G.Color(b),t).getHexString();
+  const wash=c.createLinearGradient(0,0,0,1120);
+  wash.addColorStop(0,tint(sky,0x15214b,.55));wash.addColorStop(.38,tint(sky,haze,.33));
+  wash.addColorStop(.68,tint(haze,0xffeccc,.38));wash.addColorStop(1,tint(leaf,0x133451,.58));
+  c.fillStyle=wash;c.fillRect(0,0,768,1440);
+  function glowAt(x,y,r,alpha){
+   const g=c.createRadialGradient(x,y,0,x,y,r);
+   g.addColorStop(0,'rgba(255,249,209,'+alpha+')');g.addColorStop(1,'rgba(255,227,181,0)');
+   c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)
+  }
+  glowAt(410,620,424,.85);
+  // Successive contours recede into warm mist at the centre.
+  for(let k=0;k<4;k++){
+   c.fillStyle=tint(leaf,haze,.87-.15*k);c.beginPath();c.moveTo(0,1440);
+   for(let x=0;x<=768;x+=4){
+    c.lineTo(x,610+61*k+50*sin(.011*x+2*k)+22*cos(.017*x+k)-.00082*(x-384)**2)
+   }
+   c.lineTo(768,1440);c.fill()
+  }
+  for(const side of [-1,1]){
+   c.save();c.translate(side===1?0:768,0);c.scale(side,1);
+   for(let j=0;j<4;j++){
+    const x=rand()*135-68,y=420+rand()*161;
+    c.strokeStyle=tint(leaf,sky,.53);c.lineWidth=10+rand()*22;c.lineCap='round';
+    c.beginPath();c.moveTo(-58,918);c.quadraticCurveTo(x+66,604,x,y);c.stroke();
+    for(let k=0;k<38;k++){
+     const u=x+rand()*204-95,v=y+rand()*114-57;
+     c.fillStyle=tint(n===4?cap:leaf,n===4?0xffcddf:haze,.23+.58*rand());
+     c.globalAlpha=.58;c.beginPath();c.arc(u,v,12+rand()*47,0,TAU);c.fill()
+    }
+   }
+   c.restore()
+  }
+  for(let j=0;j<89;j++){
+   const x=rand()*768,y=rand()*925;
+   glowAt(x,y,7+rand()*29,.09+rand()*.27)
+  }
+  const tex=new G.CanvasTexture(cn);tex.colorSpace=G.SRGBColorSpace;return tex
+ }
+ let env,theme=-1,ground,soil,arenaSky,portraitSky;
  function mushroom(p,x,y,z,k,color){
   const g=group(p,x,y,z);g.scale.setScalar(k);
   g.rotation.z=.19*sin(x);
@@ -353,7 +398,8 @@ function Garden(canvas) {
   if(env){scene.remove(env);env.traverse(o=>{if(o.isInstancedMesh)o.dispose()})}
   env=group(scene);theme=n;
   const [sky,haze,leaf,grass,cap,petals,clay]=palettes[n];
-  scene.background?.dispose();scene.background=backdrop(sky,haze);scene.fog=new G.Fog(haze,12.9,34);
+  arenaSky?.dispose();portraitSky?.dispose();portraitSky=null;
+  scene.background=arenaSky=backdrop(sky,haze);scene.fog=new G.Fog(haze,12.9,34);
   hemi.intensity=n===2?1.05:1.5;sun.color.set(n===2?0xb4ddff:0xffedce);
   rim.color.set(n===2?0xff94ff:0xffed95);
   for(let j=0;j<21;j++){
@@ -798,22 +844,44 @@ function Garden(canvas) {
    dress(a,s.ants[i]?.look,s.ants[i]?.boss)
   })
  }
+ let lastWidth=0,lastHeight=0,lastRatio=0;
  function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h||w===lastWidth&&h===lastHeight&&lastRatio===devicePixelRatio)return;
+  lastWidth=w;lastHeight=h;lastRatio=devicePixelRatio;
   aspect=w/h;renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt(2500000/(w*h))));
   renderer.setSize(w,h,false);span=0
  }
+ // Use actual visible UI bounds, including dynamic browser bars, fonts and optional sponsors.
+ const title=document.getElementById('title'),setup=document.getElementById('setup'),auth=document.getElementById('auth');
+ const shop=document.querySelector('#boutique article');
+ function portraitFrame(s){
+  const rect=canvas.getBoundingClientRect(),h=rect.height;
+  const panel=s.fitting?shop:setup?.hidden?auth:setup;
+  const banner=document.querySelector('#stage .pa-lobby');
+  const top=s.fitting?12:Math.max(title?.getBoundingClientRect().bottom||0,banner?.getBoundingClientRect().bottom||0)-rect.top+5;
+  const bottom=(panel?.getBoundingClientRect().top||rect.bottom)-rect.top-12;
+  const gap=Math.max(76,bottom-top);
+  const size=s.ants[0].look.hat==='magic'?3.4:2.88;
+  const height=Math.max(size*h/gap,3.65/aspect);
+  const center=1+size*.5+height*((top+bottom)*.5/h-.5);
+  return {height,center}
+ }
  function render(s,t,d){
+  // On mobile, restoring a tab or hiding browser chrome can resize just the
+  // canvas without a window resize event. Never project into a stale aspect.
+  resize();
+  if(!lastHeight)return;
   let fly=s.shots.find(p=>!p.done),portrait=aspect<=.8,small=canvas.clientHeight<=610;
   let height=Math.max(11.7,20.5/aspect),center=2.43,x=0;
-  if(hero){
-   height=portrait?Math.max(9.25,4.85/aspect):Math.max(4.31,5.32/aspect);
-   center=portrait?1.65:2.29;x=portrait?0:-.228*height*aspect;
-   if(s.fitting){
-    height=portrait?Math.max(7.9,3.15/aspect):Math.max(4.44,6.9/aspect);
-    center=portrait?2.48-height*.275:2.46;
-    x=portrait?0:-.232*height*aspect
-   }
+  const mobileLobby=hero&&portrait;
+  env.visible=!mobileLobby;
+  scene.background=mobileLobby?(portraitSky??=lobbySky(s.arena)):arenaSky;
+  if(mobileLobby){
+   ({height,center}=portraitFrame(s));span=0
+  }else if(hero){
+   height=s.fitting?Math.max(4.44,6.9/aspect):Math.max(4.31,5.32/aspect);
+   center=s.fitting?2.46:2.29;x=(s.fitting?-.232:-.228)*height*aspect;
   }else{
    const actor=s.ants[s.turn],wide=s.overview||(reduce&&s.phase==='flight');
    const viewWidth=portrait?11:small?20:24;
@@ -891,13 +959,14 @@ function Garden(canvas) {
    const victory=!hero&&s.phase==='settle'&&V.defeated(s)&&i===s.turn;
    a.root.position.set(a.last,a.base+(victory?.52*Math.abs(Math.sin(s.time*6)):0),0);
    a.root.rotation.z=!hero&&!p.hp?(i?-1:1)*Math.min(1,s.time*3):0;
-   a.root.scale.setScalar(hero?(portrait&&!s.fitting?.78:1):p.scale);
+   a.root.scale.setScalar(hero?1:p.scale);
    pose(a,i,t,hero,hero?8+3*sin(t*2):p.angle,p.type);
    if(s.intro&&p.boss){
     a.body.rotation.y=-.36-.5*Math.cos(s.intro*2.5);
     a.head.rotation.z+=.14*Math.sin(s.intro*5);
     a.tube.rotation.z-=.38
    }
+   if(mobileLobby&&!s.fitting)a.body.rotation.y=-.27+(reduce?0:.1*sin(t*1.16));
    if(s.fitting)a.body.rotation.y=reduce?0:.46*sin(t*.94);
    if(dug)a.body.position.y=-.78;
    if(p.altitude&&!reduce)a.body.position.y+=.091*sin(t*4);
@@ -1011,6 +1080,7 @@ function Garden(canvas) {
   return {x:vec.x,y:vec.y+vec.z*Math.tan(camera.rotation.x)}
  }
  resize();window.addEventListener('resize',resize);
+ if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);
  function screen(x,y){
   vec.set(x,y,0).project(camera);
   return {x:(1+vec.x)*50,y:(1-vec.y)*50}
