@@ -1,6 +1,8 @@
 // Shared by the browser and Worker. Fixed ticks let the server replay campaign wins.
 (function(root){
  const cap=(x,a,b)=>Math.max(a,Math.min(x,b)),rad=Math.PI/180;
+ // Form ids are part of the persisted move format. Zero is a normal shot.
+ const SUN=1,STORM=2,MOON=3,chargeMax=3;
  const specs=[
   {damage:38,radius:2.55,color:0xffdb36},
   {damage:19,radius:2.2,color:0xfe5883},
@@ -86,7 +88,7 @@
    const hp=i&&campaign?stage.hp:100;
    const x=i?width*[[],[.30],[.18,.36],[.105,.25,.39],[.07,.18,.29,.4]][count][i-1]:-width*(.30+.018*(arena%4));
    const armor=campaign&&i===count?stage.armor:0;
-   return {x,hp,max:hp,armor,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
+   return {x,hp,max:hp,armor,charge:chargeMax,form:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
   });
   if(gear!==null){
    for(const a of duo?ants:[ants[0]]){
@@ -231,11 +233,11 @@
   let length=1.16;
   for(let r=.2;r<length;r+=.1)if(coverAt(s,a.x+dx*r,base+dy*r)){length=r;break}
   const x0=a.x+dx*length,y0=base+dy*length;
-  return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled}
+  return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled,form:a.form}
  }
  function at(s,p,t){
   const boost=[7,12].includes(p.type)?Math.min(t,.85):0;
-  const drift=p.type===4?0:s.wind*(boost?.28:1);
+  const drift=p.type===4||p.form===STORM?0:s.wind*(boost?.28:1);
   return {x:p.x0+p.vx*t+drift*t*t/2+Math.sign(p.vx)*5*boost*(t-boost/2),y:p.y0+p.vy*t-5*t*t}
  }
  function hit(s,x,y){
@@ -274,25 +276,48 @@
   aim.type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
   return aim
  }
+ function validForm(a,id){
+  return id===0||Number.isInteger(id)&&id>=SUN&&id<=MOON&&a.charge===chargeMax
+ }
+ function selectForm(s,id){
+  const a=s.ants[s.turn];
+  if(s.phase!=='aim'||!validForm(a,id))return false;
+  a.form=id;return true
+ }
+ function shotInput(s){
+  const a=s.ants[s.turn],shot=[a.angle,a.power,a.type,s.steps];
+  if(a.form)shot.push(a.form);
+  return shot
+ }
  function fire(s){
   if(s.phase!=='aim'&&s.phase!=='bot')return false;
   const a=s.ants[s.turn];
-  if(!a.ammo[a.type])return false;
-  if(s.campaign&&!s.turn)s.history.push([a.angle,a.power,a.type,s.steps]);
+  if(!a.ammo[a.type]||!validForm(a,a.form))return false;
+  if(s.campaign&&!s.turn)s.history.push(shotInput(s));
   if(a.type)a.ammo[a.type]--;
+  a.charge=a.form?0:Math.min(chargeMax,a.charge+1);
+  if(a.form){
+   if(a.form===MOON){a.armor+=35;a.chilled=false}
+   s.phase='awaken';s.time=0
+  }else release(s);
+  return true
+ }
+ function release(s){
+  const a=s.ants[s.turn];
   const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:a.type===12?[-5,0,5]:[0];
   s.shots=spread.map(offset=>launch(s,a,a.angle,cap(a.power+offset,10,100)));
-  a.chilled=false;s.phase='flight';s.time=0;return true
+  a.chilled=false;s.phase='flight';s.time=0
  }
  function impact(s,p,emit){
   const spec=specs[p.type],x=p.x,y=p.y,shooter=s.ants[s.turn],hits=[];
+  const size=p.form===STORM?1.35:1,radius=spec.radius*size;
   const obstacle=coverAt(s,x,y),broken=[],chain=[];
   // Fragments chip nearby cover. Direct heavy hits smash even stone.
   for(const o of s.cover){
    if(!o.hp)continue;
    const dx=Math.max(0,Math.abs(o.x-x)-o.w/2),dy=Math.max(0,Math.abs(o.y-y)-o.h/2);
-   if(o!==obstacle&&dx*dx+dy*dy>(spec.radius*(p.chain?1:.65))**2)continue;
-   o.hp=Math.max(0,o.hp-(spec.damage>=50||p.type===11?2:1));
+   if(o!==obstacle&&dx*dx+dy*dy>(radius*(p.chain?1:.65))**2)continue;
+   o.hp=Math.max(0,o.hp-(p.form===SUN||spec.damage>=50||p.type===11?2:1));
    if(!o.hp){
     broken.push(o);
     if(o.kind==='barrel')chain.push(o)
@@ -302,8 +327,8 @@
   s.ants.forEach((a,i)=>{
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
    const dist=Math.hypot(a.x-x,floor(s,a.x)+.87-y);
-   if(dist>=spec.radius)return;
-   const force=Math.round(spec.damage*(1-Math.max(0,dist-.87)/spec.radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
+   if(dist>=radius)return;
+   const force=Math.round(spec.damage*(p.form===SUN?1.5:1)*(1-Math.max(0,dist-.87)/radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
     (s.campaign&&s.turn?.53+Math.min(15,s.arena)*.032:1));
    const shield=Math.min(a.armor,force),loss=Math.min(a.hp,force-shield);
    a.armor-=shield;a.hp-=loss;blocked+=shield;damage+=loss;
@@ -317,7 +342,7 @@
   }
   const healed=Math.min(shooter.max-shooter.hp,(p.type===3&&hits.length?24:0)+(shooter.leech?Math.round(damage*.19):0));
   shooter.hp+=healed;
-  const r=spec.crater||spec.radius*.87;
+  const r=(spec.crater||spec.radius*.87)*size;
   const base=Math.min(ground(s,x),y);
   for(let i=0;i<s.land.length;i++){
    const gap=obstacle?Math.max(0,y-s.land[i]):0;
@@ -329,17 +354,19 @@
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
   }
   for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
-  emit({kind:'burst',x,y,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
+  emit({kind:'burst',x,y,radius,form:p.form,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
   for(const o of chain)impact(s,{x:o.x,y:o.y,type:5,chain:true},emit)
  }
  function defeated(s){return !s.ants[0].hp||s.ants.slice(1).every(a=>!a.hp)}
  function step(s,dt,emit=()=>{}){
   if(s.phase==='end')return;
   s.time+=dt;
-  if(s.phase==='walk'){
+  if(s.phase==='awaken'){
+   if(s.time>=.85){release(s);emit({kind:'fire'})}
+  }else if(s.phase==='walk'){
    const k=Math.min(1,s.time/s.duration);
    s.ants[s.turn].x=s.startX+s.steps*k/4;
-   if(k===1){s.phase='aim';fire(s);emit({kind:'fire'})}
+   if(k===1){s.phase='aim';fire(s);emit({kind:s.phase==='awaken'?'awaken':'fire'})}
   }else if(s.phase==='bot'){
    const a=s.ants[s.turn],k=Math.min(1,dt*5);
    for(const prop of ['angle','power'])a[prop]+=(s.plan[prop]-a[prop])*k;
@@ -362,7 +389,7 @@
    }
    if(s.shots.every(p=>p.done)){s.phase='settle';s.time=0}
   }else if(s.phase==='settle'&&s.time>1.05){
-   s.shots=[];s.time=0;
+   s.shots=[];s.time=0;s.ants[s.turn].form=0;
    if(defeated(s)){s.phase='end';emit({kind:'win'});return}
    if(s.turn){s.turn=0;s.round++;s.wind=wind(s)}
    else{
@@ -378,12 +405,13 @@
   }
  }
  function move(s,input,animate=false){
-  if(!Array.isArray(input)||![3,4].includes(input.length)||!input.every(Number.isInteger))return false;
-  const [angle,power,type,steps=0]=input,a=s.ants[s.turn];
+  if(!Array.isArray(input)||![3,4,5].includes(input.length)||!input.every(Number.isInteger))return false;
+  const [angle,power,type,steps=0,form=0]=input,a=s.ants[s.turn];
+  if(!validForm(a,form))return false;
   if(angle<15||angle>78||power<10||power>100||!a.ammo[type]||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
   const x=s.startX+steps/4,[lo,hi]=limits(s,s.turn);
   if(x<lo||x>hi)return false;
-  Object.assign(a,{angle,power,type});s.steps=steps;
+  Object.assign(a,{angle,power,type,form});s.steps=steps;
   if(animate&&steps&&a.x!==x){
    s.phase='walk';s.time=0;s.duration=Math.abs(steps)*.042;return true
   }
@@ -406,7 +434,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={SUN,STORM,MOON,chargeMax,selectForm,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

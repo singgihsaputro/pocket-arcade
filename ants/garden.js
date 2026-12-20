@@ -165,7 +165,12 @@ function Garden(canvas) {
    ball(scars,0x874152,.5*side,-.16,.545,.18,.12,.092);
    ball(scars,0xffdd9c,.5*side,-.165,.62,.16,.068,.058).rotation.z=side*.47
   }
-  return {root,head,body,blackEye,stitches,crown,mouth,scars,critical,starSpin,ice,shell,legs,feelers,lids,tube,pellet,shade,armor,plates,badge,bar,fill}
+  const suitParts=[];
+  root.traverse(o=>{
+   if(o.isMesh&&(o.material.color.getHex()===suit||o.material.color.getHex()===trim))
+    suitParts.push({mesh:o,base:o.material,trim:o.material.color.getHex()===trim})
+  });
+  return {root,head,body,suitParts,blackEye,stitches,crown,mouth,scars,critical,starSpin,ice,shell,legs,feelers,lids,tube,pellet,shade,armor,plates,badge,bar,fill}
  }
  const actors=[0,1,2,3,4].map(ant);
  function pose(a,i,t,menu,angle,ammo){
@@ -474,6 +479,83 @@ function Garden(canvas) {
   const o=add(scene,new G.Sprite(new G.SpriteMaterial({map,transparent:true,depthWrite:false,blending:G.AdditiveBlending})));
   o.visible=false;return o
  }
+ // A single reusable rig follows the current ant. It never changes the hitbox.
+ const tones=[0,0xffbc19,0x21dfff,0xb66bff],cores=[0,0xfff5a0,0xbffffb,0xffcafa];
+ const mantle=group(scene),light=glow(),halo=group(mantle,0,.14,0);
+ mantle.add(light);light.position.set(0,1.55,-.85);
+ const edge=new G.MeshBasicMaterial(),formMetal=new G.MeshPhongMaterial({shininess:65,specular:0xfff2dc});
+ const flame=new G.MeshBasicMaterial({transparent:true,opacity:.64,depthWrite:false});
+ const fins=[],embers=[],arcs=[],crest=group(mantle);
+ const moonShield=group(mantle,0,1.39,0);
+ piece(moonShield,rock,new G.MeshBasicMaterial({color:0xc994ff,wireframe:true,transparent:true,opacity:.36,depthWrite:false}),0,0,0,1.72,1.84,1.72);
+ piece(moonShield,torus,edge,0,0,0,1.58,1.66,.16,-1);
+ const stormBands=[-1,1].map(side=>{
+  const hoop=piece(mantle,torus,edge,0,1.36,0,1.6,.76,.21);
+  hoop.rotation.x=1.19;hoop.rotation.z=side*.62;return hoop
+ });
+ for(let k=0;k<2;k++){
+  const ring=piece(halo,torus,k?edge:flame,0,k*.08,0,1,.23,1);
+  ring.rotation.x=PI/2;ring.scale.set(1.32-k*.22,1-k*.16,.36)
+ }
+ for(let i=-6;i<=6;i++){
+  const side=i/6;
+  const plume=piece(mantle,tip,flame,side*1.15,1.5,-.77+side*side*.76,.42,3,.3);
+  plume.rotation.z=-side*.36;fins.push(plume);
+  if(i%2===0){
+   const band=group(crest,side*.72,1.98,-.48);
+   band.rotation.z=-side*.86;
+   piece(band,tip,formMetal,0,.44,0,.255,1.43-.4*Math.abs(side),.24);
+   piece(band,tip,edge,0,.51,.12,.135,1.17-.35*Math.abs(side),.13)
+  }
+ }
+ for(let k=0;k<25;k++)embers.push(piece(mantle,rock,k%3?edge:flame,0,0,0,.038,.11,.038));
+ for(const sign of [-1,1]){
+  const bolt=group(mantle,sign*1.35,.36,.54);
+  for(let i=0;i<7;i++){
+   const vertex=j=>[sign*(.2*sin(j*4.4)+.26*sin(j*.56)),j*.38,0];
+   rod(bolt,edge,vertex(i),vertex(i+1),.032)
+  }
+  arcs.push(bolt)
+ }
+ function transform(s,actor,form,t){
+  mantle.visible=!!form;
+  if(!form)return;
+  const now=reduce?0:t,building=s.phase==='awaken'&&!reduce;
+  const rise=building?Math.sin(Math.min(1,s.time/.85)*PI):0;
+  mantle.position.copy(actor.root.position);
+  formMetal.color.set(tones[form]);edge.color.set(cores[form]);flame.color.set(tones[form]);
+  light.material.color.set(tones[form]);light.material.opacity=.88;
+  light.scale.setScalar(5+rise*3+.2*sin(now*9));
+  crest.visible=form===V.SUN;
+  moonShield.visible=form===V.MOON;
+  moonShield.children[0].rotation.y=now*.85;
+  stormBands.forEach((hoop,i)=>{
+   hoop.visible=form===V.STORM;
+   hoop.rotation.y=.49*sin(now*4+i*PI);
+   hoop.position.y=1.49+.45*cos(now*6+i*PI)
+  });
+  halo.scale.setScalar(1+.36*rise+.07*sin(now*6));
+  fins.forEach((o,i)=>{
+   const h=(form===V.SUN?3.5:2.6)-Math.abs(i-6)*.25+.32*sin(now*10+i*3)+rise*1.1;
+   o.scale.y=h;o.position.y=.15+h*.5
+  });
+  embers.forEach((o,i)=>{
+   const angle=now*2+i*2.4,k=(now*.69+i*.316)%1;
+   const r=1.18+k*.52+.22*sin(i+now*6);
+   o.position.set(r*cos(angle),.16+3.8*k,r*sin(angle)*.72);
+   o.scale.set(.043,.16+.13*rise,.043).multiplyScalar(Math.sin(k*PI))
+  });
+  arcs.forEach((o,i)=>{
+   o.rotation.z=.1*sin(now*17+i*5);
+   o.scale.y=.85+rise*.27+.13*cos(now*14+i);
+   o.visible=form===V.STORM||building||sin(now*8+i*3)>.42
+  });
+  if(building){
+   actor.body.position.y+=rise*.29;
+   actor.head.rotation.x-=.19*rise;
+   actor.tube.rotation.z+=.19*rise
+  }
+ }
  const flashes=Array.from({length:6},glow);
  const smoke=Array.from({length:30},()=>add(scene,new G.Sprite(new G.SpriteMaterial({map,transparent:true,depthWrite:false}))));
  let lightPtr=0,dustPtr=0;
@@ -544,7 +626,7 @@ function Garden(canvas) {
  function burst(e){
   flare(e.x,e.y,e.type,false);
   if(e.type===4){thunder.life=.28;thunder.position.set(e.x,e.y,.86)}
-  const ring=rings[pulse++%3];ring.material=mat(V.specs[e.type].color,-1);ring.size=V.specs[e.type].radius;ring.position.set(e.x,e.y,.68);ring.life=.34;
+  const ring=rings[pulse++%3];ring.material=mat(tones[e.form]||V.specs[e.type].color,-1);ring.size=e.radius;ring.position.set(e.x,e.y,.68);ring.life=.34;
   for(let i=0;i<24;i++){
    const b=bits[cursor++%bits.length],a=TAU*i/24,speed=2+Math.random()*(e.type===8||e.type===11?15:e.type===5?9:5);
    b.ice=e.type===2;b.geometry=b.ice?tip:e.type===1?mini:rock;
@@ -599,7 +681,9 @@ function Garden(canvas) {
    const dir=s.turn?-1:1;
    x=actor.x+dir*height*aspect*.2;
    center=V.floor(s,actor.x)+height*.16;
-   if(wide){
+   if(s.phase==='awaken'&&!reduce){
+    height=Math.max(6.6,5.6/aspect);x=actor.x;center=V.floor(s,actor.x)+1.33
+   }else if(wide){
     height=Math.max((s.width+1)/aspect,29);
     x=0;center=2;
     if(fly)center+=Math.max(0,fly.y-height*.24)*.86
@@ -626,10 +710,12 @@ function Garden(canvas) {
    let a=actors[i],p=s.ants[i];
    a.root.visible=!!p&&(hero?i===0:p.hp>0||a.hurt>.015);
    if(!a.root.visible)continue;
-   a.armor.visible=p.armor>0;a.crown.visible=p.armor>0&&p.armorType===90;
+   const form=hero?0:p.form;
+   for(const part of a.suitParts)part.mesh.material=form?(part.trim?edge:formMetal):part.base;
+   a.armor.visible=!!form||p.armor>0;a.crown.visible=!form&&p.armor>0&&p.armorType===90;
    const metal=p.armorType>60?0xffc432:p.armorType>26?0xb1d8ff:0x99d937;
-   for(const plate of a.plates)plate.material=mat(metal,65);
-   a.badge.visible=!hero&&i===s.turn;
+   for(const plate of a.plates)plate.material=mat(tones[form]||metal,65);
+   a.badge.visible=!hero&&!form&&i===s.turn;
    a.badge.position.y=3.24+.075*sin(t*4);
    a.bar.visible=!hero&&i>0&&s.ants.length>2;
    a.fill.scale.x=1.6*p.hp/p.max;a.fill.position.x=(a.fill.scale.x-1.6)/2;
@@ -677,6 +763,7 @@ function Garden(canvas) {
    else a.body.position.x=0;
    a.kick*=Math.exp(-9*d);a.hurt*=Math.exp(-6*d)
   }
+  transform(s,actors[s.turn],hero?0:s.ants[s.turn].form,t);
   const aim=V.launch(s,s.ants[s.turn]);
   let show=!hero&&s.phase==='aim';
   reticle.visible=show&&!!s.aimBlock;
@@ -712,15 +799,15 @@ function Garden(canvas) {
     model.geometry=[2,4,5].includes(p.type)?rock:sphere;
     model.rotation.set(t*8,t*12,t*4);
     model.scale.setScalar(p.type===5?.36:p.type===2?.29:.22);
-    aura.position.set(p.x-(missile?Math.sign(p.vx)*.95:0),p.y,.35);aura.material.color.set(V.specs[p.type].color);
-    aura.scale.setScalar((p.type===5?1.95:1.12)+.2*sin(28*t));
+    aura.position.set(p.x-(missile?Math.sign(p.vx)*.95:0),p.y,.35);aura.material.color.set(tones[p.form]||V.specs[p.type].color);
+    aura.scale.setScalar((p.form?2.6:p.type===5?1.95:1.12)+.2*sin(28*t));
     model.position.set(p.x,p.y,.48);model.material=mat(V.specs[p.type].color,34)
    }
    trail.forEach((o,j)=>{
     o.visible=alive&&p.t>j*.019;
     if(o.visible){const q=V.at(s,p,p.t-j*.019);o.position.set(q.x,q.y+(p.type===4?.12*sin(j*13+t*52):0),.4);
      o.scale.setScalar((.14-j*.01)*(p.type===5||missile?1.8:1));
-     o.material=mat((p.type===5||missile)&&j<5?0xffce32:V.specs[p.type].color,-1)}
+     o.material=mat(p.form?(j<5?cores[p.form]:tones[p.form]):(p.type===5||missile)&&j<5?0xffce32:V.specs[p.type].color,-1)}
    })
   });
   motes.forEach((o,i)=>{

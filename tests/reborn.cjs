@@ -130,7 +130,9 @@ async function test(){
  await b('room-fire',{code,ply:0,shot:[45,30,0]},409);
  await a('room-fire',{code,ply:0,shot:[45,30,2]},400);
  await a('room-fire',{code,ply:0,shot:[42,54,6,25]},400);
- const first=await a('room-fire',{code,ply:0,shot:[42,54,6,6]});
+ await a('room-fire',{code,ply:0,shot:[42,54,6,6,4]},400);
+ const first=await a('room-fire',{code,ply:0,shot:[42,54,6,6,V.MOON]});
+ assert.equal(first.game.moves[0][4],V.MOON);
  assert.equal(first.game.moves[0][3],6);
  assert.equal(first.game.moves.length,1);
  await a('room-fire',{code,ply:0,shot:[42,54,6]},409);
@@ -138,6 +140,8 @@ async function test(){
  const restored=await a('room-join',{code});
  assert.deepEqual(restored.game,second.game);
  const state=V.duel(second.game);
+ assert.equal(state.ants[0].charge,0);
+ await a('room-fire',{code,ply:2,shot:[45,50,0,0,V.SUN]},400);
  assert.equal(state.turn,0);assert.equal(state.ants[0].ammo[6],1);assert.equal(state.ants[1].ammo[1],1);
  await b('room-leave',{code});await a('room-get',{code},404);
  assert.deepEqual((await a('session')).save,save);

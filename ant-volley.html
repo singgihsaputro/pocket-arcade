@@ -83,6 +83,13 @@
    <button id="right" aria-label="Walk right (D)" data-id-label="Jalan kanan (D)">▶</button>
   </div>
   <div id="dock">
+   <div id="formHint" hidden></div>
+   <div id="forms" role="group" aria-label="Transformations" data-id-label="Transformasi">
+    <div id="charge"><b id="chargeText"></b><div><i></i><i></i><i></i></div></div>
+    <button data-form="1" aria-pressed="false"><span aria-hidden="true">☀</span> <b data-id-text="Surya">Solar</b></button>
+    <button data-form="2" aria-pressed="false"><span aria-hidden="true">ϟ</span> <b data-id-text="Badai">Storm</b></button>
+    <button data-form="3" aria-pressed="false"><span aria-hidden="true">☾</span> <b data-id-text="Bulan">Lunar</b></button>
+   </div>
    <div id="weapons"><button data-shot="0"></button><button data-shot="1"></button><button data-shot="2"></button><button data-shot="3"></button><button data-shot="4"></button><button data-shot="5"></button><button data-shot="6"></button><button data-shot="7"></button><button data-shot="8"></button><button data-shot="9"></button><button data-shot="10"></button><button data-shot="11"></button><button data-shot="12"></button></div>
    <div class="tune">
     <label><span data-id-text="Sudut">Angle</span><b id="av"></b><input id="angle" type="range" min="15" max="78"></label>

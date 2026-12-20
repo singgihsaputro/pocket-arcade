@@ -40,6 +40,9 @@
   sun:[T('Solar storm','Badai surya'),T('Three explosive orbs ×2','Tiga bola ledak ×2')],
   crown:[T('Royal armor','Armor raja'),'+90 '+T('shield','perisai')]
  };
+ const forms=[...document.querySelectorAll('[data-form]')];
+ const formNames=['',T('Solar','Surya'),T('Storm','Badai'),T('Lunar','Bulan')];
+ const formBuffs=['',T('+50% damage','Serangan +50%'),T('No wind · +35% radius','Tanpa angin · Radius +35%'),T('+35 armor · Thaw','Perisai +35 · Cairkan es')];
  const weapons=[...document.querySelectorAll('[data-shot]')];
  let view,s,arena=0,duo=false,menu=true,dialog='',previous=0,time=0,sound=true,audio,drag=null;
  let save,email,sessionTag,busy=false,draft=[],tick=0,won=false,prior=0;
@@ -215,7 +218,7 @@
    if(s.phase==='end'){popup('end');return}
   }else if(s.phase==='aim'&&game.moves.length>ply){
    const input=game.moves[ply];
-   if(V.move(s,input,!myTurn())){ply++;if(s.phase==='flight')event({kind:'fire'});else sync(T('Rival moving…','Lawan bergerak…'))}
+   if(V.move(s,input,!myTurn())){ply++;if(s.phase==='walk')sync(T('Rival moving…','Lawan bergerak…'));else onLaunch()}
   }
   if(ply>=120&&s.phase==='aim'){popup('draw');return}
   if(s.phase!=='end')schedule(myTurn()?4600:1600)
@@ -249,10 +252,10 @@
   finally{pending=false;$('host').disabled=arena>unlocked();$('join').disabled=$('leaving').disabled=false;if(!menu)sync()}
  }
  async function sendShot(){
-  const a=player(),id=++epoch;
+  const id=++epoch;
   pending=true;clearTimeout(pollTimer);drag=null;sync(T('Sending shot…','Mengirim tembakan…'));
   try{
-   const data=await api('room-fire',{code:room.code,ply,shot:[a.angle,a.power,a.type,s.steps]});
+   const data=await api('room-fire',{code:room.code,ply,shot:V.shotInput(s)});
    if(id!==epoch)return;
    pending=false;applyRoom(data);canvas.focus()
   }catch(e){
@@ -476,9 +479,35 @@
   }
   g.restore()
  }
+ function toggleForm(id){
+  if(!active()||!V.selectForm(s,player().form===id?0:id))return;
+  stopWalk();drag=null;s.overview=false;
+  if(player().form){
+   const hz=[0,392,494,330][id];
+   note(hz,.15,.9);note(hz*1.5,.24,.8,.07)
+  }else note(260);
+  sync();canvas.focus()
+ }
+ forms.forEach((btn,i)=>{
+  btn.title=formNames[i+1]+' · '+formBuffs[i+1]+' ('+['Z','X','C'][i]+')';
+  btn.onclick=()=>toggleForm(i+1)
+ });
+ function syncForms(a){
+  const owner=room?s.ants[room.seat]:duo?a:s.ants[0];
+  const ready=owner.charge===V.chargeMax;
+  $('chargeText').textContent=ready?T('POWER UP','ENERGI'):owner.charge+' / '+V.chargeMax;
+  $('charge').title=T('Recharge with 3 normal shots','Isi ulang dengan 3 tembakan biasa');
+  [...$('charge').querySelectorAll('i')].forEach((bar,i)=>bar.classList.toggle('filled',i<owner.charge));
+  forms.forEach((btn,i)=>{
+   btn.disabled=!ready||!active();
+   btn.setAttribute('aria-pressed',String(owner.form===i+1))
+  });
+  $('stage').dataset.form=a.form||'';
+  $('stage').classList.toggle('awakening',s.phase==='awaken');
+ }
  function sync(message){
   positionHud();
-  const a=player();
+  const a=player();syncForms(a);
   for(let i=0;i<2;i++){
    const team=i?s.ants.slice(1):[s.ants[0]];
    portrait(i,team);
@@ -501,12 +530,15 @@
    button.style.setProperty('--ball','#'+V.specs[i].color.toString(16).padStart(6,'0'))
   });
   if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
-  if(a.chilled&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
-  if(s.aimBlock){
+  if(a.chilled&&a.form!==V.MOON&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
+  if(a.form&&s.phase==='aim'&&(!message||room&&myTurn()&&!pending))message=formNames[a.form]+' · '+formBuffs[a.form];
+  if(s.aimBlock&&s.phase==='aim'){
    const o=s.aimBlock.obstacle;
    message='⊗ '+obstacles[o.kind]+(o.kind==='barrel'?T(' · Explosive',' · Meledak'):T(' · Blocks shot',' · Menghalangi'))+'  '+ '◆'.repeat(o.hp)
   }
-  $('notice').classList.toggle('obstructed',!!s.aimBlock);
+  $('notice').classList.toggle('obstructed',!!s.aimBlock&&s.phase==='aim');
+  $('formHint').textContent=a.form?formBuffs[a.form]:'';
+  $('formHint').hidden=!a.form||s.phase!=='aim'||!s.aimBlock;
   $('notice').textContent=message||(s.phase==='bot'?T('Enemy ','Musuh ')+s.turn+T(' is aiming…',' membidik…'):s.phase==='flight'?T('In flight!','Meluncur!'):
    (s.turn?'Roux':'Pip')+T(' · Drag to aim',' · Geser untuk membidik'))
  }
@@ -518,8 +550,8 @@
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
   $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. A red cross means cover blocks your shot. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Silang merah berarti tembakan terhalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+   'Move up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. A red cross means cover blocks your shot. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nPick Solar (Z) for +50% damage, Storm (X) to ignore wind and widen blasts, or Lunar (C) for +35 armor and thawing. Tap again to cancel. Three ordinary shots recharge a transformation.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Berjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Silang merah berarti tembakan terhalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nPilih Surya (Z) untuk serangan +50%, Badai (X) untuk mengabaikan angin dan memperluas ledakan, atau Bulan (C) untuk perisai +35 dan mencairkan es. Ketuk lagi untuk batal. Tiga tembakan biasa mengisi ulang energi.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -578,8 +610,18 @@
   catch(e){$('detail').textContent=problem(e)}
   finally{busy=false}
  };
+ function onLaunch(){
+  event({kind:s.phase==='awaken'?'awaken':'fire'})
+ }
  function event(e){
   view.event(s,e);
+  if(e.kind==='awaken'){
+   stopWalk();s.overview=false;
+   const form=player().form,hz=[0,196,247,165][form];
+   voice(hz/3,hz*2,.64,.15,0,'triangle');
+   [1,1.5,2,3].forEach((v,i)=>note(hz*v,.26,.82,i*.13));
+   sync('✦ '+formNames[form].toUpperCase()+' ✦')
+  }
   if(e.kind==='split'){note(960,.22,.46);note(1250,.22,.51,.05)}
   if(e.kind==='fire'){stopWalk();s.overview=false;launchSound(player().type);sync(T('In flight!','Meluncur!'))}
   if(e.kind==='burst'){
@@ -603,7 +645,7 @@
    ((room?!myTurn():!duo&&s.turn)?[392,330,262,196]:[330,440,554,660]).forEach((n,i)=>note(n,.25,1.04,i*.11));popup('end');if(!duo&&!s.turn)record()
   }
  }
- $('fire').onclick=()=>{if(active()&&room){sendShot();return}if(active()&&V.fire(s)){drag=null;event({kind:'fire'});canvas.focus()}};
+ $('fire').onclick=()=>{if(active()&&room){sendShot();return}if(active()&&V.fire(s)){drag=null;onLaunch();canvas.focus()}};
  for(const el of [$('angle'),$('power')])el.oninput=()=>{if(active()){player()[el.id]=+el.value;sync()}};
  weapons.forEach((b,i)=>b.onclick=()=>{if(active()&&player().ammo[i]){player().type=i;sync();note(440+i*90);canvas.focus()}});
  function aim(e){
@@ -623,6 +665,7 @@
   }
   if(!active())return;
   if(e.code==='Space'&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();$('fire').click()}
+  if(['KeyZ','KeyX','KeyC'].includes(e.code)&&!e.repeat){toggleForm(['KeyZ','KeyX','KeyC'].indexOf(e.code)+1);return}
   if(e.code==='KeyM'&&!e.repeat){$('map').click();return}
   if(e.code==='KeyA'||e.code==='KeyD'){e.preventDefault();if(!e.repeat)startWalk(e.code==='KeyA'?-1:1);return}
   if(/^[1-9]$/.test(e.key))weapons.filter(b=>!b.hidden)[+e.key-1]?.click();

@@ -139,3 +139,51 @@ for(let stage=0;stage<V.stages.length;stage++){
  }
 }
 console.log('PASS • layered maps, breakable props, bridge gaps, chain reactions and room replay');
+
+// Transformations can be previewed and cancelled without committing energy.
+const fresh=()=>V.create(0,true,V.seeded(12),[[],[]]);
+const power=fresh();
+assert(!V.selectForm(power,4));
+assert(V.selectForm(power,V.SUN));assert(V.selectForm(power,0));
+assert.deepEqual(V.shotInput(power),[42,54,0,0]);
+for(const id of [-1,1.5,4,100])assert(!V.move(power,[42,54,0,0,id]));
+power.ants[0].chilled=true;
+assert(V.selectForm(power,V.MOON));assert.equal(power.ants[0].armor,0);
+assert(V.fire(power));assert.equal(power.phase,'awaken');
+assert.equal(power.ants[0].armor,35);assert(!power.ants[0].chilled);
+assert(!V.selectForm(power,V.SUN));assert(!V.fire(power));assert.equal(power.shots.length,0);
+const awaken=simulate(power,1/60);
+assert.equal(awaken.filter(e=>e.kind==='fire').length,1);
+assert.equal(power.ants[0].form,0);assert.equal(power.ants[0].charge,0);
+for(let i=1;i<=3;i++){
+ assert(V.move(power,[78,10,0]));simulate(power,1/60);
+ assert(!V.move(power,[78,10,0,0,V.MOON]));
+ assert(!V.selectForm(power,V.SUN));
+ assert(V.move(power,[78,10,0]));simulate(power,1/60);
+ assert.equal(power.ants[0].charge,i)
+}
+assert(V.move(power,[78,10,0]));simulate(power,1/60);
+assert(V.selectForm(power,V.SUN));
+const storm=fresh();storm.wind=1.3;
+assert(V.selectForm(storm,V.STORM));
+const windless=V.launch(storm,storm.ants[0]);
+assert.equal(V.at(storm,windless,2).x,windless.x0+2*windless.vx);
+const stormBurst=shoot(storm).find(e=>e.kind==='burst');
+assert.equal(stormBurst.radius,V.specs[0].radius*1.35);
+for(const form of [0,V.SUN]){
+ const s=V.create(0,false,V.seeded(12),[]);
+ assert(V.move(s,[37,57,0,0,form]));
+ const e=simulate(s,1/60).find(e=>e.kind==='burst');
+ assert.equal(e.damage,form?57:38);
+ assert.deepEqual(s.history,[form?[37,57,0,0,form]:[37,57,0,0]]);
+}
+assert(V.replay(0,[],12,[[43,46,7,0,V.SUN]]),'a powered rocket can clear the first stage');
+assert(!V.replay(0,[],12,[[43,46,7,0]]),'same rocket without Solar does not win');
+const comboKits=[['berry'],[]],combo=V.create(0,true,V.seeded(12),comboKits),input=[42,54,1,4,V.STORM];
+assert(V.move(combo,input,true));assert.equal(combo.phase,'walk');
+const sequence=simulate(combo,1/60);
+assert.deepEqual(sequence.slice(0,2).map(e=>e.kind),['awaken','fire']);
+assert.equal(sequence.filter(e=>e.kind==='burst'&&e.form===V.STORM).length,3);
+const synced=V.duel({seed:12,kits:comboKits,stage:0,moves:[input]});
+for(const key of ['turn','ants','cover','land'])assert.deepEqual(combo[key],synced[key]);
+console.log('PASS • transformations, damage, wind, thaw, cooldown, multi-shot and replay');
