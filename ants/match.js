@@ -1,8 +1,6 @@
 // Shared by the browser and Worker. Fixed ticks let the server replay campaign wins.
 (function(root){
  const cap=(x,a,b)=>Math.max(a,Math.min(x,b)),rad=Math.PI/180;
- // Form ids are part of the persisted move format. Zero is a normal shot.
- const SUN=1,STORM=2,MOON=3,chargeMax=3;
  // Ultimates occupy distinct replay ammo IDs, never regular ammo slots.
  const ULT=13,ultimates=[
   {unlock:0,damage:72,radius:5,color:0xffad24},
@@ -12,6 +10,8 @@
   {unlock:20,damage:116,radius:8,color:0xc37bff,drain:30},
   {unlock:25,damage:49,radius:7,crater:2,color:0xffdd47,triple:true,calm:true}
  ];
+ const isUlt=type=>type>=ULT&&type<ULT+ultimates.length;
+ const DURIAN=19,tossTime=.45;
  const specs=[
   {damage:38,radius:2.55,color:0xffdb36},
   {damage:19,radius:2.2,color:0xfe5883},
@@ -25,7 +25,8 @@
   {damage:65,radius:5,color:0x64eee4,crater:4.7},
   {damage:24,radius:3.5,color:0xfd82cc,crater:3.1},
   {damage:58,radius:10,color:0x98e740,crater:10},
-  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3},...ultimates
+  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3},...ultimates,
+  {damage:68,radius:6.2,crater:5.7,color:0xb2e548}
  ];
  // id, required stage clear, energy, ammo index, charges, armor points
  const items=[
@@ -118,7 +119,7 @@
    const hp=boss?boss.hp:i&&campaign?stage.hp:100;
    const x=i?width*[[],[.30],[.18,.36],[.105,.25,.39],[.07,.18,.29,.4]][count][i-1]:-width*(.30+.018*(arena%4));
    const armor=campaign&&i===count?stage.armor:0;
-   return {x,hp,max:hp,armor,look:{},mana:0,contacts:0,ult:Array.isArray(ult)?ult[i]:ult,boss,scale:boss?.scale||1,altitude:boss?.id==='wings'?4:0,charge:chargeMax,form:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
+   return {x,hp,max:hp,armor,look:{},mana:0,contacts:0,ult:Array.isArray(ult)?ult[i]:ult,boss,scale:boss?.scale||1,altitude:boss?.id==='wings'?4:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
   });
   if(gear!==null){
    for(const a of duo?ants:[ants[0]]){
@@ -130,7 +131,7 @@
     a.boost=chosen.includes('core');a.regen=chosen.includes('regen')
    }
   }
-  for(const a of ants)a.armorType=a.armor;
+  for(const a of ants){a.armorType=a.armor;a.ammo[DURIAN]=2}
   const s={width,arena,duo,campaign,land,cover:[],turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
   buildCover(s);s.decks=s.cover.filter(o=>o.kind==='deck');
   s.wind=wind(s);begin(s);return s
@@ -197,6 +198,30 @@
    case 24:bridge(-13,2,6);island(-6,9,9);gem(1,5);keg(14);island(17,10,7);break;
    case 23:bridge(-23,2,6);arch(-5,11,14);box(-8);keg(-4);island(-20,9,6);gem(18,5);break;
   }
+  // Stepped combs leave a low tunnel, a high arc and individual breakable cells.
+  // The amber centre detonates, so one precise hit can open a wider gap.
+  function comb(x,y,dir,n){
+   for(let i=0;i<n;i++){
+    const col=Math.floor(i/2),row=i%2;
+    add(i===1?'nectar':'wax',x+dir*col*2.16,y+(row+col*.5)*2.5,2.88,2.5)
+   }
+  }
+  const side=s.arena%2&&s.arena!==5?1:-1;
+  if(s.arena<3)comb(12,11,1,3);
+  else{
+   const level=Math.floor(s.arena/5);
+   comb(side*(9+s.arena%4),11+s.arena%3,-side,4+level);
+   if(level){
+    const x=-side*(12+level);
+    island(x,10+s.arena%3,6+level);
+    comb(x-side*1.5,12.6+s.arena%3,side,2+level);
+   }
+   if(level>=2){
+    // Stagger the upper ledges above the two lower gates.
+    island(side*(s.arena%3-1)*3,18+(s.arena%2)*2,4+level);
+    if(level>=3)comb(-side*2,22,side,level);
+   }
+  }
  }
  function floor(s,x){
   let y=ground(s,x);
@@ -226,6 +251,7 @@
    const u=Math.abs(x-o.x)*2/o.w,v=(y-o.y)*2/o.h;
    if(u>1||Math.abs(v)>1)continue;
    if((o.kind==='cap'||o.kind==='island')&&u*u+v*v>1)continue;
+   if((o.kind==='wax'||o.kind==='nectar')&&2*u+Math.abs(v)>2)continue;
    if(o.kind==='crystal'&&u>Math.min(1,(1-v)*1.32))continue;
    if(o.kind==='pencil'&&u>(1-v)*o.h/2.8)continue;
    return o
@@ -281,12 +307,18 @@
   let length=1.16*a.scale;
   for(let r=.2;r<length;r+=.1)if(coverAt(s,a.x+dx*r,base+dy*r)){length=r;break}
   const x0=a.x+dx*length,y0=base+dy*length;
-  return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled,form:a.form}
+  return {x0,y0,x:x0,y:y0,vx:v*dx,vy:v*dy,t:0,type,chilled:a.chilled}
  }
- function at(s,p,t){
+ function at(s,p,t,wind=s.wind){
   const boost=[7,12].includes(p.type)?Math.min(t,.85):0;
-  const drift=p.type===4||specs[p.type].calm||p.form===STORM?0:s.wind*(boost?.28:1);
+  const drift=p.type===4||specs[p.type].calm?0:wind*(boost?.28:1);
   return {x:p.x0+p.vx*t+drift*t*t/2+Math.sign(p.vx)*5*boost*(t-boost/2),y:p.y0+p.vy*t-5*t*t}
+ }
+ // Draw between simulation ticks. Keep the model, camera and trail on one clock.
+ function visualShot(s,p,remainder){
+  if(p.done)return p;
+  const t=Math.max(0,p.t-1/60+remainder);
+  return {...p,...at(s,p,t),t}
  }
  function hit(s,x,y){
   if(y<=ground(s,x)||coverAt(s,x,y))return true;
@@ -296,6 +328,16 @@
    if(a.hp&&Math.abs(x-a.x)<r&&Math.hypot(x-a.x,y-baseY(s,a)-a.scale*(burrowed(a)?.46:1))<r)return true
   }
   return false
+ }
+ // Aim assistance stops short of the first estimated contact in still air.
+ // Only simulation and AI prediction use the actual wind.
+ function guide(s,p){
+  for(let j=1;j<=840;j++){
+   const t=j/120,q=at(s,p,t,0);
+   if(Math.abs(q.x)>s.width/2||hit(s,q.x,q.y)||p.type===10&&t>.1&&p.vy<=10*t)
+    return {until:t*.8,obstacle:coverAt(s,q.x,q.y)}
+  }
+  return {until:7*.8}
  }
  function predict(s,p){
   let q;
@@ -325,36 +367,24 @@
   aim.type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
   return aim
  }
- function validForm(a,id){
-  return id===0||Number.isInteger(id)&&id>=SUN&&id<=MOON&&a.charge===chargeMax
- }
- function selectForm(s,id){
-  const a=s.ants[s.turn];
-  if(s.phase!=='aim'||!validForm(a,id))return false;
-  if(id&&a.type>=ULT)a.type=0;
-  a.form=id;return true
- }
  function ready(a){return a.mana>=100&&a.contacts>=2}
- function canShoot(a,type,form){
-  if(type>=ULT)return !form&&type===ULT+a.ult&&!!specs[type]&&ready(a);
+ function canShoot(a,type){
+  if(isUlt(type))return type===ULT+a.ult&&ready(a);
   return !!a.ammo[type]
  }
  function shotInput(s){
-  const a=s.ants[s.turn],shot=[a.angle,a.power,a.type,s.steps];
-  if(a.form)shot.push(a.form);
-  return shot
+  const a=s.ants[s.turn];
+  return [a.angle,a.power,a.type,s.steps]
  }
  function fire(s){
   if(s.phase!=='aim'&&s.phase!=='bot')return false;
   const a=s.ants[s.turn];
-  if(!canShoot(a,a.type,a.form)||!validForm(a,a.form))return false;
+  if(!canShoot(a,a.type))return false;
   if(s.campaign&&!s.turn)s.history.push(shotInput(s));
   s.manaGain=0;
-  if(a.type>=ULT){a.mana=0;a.contacts=0}
+  if(isUlt(a.type)){a.mana=0;a.contacts=0}
   else if(a.type)a.ammo[a.type]--;
-  if(a.type<ULT)a.charge=a.form?0:Math.min(chargeMax,a.charge+1);
-  if(a.form||a.type>=ULT){
-   if(a.form===MOON){a.armor+=35;a.chilled=false}
+  if(isUlt(a.type)||a.type===DURIAN){
    s.phase='awaken';s.time=0
   }else release(s);
   return true
@@ -367,17 +397,17 @@
  }
  function impact(s,p,emit){
   const spec=specs[p.type],x=p.x,y=p.y,shooter=s.ants[s.turn],hits=[];
-  const size=p.form===STORM?1.35:1,radius=spec.radius*size;
+  const radius=spec.radius;
   const obstacle=coverAt(s,x,y),broken=[],chain=[];
   // Fragments chip nearby cover. Direct heavy hits smash even stone.
   for(const o of s.cover){
    if(!o.hp)continue;
    const dx=Math.max(0,Math.abs(o.x-x)-o.w/2),dy=Math.max(0,Math.abs(o.y-y)-o.h/2);
    if(o!==obstacle&&dx*dx+dy*dy>(radius*(p.chain?1:.65))**2)continue;
-   o.hp=Math.max(0,o.hp-(p.form===SUN||spec.damage>=50||p.type===11?2:1));
+   o.hp=Math.max(0,o.hp-(spec.damage>=50||p.type===11?2:1));
    if(!o.hp){
     broken.push(o);
-    if(o.kind==='barrel')chain.push(o)
+    if(o.kind==='barrel'||o.kind==='nectar')chain.push(o)
    }
   }
   let damage=0,blocked=0;
@@ -386,7 +416,7 @@
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
    const dist=Math.hypot(a.x-x,bodyY(s,a)-y);
    if(dist>=radius+.87*(a.scale-1))return;
-   const force=Math.round(spec.damage*(p.form===SUN?1.5:1)*(1-Math.max(0,dist-.87*a.scale)/radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
+   const force=Math.round(spec.damage*(1-Math.max(0,dist-.87*a.scale)/radius)*(shooter.boost?1.25:1)*(shooter.amp&&p.type?1.24:1)*(p.chilled?.6:1)*
     (burrowed(a)?.75:1)*(s.campaign&&s.turn?enemyPower:1));
    const shield=Math.min(a.armor,force),loss=Math.min(a.hp,force-shield);
    if(a.hidden&&force)a.hidden=false;
@@ -400,10 +430,10 @@
    if(hat){hat.hp=0;broken.push(hat)}
   }
   // One charge per volley. Fragments and chains can upgrade a terrain hit to an enemy hit.
-  if(shooter.type<ULT)s.manaGain=Math.max(s.manaGain,hits.length?50:25);
+  if(!isUlt(shooter.type))s.manaGain=Math.max(s.manaGain,hits.length?50:25);
   const healed=Math.min(shooter.max-shooter.hp,(hits.length?(p.type===3?24:spec.drain||0):0)+(shooter.leech?Math.round(damage*.19):0));
   shooter.hp+=healed;
-  const r=(spec.crater||spec.radius*.87)*size;
+  const r=(spec.crater||spec.radius*.87);
   const base=Math.min(ground(s,x),y),above=obstacle||hits.some(j=>s.ants[j].altitude);
   for(let i=0;i<s.land.length;i++){
    const gap=above?Math.max(0,y-s.land[i]):0;
@@ -415,7 +445,7 @@
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
   }
   for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
-  emit({kind:'burst',x,y,radius,form:p.form,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
+  emit({kind:'burst',x,y,radius,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
   for(const o of chain)impact(s,{x:o.x,y:o.y,type:5,chain:true},emit)
  }
  function defeated(s){return !s.ants[0].hp||s.ants.slice(1).every(a=>!a.hp)}
@@ -423,7 +453,7 @@
   if(s.phase==='end')return;
   s.time+=dt;
   if(s.phase==='awaken'){
-   if(s.time>=.85){release(s);emit({kind:'fire'})}
+   if(s.time>=(s.ants[s.turn].type===DURIAN?tossTime:.85)){release(s);emit({kind:'fire'})}
   }else if(s.phase==='walk'){
    const k=Math.min(1,s.time/s.duration);
    s.ants[s.turn].x=s.startX+s.steps*k/4;
@@ -457,7 +487,7 @@
     s.phase='settle';s.time=0
    }
   }else if(s.phase==='settle'&&s.time>1.05){
-   s.shots=[];s.time=0;s.ants[s.turn].form=0;
+   s.shots=[];s.time=0;
    if(defeated(s)){s.phase='end';emit({kind:'win'});return}
    if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s)}
    else{
@@ -477,13 +507,12 @@
   }
  }
  function move(s,input,animate=false){
-  if(!Array.isArray(input)||![3,4,5].includes(input.length)||!input.every(Number.isInteger))return false;
-  const [angle,power,type,steps=0,form=0]=input,a=s.ants[s.turn];
-  if(!validForm(a,form))return false;
-  if(angle<15||angle>78||power<10||power>100||!canShoot(a,type,form)||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
+  if(!Array.isArray(input)||![3,4].includes(input.length)||!input.every(Number.isInteger))return false;
+  const [angle,power,type,steps=0]=input,a=s.ants[s.turn];
+  if(angle<15||angle>78||power<10||power>100||!canShoot(a,type)||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
   const x=s.startX+steps/4,[lo,hi]=limits(s,s.turn);
   if(x<lo||x>hi)return false;
-  Object.assign(a,{angle,power,type,form});s.steps=steps;
+  Object.assign(a,{angle,power,type});s.steps=steps;
   if(animate&&steps&&a.x!==x){
    s.phase='walk';s.time=0;s.duration=Math.abs(steps)*.042;return true
   }
@@ -507,7 +536,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,SUN,STORM,MOON,chargeMax,selectForm,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

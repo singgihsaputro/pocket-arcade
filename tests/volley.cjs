@@ -60,7 +60,7 @@ for(const arena of [0,1,2]){
  console.log('PASS arena',arena+1,'wind, craters, ammo, local victory and CPU responses')
 }
 
-assert.equal(V.ULT,13);assert.equal(V.specs.length,19);
+assert.equal(V.ULT,13);assert.equal(V.specs.length,20);
 assert.equal(V.capacity(24),15);
 assert(!V.loadout(['nova'],23));assert(V.loadout(['nova'],24));
 for(const boots of [false,true]){
@@ -123,7 +123,9 @@ assert(V.hit(bridge.s,-11,.6));
 assert.equal(coveredShot(1,52,50,'pencil').events[0].obstacle.hp,0);
 assert.equal(coveredShot(2,78,64,'cap').events[0].obstacle.hp,0);
 assert.equal(coveredShot(2,67,70,'island').events[0].obstacle.hp,1);
-const drums=coveredShot(5,60,64,'barrel');
+const hive=coveredShot(5,63,64,'nectar');
+assert.equal(hive.events.filter(e=>e.chain).length,1);
+const drums=coveredShot(5,54,60,'barrel');
 assert.equal(drums.events.filter(e=>e.chain).length,2,'each drum should burst once');
 const walker=V.create(0,true,V.seeded(1),[[],[]]);
 walker.ants[0].x=walker.startX=-8;
@@ -140,53 +142,46 @@ for(let stage=0;stage<V.stages.length;stage++){
 }
 console.log('PASS • layered maps, breakable props, bridge gaps, chain reactions and room replay');
 
-// Transformations can be previewed and cancelled without committing energy.
-const fresh=()=>V.create(0,true,V.seeded(12),[[],[]]);
-const power=fresh();
-assert(!V.selectForm(power,4));
-assert(V.selectForm(power,V.SUN));assert(V.selectForm(power,0));
-assert.deepEqual(V.shotInput(power),[42,54,0,0]);
-for(const id of [-1,1.5,4,100])assert(!V.move(power,[42,54,0,0,id]));
-power.ants[0].chilled=true;
-assert(V.selectForm(power,V.MOON));assert.equal(power.ants[0].armor,0);
-assert(V.fire(power));assert.equal(power.phase,'awaken');
-assert.equal(power.ants[0].armor,35);assert(!power.ants[0].chilled);
-assert(!V.selectForm(power,V.SUN));assert(!V.fire(power));assert.equal(power.shots.length,0);
-const awaken=simulate(power,1/60);
-assert.equal(awaken.filter(e=>e.kind==='fire').length,1);
-assert.equal(power.ants[0].form,0);assert.equal(power.ants[0].charge,0);
-for(let i=1;i<=3;i++){
- assert(V.move(power,[78,10,0]));simulate(power,1/60);
- assert(!V.move(power,[78,10,0,0,V.MOON]));
- assert(!V.selectForm(power,V.SUN));
- assert(V.move(power,[78,10,0]));simulate(power,1/60);
- assert.equal(power.ants[0].charge,i)
+// Durian is ordinary, finite ammo, even though its ID follows the ultimates.
+{
+ const game={stage:0,seed:12,kits:[[],[]],moves:[]},s=V.duel(game);
+ assert(!V.isUlt(V.DURIAN));
+ assert(!V.move(s,[42,54,0,0,1]));
+ const shot=[42,54,V.DURIAN,0];
+ assert(V.move(s,shot,true));assert.equal(s.phase,'awaken');
+ const events=simulate(s,1/60);
+ assert.equal(events.filter(e=>e.kind==='fire').length,1);
+ assert.equal(events.find(e=>e.kind==='burst').radius,6.2);
+ assert.equal(s.ants[0].ammo[V.DURIAN],1);
+ assert.equal(s.ants[0].mana,50);
+ const replay=V.duel({...game,moves:[shot]});
+ assert.deepEqual(replay.land,s.land);assert.deepEqual(replay.ants,s.ants);
+ const used=V.duel({...game,moves:[[78,10,19],[78,10,0],[78,10,19],[78,10,0]]});
+ assert(!V.move(used,shot));
+ const p=V.launch(s,s.ants[1],50,60,V.DURIAN);p.t=1;
+ s.wind=-1.2;
+ assert(V.at(s,p,1).x<V.at(s,p,1,0).x);
+ assert.equal(V.at(s,{...p,type:4},1).x,V.at(s,p,1,0).x);
+ const preview=V.guide(s,p);
+ s.wind=1.2;
+ assert.deepEqual(V.guide(s,p),preview);
+ const still={...s,wind:0};
+ const end=V.at(s,p,preview.until/.8,0);
+ assert.deepEqual(end,V.predict(still,p));
+ const last=V.at(s,p,preview.until,0);
+ assert(!V.hit(s,last.x,last.y));
+ for(const type of [0,4,7,10,V.DURIAN]){
+  const projectile=V.launch(s,s.ants[1],65,72,type);
+  const guide=V.guide(s,projectile);
+  assert(guide.until>0&&guide.until<=5.6+1e-10);
+  if(type===10)assert(guide.until<=projectile.vy*.08+1/120);
+  const point=V.at(s,projectile,guide.until,0);
+  assert(!V.hit(s,point.x,point.y))
+ }
+ const mid=V.visualShot(s,p,1/120);
+ assert(Math.abs(mid.x-V.at(s,p,1-1/120).x)<1e-10);assert.equal(p.t,1);
 }
-assert(V.move(power,[78,10,0]));simulate(power,1/60);
-assert(V.selectForm(power,V.SUN));
-const storm=fresh();storm.wind=1.3;
-assert(V.selectForm(storm,V.STORM));
-const windless=V.launch(storm,storm.ants[0]);
-assert.equal(V.at(storm,windless,2).x,windless.x0+2*windless.vx);
-const stormBurst=shoot(storm).find(e=>e.kind==='burst');
-assert.equal(stormBurst.radius,V.specs[0].radius*1.35);
-for(const form of [0,V.SUN]){
- const s=V.create(0,false,V.seeded(12),[]);
- assert(V.move(s,[37,57,0,0,form]));
- const e=simulate(s,1/60).find(e=>e.kind==='burst');
- assert.equal(e.damage,form?57:38);
- assert.deepEqual(s.history,[form?[37,57,0,0,form]:[37,57,0,0]]);
-}
-assert(V.replay(0,[],12,[[43,46,7,0,V.SUN]]),'a powered rocket can clear the first stage');
-assert(!V.replay(0,[],12,[[43,46,7,0]]),'same rocket without Solar does not win');
-const comboKits=[['berry'],[]],combo=V.create(0,true,V.seeded(12),comboKits),input=[42,54,1,4,V.STORM];
-assert(V.move(combo,input,true));assert.equal(combo.phase,'walk');
-const sequence=simulate(combo,1/60);
-assert.deepEqual(sequence.slice(0,2).map(e=>e.kind),['awaken','fire']);
-assert.equal(sequence.filter(e=>e.kind==='burst'&&e.form===V.STORM).length,3);
-const synced=V.duel({seed:12,kits:comboKits,stage:0,moves:[input]});
-for(const key of ['turn','ants','cover','land'])assert.deepEqual(combo[key],synced[key]);
-console.log('PASS • transformations, damage, wind, thaw, cooldown, multi-shot and replay');
+console.log('PASS • durian toss, ammo, wind, subframe rendering and duel replay');
 
 // A hit count and the mana balance are reconstructed from normal moves only.
 const drillGame={seed:12,stage:0,kits:[['berry'],['titan']],looks:[{hat:'magic'},{}],moves:[]};
@@ -203,7 +198,7 @@ for(const [i,u] of V.ultimates.entries()){
  const state=V.duel(game),a=state.ants[0],b=state.ants[1];
  assert.equal(a.look.hat,'magic');assert.equal(a.mana,100);assert(V.ready(a));
  assert(!V.move(state,[59,65,V.ULT+(i+1)%6]),'cannot fire another ultimate');
- assert(!V.move(state,[59,65,V.ULT+i,0,V.SUN]),'cannot stack with Solar');
+ assert(!V.move(state,[59,65,V.ULT+i,0,1]),'obsolete fifth field rejected');
  a.hp=50;
  const input=u.calm?[55,61,V.ULT+i]:[59,65,V.ULT+i];
  assert(V.move(state,input));

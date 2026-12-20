@@ -172,7 +172,7 @@ async function room(db,session,op,body){
   const save=await read(db,user);
   if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
   const code=crypto.randomUUID().slice(0,8).toUpperCase();
-  const game={stage:body.stage,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],looks:[save.look],ults:[save.ult],moves:[]};
+  const game={rules:2,stage:body.stage,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],looks:[save.look],ults:[save.ult],moves:[]};
   await db.batch([
    db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(seconds(),user),
    db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires)
@@ -185,6 +185,8 @@ async function room(db,session,op,body){
  const row=await db.prepare('SELECT * FROM reborn_rooms WHERE code=? AND expires>?').bind(code,seconds()).first();
  if(!row)return error(404,'closed');
  const game=JSON.parse(row.game);
+ // Don't replay previous map layouts and obsolete five-field shots under new rules.
+ if(game.rules!==2)return error(404,'closed');
  let seat=row.host===user?0:row.guest===user?1:-1;
  if(op==='room-join'&&seat<0){
   if(row.guest)return error(409,'full');
