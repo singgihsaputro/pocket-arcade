@@ -104,7 +104,7 @@ async function test(){
   const gear=gears[stage];
   assert(V.loadout(gear,stage));
   save=(await a('start',{revision:save.revision,gear,stage})).save;
-  assert.equal(save.stage,stage);
+  assert.equal(save.stage,stage);assert.equal(save.campaignRules,V.campaignRules);
   const seed=save.seed,revision=save.revision;
   const moves=win(stage,gear,seed);
   assert(!V.replay(stage,gear,seed,[[90,100,0]]));
@@ -230,8 +230,14 @@ async function test(){
  assert.equal(replayWin.save.coins,save.coins+20);
  await a('clear',replayBody,409);
  await a('clear',{...replayBody,revision:replayWin.save.revision},400);
+ // A campaign started before the update carries no campaignRules field.
+ const inProgress={cleared:0,gear:['leaf','berry'],best:{},stage:0,seed:12};
+ db.prepare('INSERT INTO reborn_saves VALUES(?,?,?)').bind('two',1,JSON.stringify(inProgress)).run();
+ const oldMoves=[...Array.from({length:4},()=>[78,10,0]),[57,74,V.ULT]];
+ const oldWin=await b('clear',{seed:12,revision:1,moves:oldMoves});
+ assert.equal(oldWin.reward.first,true);
  const legacy={cleared:24,gear:['leaf'],best:{0:2},stage:23,seed:0};
- db.prepare('INSERT INTO reborn_saves VALUES(?,?,?)').bind('two',1,JSON.stringify(legacy)).run();
+ db.prepare('UPDATE reborn_saves SET data=?,revision=1 WHERE subject=?').bind(JSON.stringify(legacy),'two').run();
  const veteran=(await b('session')).save;
  assert.equal(veteran.coins,4180);assert.equal(veteran.best[0],2);
  await b('dress',{revision:1,slot:'hat',item:'cap',buy:true});

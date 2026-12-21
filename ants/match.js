@@ -110,8 +110,8 @@
   return {used,armor:selected.find(i=>i.armor)?.armor||0,selected}
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const rules=3;
- function create(arena=0,duo=false,random=Math.random,gear=null,ult=0,version=rules){
+ const rules=3,campaignRules=4;
+ function create(arena=0,duo=false,random=Math.random,gear=null,ult=0,version=gear!==null&&!duo?campaignRules:rules){
   const campaign=gear!==null&&!duo,stage=stages[arena],count=campaign?stage.enemies:1;
   const width=stage.width;
   const land=Array.from({length:samples+1},(_,i)=>terrain(arena,width*(i/samples-.5),width));
@@ -379,6 +379,13 @@
  }
  // One roll per turn, including multi-shot volleys. Guards never inherit boss odds.
  function botAccuracy(s){
+  if(s.campaign&&s.version>=4){
+   // Share the streak across guards and bosses, including armor damage.
+   if(s.botStreak>=2)return 0;
+   if(s.ants[s.turn].boss)return s.arena<10?.60:s.arena<20?.65:.70;
+   return s.arena<8?.30:s.arena<16?.40:.50
+  }
+  // Preserve the original aim for matches already started on older clients.
   if(s.ants[s.turn].boss)return s.arena<10?.8:s.arena<20?.85:.9;
   return s.arena<8?.5:s.arena<16?.6:.7
  }
@@ -421,7 +428,13 @@
   // Try alternative arcs when a wall, barrel or close opponent spoils a miss.
   const alternatives=options.slice(0,3).map(o=>o.aim);
   for(const delta of [-12,12,-25,25])alternatives.push({...best,power:cap(best.power+delta,10,100)});
-  return alternatives.find(aim=>!wouldHurtPlayer(s,aim))||{angle:78,power:10,type}
+  const fallback={angle:78,power:10,type};
+  if(s.campaign&&s.version>=4){
+   // A short lob can still hurt a player near the shooter. Check it too,
+   // and try going over the player if nearby terrain traps low shots.
+   alternatives.push(fallback,{angle:52,power:100,type},{angle:30,power:100,type},{angle:72,power:95,type})
+  }
+  return alternatives.find(aim=>!wouldHurtPlayer(s,aim))||fallback
  }
  function ready(a){return a.mana>=100&&a.contacts>=2}
  function canShoot(a,type){
@@ -438,6 +451,7 @@
   if(!canShoot(a,a.type))return false;
   if(s.campaign&&!s.turn)s.history.push(shotInput(s));
   s.manaGain=0;
+  if(s.campaign&&s.turn)s.botHit=false;
   if(isUlt(a.type)){a.mana=0;a.contacts=0}
   else if(a.type)a.ammo[a.type]--;
   if(isUlt(a.type)||a.type===DURIAN){
@@ -492,6 +506,7 @@
    if((p.type===2||spec.frost)&&a.hp)a.chilled=true;
    hits.push(i)
   });
+  if(s.campaign&&s.turn&&(damage||blocked))s.botHit=true;
   for(const stem of broken)if(stem.kind==='stem'){
    const hat=s.cover.find(o=>o.hp&&o.kind==='cap'&&o.x===stem.x);
    if(hat){hat.hp=0;broken.push(hat)}
@@ -554,6 +569,8 @@
    }
    if(s.shots.every(p=>p.done)){
     const a=s.ants[s.turn];
+    // Count the complete volley once, after all fragments and pods land.
+    if(s.campaign&&s.turn)s.botStreak=s.botHit?(s.botStreak||0)+1:0;
     if(s.manaGain){
      a.mana=Math.min(100,a.mana+s.manaGain);a.contacts=Math.min(2,a.contacts+1);
      emit({kind:'mana',gain:s.manaGain})
@@ -601,16 +618,16 @@
   }
   return s
  }
- function replay(arena,gear,seed,moves,ult=0){
+ function replay(arena,gear,seed,moves,ult=0,version=campaignRules){
   if(!Array.isArray(moves)||!moves.length||moves.length>64)return false;
-  const s=create(arena,false,seeded(seed),gear,ult);
+  const s=create(arena,false,seeded(seed),gear,ult,version);
   for(const input of moves){
    if(!move(s,input))return false;
    while(s.phase!=='aim'&&s.phase!=='end')step(s,1/60)
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={rules,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={rules,campaignRules,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

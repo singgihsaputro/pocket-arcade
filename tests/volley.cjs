@@ -217,7 +217,7 @@ console.log('PASS • mana credit, cooldown, six ultimates, outfit and online re
 
 // Sweep the whole probability range on an unobstructed range. Use real impacts
 // instead of checking just the random threshold, including multi-berry volleys.
-for(const [stage,expected] of [[1,50],[8,50],[9,60],[16,60],[17,70],[24,70],[5,80],[10,80],[15,85],[20,85],[25,90]]){
+for(const [stage,expected] of [[1,30],[8,30],[9,40],[16,40],[17,50],[24,50],[5,60],[10,60],[15,65],[20,65],[25,70]]){
  let hits=0,short=0,long=0;
  for(let j=0;j<100;j++){
   const s=V.create(stage-1,false,V.seeded(j*33919+13),['leaf']);
@@ -242,9 +242,26 @@ for(const stage of [10,15,20,25]){
  const s=V.create(stage-1,false,V.seeded(12),[]);
  s.turn=1;
  assert(!s.ants[1].boss);
- assert.equal(V.botAccuracy(s),stage<=16?.6:.7,'guards use ordinary accuracy')
+ assert.equal(V.botAccuracy(s),stage<=16?.4:.5,'guards use ordinary accuracy')
 }
 console.log('PASS • campaign accuracy bands, misses, guards and boss odds');
+
+// An armored player gets the same breathing room across different enemies.
+const chain=V.create(24,false,V.seeded(12),[]);
+chain.cover=[];chain.decks=[];chain.land.fill(0);chain.wind=0;
+chain.ants[0].armor=250;chain.ants[0].x=-14;
+for(const [index,turn] of [1,2,chain.ants.length-1].entries()){
+ chain.phase='aim';chain.turn=turn;chain.round=index+2;
+ const actor=chain.ants[turn],armor=chain.ants[0].armor;
+ actor.x=14;chain.random=()=>0;
+ if(index===2)assert.equal(V.botAccuracy(chain),0);
+ Object.assign(actor,V.bot(chain));assert(V.fire(chain));
+ while(chain.phase==='flight')V.step(chain,1/60);
+ assert.equal(chain.ants[0].armor<armor,index<2);
+ assert.equal(chain.botStreak,[1,2,0][index])
+}
+assert.equal(V.botAccuracy(chain),.70,'boss can aim normally again after the miss');
+console.log('PASS • streak protection across guards, armor and a boss berry volley');
 
 let bossHp=0;
 for(const [arena,stage] of V.stages.entries()){
@@ -275,7 +292,8 @@ for(const [arena,stage] of V.stages.entries()){
 }
 console.log('PASS • five campaign bosses, counterplay, cadence and difficulty');
 
-const victory=[...training.slice(0,4),[57,74,V.ULT]];
+assert(V.replay(0,['leaf','berry'],12,[...training.slice(0,4),[57,74,V.ULT]],0,3),'previous campaign aim still validates');
+const victory=[...training.slice(0,4),[49,64,V.ULT]];
 assert(V.replay(0,['leaf','berry'],12,victory));
 assert(!V.replay(0,['leaf','berry'],12,victory,1),'campaign rejects an unequipped ultimate');
 assert(!V.replay(0,['leaf','berry'],12,victory.slice(1)),'insufficient mana');

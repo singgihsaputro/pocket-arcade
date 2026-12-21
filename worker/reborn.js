@@ -144,12 +144,12 @@ export async function reborn(request,env){
   if(op==='start'||op==='duel'){
    if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
    if(op==='start'){
-    save.stage=body.stage;
+    save.stage=body.stage;save.campaignRules=V.campaignRules;
     save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
    }
   }
  }else if(op==='clear'){
-  if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves,save.ult))return error(400,'result');
+  if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves,save.ult,save.campaignRules??3))return error(400,'result');
   const first=save.stage>=save.cleared;
   reward={first,coins:V.prize(save.stage,first)};
   save.coins+=reward.coins;
