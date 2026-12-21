@@ -94,6 +94,7 @@
    <div class="hp rival"><canvas id="face1" width="100" height="100" aria-hidden="true"></canvas><b id="p1">Roux</b><span id="v1"></span><div><i id="h1"></i></div></div>
   </div>
   <div id="notice" role="status"></div>
+  <button id="zoom" title="Zoom">1×</button>
   <button id="map" aria-pressed="false"><canvas id="radar" width="428" height="98"></canvas><span id="mapLabel"></span><b id="range"></b></button>
   <div id="walk">
    <button id="left" aria-label="Walk left (A)" data-id-label="Jalan kiri (A)">◀</button>
@@ -111,10 +112,12 @@
    <button id="fire" class="prime" data-id-text="Tembak">Fire</button>
   </div>
  </section>
+ <button id="skipReplay" hidden data-id-text="↻ TAYANG ULANG · Lewati ›">↻ REPLAY · Skip ›</button>
  <section id="shade" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="heading">
    <small>PERJUANGAN SEMUT REBORN</small><h2 id="heading"></h2><p id="detail"></p>
    <button id="resume" class="prime"></button>
+   <button id="replay" hidden data-id-text="↻ Tonton tembakan terakhir">↻ Watch last shot</button>
    <button id="restart" data-id-text="Ulangi duel">Restart duel</button>
    <button id="leave" data-id-text="Menu utama">Main menu</button>
   </article>

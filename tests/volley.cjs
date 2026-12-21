@@ -91,7 +91,7 @@ function blast(type){
 assert(blast(8).span>16);assert(blast(8).depth>6.7);
 assert(blast(11).span>19);assert(blast(9).depth>blast(8).depth);
 assert.equal(blast(10).events.filter(e=>e.kind==='burst').length,5);
-assert.equal(blast(12).events.filter(e=>e.kind==='burst'||e.kind==='out').length,3);
+assert.equal(blast(12).events.filter(e=>!e.pod&&(e.kind==='burst'||e.kind==='out')).length,3);
 const launchState=V.create(0,true,V.seeded(20));
 const range=type=>V.at(launchState,V.launch(launchState,launchState.ants[0],45,50,type),1).x;
 assert(range(7)>range(0)+2);
@@ -279,3 +279,44 @@ const victory=[...training.slice(0,4),[57,74,V.ULT]];
 assert(V.replay(0,['leaf','berry'],12,victory));
 assert(!V.replay(0,['leaf','berry'],12,victory,1),'campaign rejects an unequipped ultimate');
 assert(!V.replay(0,['leaf','berry'],12,victory.slice(1)),'insufficient mana');
+
+// The animated client, a room resync, and an isolated finishing-shot replay
+// must all resolve the same secondary contacts without granting extra charges.
+for(const [stage,angle,power,kind] of [
+ [0,31,94,'cherry'],[1,30,96,'icicle'],[4,37,98,'cherry'],[4,32,66,'bounce'],[6,68,64,'bounce']
+]){
+ const game={stage,seed:12,kits:[[],[]],rules:V.rules,moves:[[angle,power,0,0]]};
+ const s=V.create(stage,true,V.seeded(12),game.kits);
+ const predicted=V.predict(s,V.launch(s,s.ants[0],angle,power));
+ assert(V.move(s,game.moves[0],true));
+ const copy=structuredClone({...s,random:null});
+ const events=simulate(s,1/60),hit=events.find(e=>e.kind==='burst');
+ assert(Math.hypot(predicted.x-hit.x,predicted.y-hit.y)<.001);
+ assert.equal(events.filter(e=>e.kind==='mana').length,1);
+ assert.equal(s.ants[0].contacts,1);
+ if(kind==='bounce'){
+  assert.equal(events.filter(e=>e.kind==='bounce').length,1);
+  assert(!events.some(e=>e.kind==='drop'));
+ }else{
+  assert.equal(events.filter(e=>e.kind==='drop'&&e.pod===kind).length,1);
+  const drops=events.filter(e=>e.kind==='burst'&&e.pod===kind);
+  assert.equal(drops.length,1);
+  assert.equal(drops[0].type,kind==='cherry'?5:2);
+  assert(drops[0].y<hit.y);
+  if(stage===0)assert(drops[0].damage>0);
+ }
+ simulate(copy,1/60);
+ const replay=V.duel(game);
+ for(const key of ['land','cover','ants']){
+  assert.deepEqual(replay[key],s[key]);assert.deepEqual(copy[key],s[key])
+ }
+ const old=V.duel({...game,rules:2});
+ assert(!old.cover.some(o=>o.anchor!=null||o.spring));
+}
+const spring=V.create(4,true,V.seeded(12),[[],[]]);
+for(const id of [0,1,2,3,5,8,V.DURIAN]){
+ const preview=V.guide(spring,V.launch(spring,spring.ants[0],32,65,id));
+ assert.equal(preview.obstacle.kind,'cap');
+ assert.equal(preview.bounce,id<=3)
+}
+console.log('PASS • hanging hazards, single bounces, room compatibility and isolated playback');

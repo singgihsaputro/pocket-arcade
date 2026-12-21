@@ -110,7 +110,8 @@
   return {used,armor:selected.find(i=>i.armor)?.armor||0,selected}
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- function create(arena=0,duo=false,random=Math.random,gear=null,ult=0){
+ const rules=3;
+ function create(arena=0,duo=false,random=Math.random,gear=null,ult=0,version=rules){
   const campaign=gear!==null&&!duo,stage=stages[arena],count=campaign?stage.enemies:1;
   const width=stage.width;
   const land=Array.from({length:samples+1},(_,i)=>terrain(arena,width*(i/samples-.5),width));
@@ -132,8 +133,10 @@
    }
   }
   for(const a of ants){a.armorType=a.armor;a.ammo[DURIAN]=2}
-  const s={width,arena,duo,campaign,land,cover:[],turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
-  buildCover(s);s.decks=s.cover.filter(o=>o.kind==='deck');
+  const s={version,width,arena,duo,campaign,land,cover:[],turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
+  buildCover(s);
+  if(version>=3)rigArena(s);
+  s.decks=s.cover.filter(o=>o.kind==='deck');
   s.wind=wind(s);begin(s);return s
  }
  function wind(s){return Math.round((s.random()-.5)*26*(s.campaign?stages[s.arena].wind:1))/10}
@@ -223,6 +226,19 @@
    }
   }
  }
+ // A breakable cell supports each pod. Only the fruit itself blocks shots.
+ // Store the support index, so copies used by the CPU never reference live props.
+ function rigArena(s){
+  let count=0;
+  for(const [anchor,o] of s.cover.entries()){
+   if(o.kind==='cap'&&s.arena>=4)o.spring=true;
+   if(o.kind!=='wax'||s.cover[anchor+1]?.kind!=='nectar')continue;
+   const x=o.x,y=o.y-o.h/2-2.1;
+   if(y-ground(s,x)<4||s.cover.some(c=>Math.abs(c.x-x)<c.w/2+.83&&Math.abs(c.y-y)<c.h/2+.85))continue;
+   const kind=(s.arena+count)%2?'icicle':'cherry';
+   s.cover.push({kind,x,y,w:1.58,h:1.7,hp:1,max:1,anchor,slot:count++})
+  }
+ }
  function floor(s,x){
   let y=ground(s,x);
   for(const o of s.decks)if(o.hp&&Math.abs(x-o.x)<=o.w/2)y=Math.max(y,o.y+o.h/2);
@@ -250,7 +266,7 @@
    if(!o.hp)continue;
    const u=Math.abs(x-o.x)*2/o.w,v=(y-o.y)*2/o.h;
    if(u>1||Math.abs(v)>1)continue;
-   if((o.kind==='cap'||o.kind==='island')&&u*u+v*v>1)continue;
+   if((o.anchor!=null||o.kind==='cap'||o.kind==='island')&&u*u+v*v>1)continue;
    if((o.kind==='wax'||o.kind==='nectar')&&2*u+Math.abs(v)>2)continue;
    if(o.kind==='crystal'&&u>Math.min(1,(1-v)*1.32))continue;
    if(o.kind==='pencil'&&u>(1-v)*o.h/2.8)continue;
@@ -329,13 +345,22 @@
   }
   return false
  }
+ // Soft rounds can ricochet once from the top of a spring mushroom.
+ function rebound(s,p,x,y,t){
+  if(p.bounced||p.pod||p.type>3||p.vy-10*t>=0)return;
+  const cap=coverAt(s,x,y);
+  if(!cap?.spring||y<cap.y)return;
+  const lift=cap.y+cap.h/2+.04;
+  return {...p,x,x0:x,y:lift,y0:lift,t:0,bounced:true,
+   vx:(p.vx+s.wind*t)*.88,vy:Math.min(14,6+(10*t-p.vy)*.44)}
+ }
  // Aim assistance stops short of the first estimated contact in still air.
  // Only simulation and AI prediction use the actual wind.
  function guide(s,p){
   for(let j=1;j<=840;j++){
    const t=j/120,q=at(s,p,t,0);
    if(Math.abs(q.x)>s.width/2||hit(s,q.x,q.y)||p.type===10&&t>.1&&p.vy<=10*t)
-    return {until:t*.8,obstacle:coverAt(s,q.x,q.y)}
+    return {until:t*.8,obstacle:coverAt(s,q.x,q.y),bounce:!!rebound(s,p,q.x,q.y,t)}
   }
   return {until:7*.8}
  }
@@ -343,7 +368,12 @@
   let q;
   for(let i=1;i<=840;i++){
    q=at(s,p,i/120);
-   if(Math.abs(q.x)>s.width/2||hit(s,q.x,q.y))break
+   if(Math.abs(q.x)>s.width/2)break;
+   if(hit(s,q.x,q.y)){
+    const next=rebound(s,p,q.x,q.y,i/120);
+    if(next)return predict(s,next);
+    break
+   }
   }
   return q
  }
@@ -436,6 +466,17 @@
     if(o.kind==='barrel'||o.kind==='nectar')chain.push(o)
    }
   }
+  for(const o of s.cover){
+   if(o.anchor==null||!o.hp||s.cover[o.anchor].hp)continue;
+   o.hp=0;broken.push(o)
+  }
+  for(const o of broken){
+   if(o.anchor==null)continue;
+   const vx=cap((o.x-x)*.65+(p.vx||0)*.065,-2.5,2.5);
+   const drop={pod:o.kind,slot:o.slot,type:o.kind==='icicle'?2:5,t:0,x:o.x,x0:o.x,y:o.y,y0:o.y,
+    vx,vy:-.85,chain:true};
+   s.shots.push(drop);emit({kind:'drop',pod:o.kind,x:o.x,y:o.y})
+  }
   let damage=0,blocked=0;
   const enemyPower=stages[s.arena].boss ? .55+.014*s.arena : .53+Math.min(15,s.arena)*.032;
   s.ants.forEach((a,i)=>{
@@ -471,7 +512,7 @@
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
   }
   for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
-  emit({kind:'burst',x,y,radius,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
+  emit({kind:'burst',x,y,pod:p.pod,radius,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
   for(const o of chain)impact(s,{x:o.x,y:o.y,type:5,chain:true},emit)
  }
  function defeated(s){return !s.ants[0].hp||s.ants.slice(1).every(a=>!a.hp)}
@@ -494,14 +535,21 @@
     const steps=Math.ceil(dt*120);
     for(let j=0;j<steps;j++){
      p.t+=dt/steps;Object.assign(p,at(s,p,p.t));
-     if(Math.abs(p.x)>s.width/2||p.t>7){p.done=true;emit({kind:'out'});break}
+     if(Math.abs(p.x)>s.width/2||p.t>7){p.done=true;emit({kind:'out',pod:p.pod});break}
      if(p.type===10&&!p.fragment&&p.t>.1&&p.vy<=10*p.t&&!hit(s,p.x,p.y)){
       for(let k=-2;k<=2;k++){
        s.shots.push({...p,x0:p.x,y0:p.y,vx:p.vx+k*2.35,vy:-.35*Math.abs(k),fragment:true,t:0})
       }
       p.done=true;emit({kind:'split',x:p.x,y:p.y});break
      }
-     if(hit(s,p.x,p.y)){p.done=true;impact(s,p,emit);break}
+     if(hit(s,p.x,p.y)){
+      const next=rebound(s,p,p.x,p.y,p.t);
+      if(next){
+       emit({kind:'bounce',x:p.x,y:p.y});
+       Object.assign(p,next);continue
+      }
+      p.done=true;impact(s,p,emit);break
+     }
     }
    }
    if(s.shots.every(p=>p.done)){
@@ -512,7 +560,7 @@
     }
     s.phase='settle';s.time=0
    }
-  }else if(s.phase==='settle'&&s.time>1.05){
+  }else if(s.phase==='settle'&&s.time>(defeated(s)?1.68:1.05)){
    s.shots=[];s.time=0;
    if(defeated(s)){s.phase='end';emit({kind:'win'});return}
    if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s)}
@@ -545,7 +593,7 @@
   a.x=x;return fire(s)
  }
  function duel(game){
-  const s=create(game.stage,true,seeded(game.seed),game.kits,game.ults||0);
+  const s=create(game.stage,true,seeded(game.seed),game.kits,game.ults||0,game.rules??rules);
   s.ants.forEach((a,i)=>a.look=game.looks?.[i]||{});
   for(const input of game.moves){
    if(!move(s,input))throw Error('Invalid room input');
@@ -562,7 +610,7 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={rules,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

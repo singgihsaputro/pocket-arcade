@@ -19,7 +19,9 @@
   ghost:T('Fades · Follow the sparks','Menghilang · Ikuti kilauan'),
   dash:T('Dashes 6 m every other turn','Lari 6 m tiap 2 ronde')
  };
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const obstacles={
+  cherry:T('Blast cherry','Ceri bom'),icicle:T('Icicle','Es runcing'),
   wax:T('Honeycomb','Sarang madu'),nectar:T('Nectar','Nektar'),
   deck:T('Bridge','Jembatan'),moss:T('Arch','Lengkung'),pillar:T('Pillar','Pilar'),
   cap:T('Mushroom','Jamur'),stem:T('Mushroom','Jamur'),island:T('Island','Pulau'),
@@ -274,7 +276,7 @@
  }
  async function sendShot(){
   const id=++epoch;
-  pending=true;clearTimeout(pollTimer);drag=null;sync(T('Sending shot…','Mengirim tembakan…'));
+  pending=true;clearTimeout(pollTimer);clearGesture();sync(T('Sending shot…','Mengirim tembakan…'));
   try{
    const data=await api('room-fire',{code:room.code,ply,shot:V.shotInput(s)});
    if(id!==epoch)return;
@@ -405,7 +407,7 @@
  function switchScene(lobby){
   window.PAsponsors?.clearResult?.();
   transitioning=!lobby&&menu&&!matchMedia('(prefers-reduced-motion:reduce)').matches?.53:0;
-  stopWalk();menu=lobby;drag=null;dialog='';tick=0;won=false;
+  stopWalk();menu=lobby;clearGesture();lastShot=null;dialog='';tick=0;won=false;
   $('stage').classList.toggle('battle',!lobby);
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=false;
   $('lobby').hidden=$('back').hidden=!lobby;
@@ -502,7 +504,7 @@
  }
  function startWalk(dir){
   if(!active()||stride===dir)return;
-  s.overview=false;stride=dir;takeStep();stepTime=.17
+  clearGesture();s.panX=s.panY=0;s.overview=false;stride=dir;takeStep();stepTime=.17
  }
  for(const [id,dir] of [['left',-1],['right',1]]){
   const b=$(id);
@@ -512,7 +514,7 @@
  }
  addEventListener('keyup',e=>{if(e.code==='KeyA'||e.code==='KeyD')stopWalk()});
  addEventListener('blur',stopWalk);
- $('map').onclick=()=>{s.overview=!s.overview;sync();note(410);canvas.focus()};
+ $('map').onclick=()=>{clearGesture();s.zoom=1;s.panX=s.panY=0;s.overview=!s.overview;sync();note(410);canvas.focus()};
  const map=$('radar'),ctx=map.getContext('2d'),mw=map.width,mh=map.height;
  function radar(){
   const x=v=>10+(v/s.width+.5)*(mw-20),y=h=>V.cap(mh*.72-h*2.42,6,mh-5);
@@ -523,7 +525,7 @@
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(px),y(py),r,0,Math.PI*2);ctx.fill()
   }
   for(const o of s.cover)if(o.hp){
-   ctx.fillStyle=({wax:'#ffcc44',nectar:'#ff7623',barrel:'#ff5141',crystal:'#bcacff',pencil:'#ffcb33',deck:'#f6ba63',crate:'#ff9c4a',cap:'#ff7168',stem:'#fff1bc'})[o.kind]||'#8cda70';
+   ctx.fillStyle=({cherry:'#ff2358',icicle:'#62faff',wax:'#ffcc44',nectar:'#ff7623',barrel:'#ff5141',crystal:'#bcacff',pencil:'#ffcb33',deck:'#f6ba63',crate:'#ff9c4a',cap:o.spring?'#85ffc1':'#ff7168',stem:'#fff1bc'})[o.kind]||'#8cda70';
    const left=x(o.x-o.w/2),top=y(o.y+o.h/2);
    ctx.fillRect(left,top,x(o.x+o.w/2)-left,Math.max(3,y(o.y-o.h/2)-top))
   }
@@ -549,6 +551,8 @@
   $('range').textContent=Number.isFinite(nearest)?Math.round(nearest)+' m':'✓';
   $('fuel').textContent=(s.fuel/4).toFixed(2).replace(/0$/,'').replace(/\.0$/,'')+' m';
   $('fuelBar').style.width=(100*s.fuel/s.budget)+'%';
+  $('zoom').disabled=!active();
+  zoomLabel();
   $('map').setAttribute('aria-pressed',String(!!s.overview));
   $('mapLabel').textContent=s.overview?T('Focus','Fokus'):T('Map','Peta');
   for(const id of ['left','right'])$(id).disabled=!active()||!s.fuel;
@@ -621,6 +625,14 @@
   ulti.title=ultNames[owner.ult]+' (U) · '+T('Enemy +50, terrain +25','Musuh +50, tanah +25');
   $('stage').classList.toggle('awakening',s.phase==='awaken'&&V.isUlt(a.type));
  }
+ function aimValues(a){
+  $('angle').value=Math.round(a.angle);$('power').value=Math.round(a.power);
+  $('av').textContent=Math.round(a.angle)+'°';$('pv').textContent=Math.round(a.power)+'%'
+ }
+ // Dragging only affects the trajectory and aim readouts.
+ function refreshAim(){
+  aimValues(player());radar();notice()
+ }
  function sync(message){
   positionHud();
   const a=player();syncUltimate(a);
@@ -643,8 +655,7 @@
   $('wind').title=T('Wind shifts the shot. Dots show still air.','Angin membelokkan peluru. Titik bidik tanpa angin.');
   $('wind').textContent=s.wind?(s.wind<0?'← ':'→ ')+Math.abs(s.wind).toFixed(1)+' m/s':T('Calm','Tenang');
   $('scores').classList.toggle('danger',s.ants[room?.seat||0].hp<=33);
-  $('angle').value=Math.round(a.angle);$('power').value=Math.round(a.power);
-  $('av').textContent=Math.round(a.angle)+'°';$('pv').textContent=Math.round(a.power)+'%';
+  aimValues(a);
   for(const el of [$('fire'),$('angle'),$('power')])el.disabled=!active();
   weapons.forEach(button=>{
    const i=+button.dataset.shot;
@@ -653,6 +664,10 @@
    button.textContent=names[i]+(i?' ×'+shown.ammo[i]:'');
    icon(button,i)
   });
+  notice(message)
+ }
+ function notice(message){
+  const a=player();
   if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
   if(a.chilled&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
   const rival=s.ants.at(-1);
@@ -662,23 +677,27 @@
   if(V.isUlt(a.type)&&s.phase==='aim')message='✦ '+ultNames[a.ult]+' · '+ultEffects[a.ult];
   if(s.guide?.obstacle&&s.phase==='aim'){
    const o=s.guide.obstacle;
-   message='⊗ '+obstacles[o.kind]+(['barrel','nectar'].includes(o.kind)?T(' · Explosive',' · Meledak'):T(' · Blocks shot',' · Menghalangi'))+'  '+ '◆'.repeat(o.hp)
+   message=s.guide.bounce?T('↗ Mushroom bounce','↗ Pantulan jamur'):
+    o.anchor!=null?'↓ '+obstacles[o.kind]+T(' · Shoot to drop',' · Tembak agar jatuh'):
+    '⊗ '+obstacles[o.kind]+(['barrel','nectar'].includes(o.kind)?T(' · Explosive',' · Meledak'):T(' · Blocks shot',' · Menghalangi'))+'  '+ '◆'.repeat(o.hp)
   }
   if(s.intro)message='♛ '+rival.boss.name+' · '+bossTips[rival.boss.id];
+  $('notice').classList.toggle('special',!!s.guide?.bounce||s.guide?.obstacle?.anchor!=null);
   $('notice').classList.toggle('obstructed',!s.intro&&!!s.guide?.obstacle&&s.phase==='aim');
   $('notice').textContent=message||(s.phase==='bot'?T('Enemy ','Musuh ')+s.turn+T(' is aiming…',' membidik…'):s.phase==='flight'?T('In flight!','Meluncur!'):
    (s.turn?'Roux':'Pip')+T(' · Drag to aim',' · Geser untuk membidik'))
  }
  function popup(type){
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=true;
-  stopWalk();drag=null;dialog=type;$('shade').hidden=false;
+  stopWalk();clearGesture();dialog=type;$('shade').hidden=false;
   window.PAsponsors?.result($('leave'),type==='end'&&!room);
   const help=type==='help',end=type==='end',account=type==='account';
+  $('replay').hidden=!end||!lastShot;
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
   $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Earn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim, adjust power and fire. The dotted guide shows only 80% of the estimated flight. Watch for cover warnings. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nEach kit carries two explosive durians. Hit amber nectar to blow open a honeycomb. The guide and map ignore wind. Check the arrow and speed each round. Higher arcs drift further.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Kemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser untuk membidik dan atur tenaga. Titik bidik hanya menunjukkan 80% perkiraan lintasan. Perhatikan peringatan penghalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSetiap pemain bisa melempar dua durian eksplosif. Bidik nektar jingga untuk meledakkan sarang madu. Garis bidik dan peta mengabaikan angin. Cek arah dan kecepatan tiap ronde. Makin lama di udara, makin jauh peluru terbawa angin.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+   'Earn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim. Pinch to zoom and slide two fingers to pan. Tap the zoom level to cycle views. The dotted guide shows only 80% of the estimated flight. Watch for cover warnings. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nEach kit carries two explosive durians. Hit amber nectar to blow open a honeycomb. Shoot a hanging cherry or icicle to drop it. Seeds, berries, frost and sap bounce once off mushrooms marked with arrows. The guide and map ignore wind. Check the arrow and speed each round. Higher arcs drift further.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Kemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser satu jari untuk membidik. Cubit untuk mengatur zoom dan geser dua jari untuk menggeser kamera. Ketuk angka zoom untuk mengganti jarak pandang. Titik bidik hanya menunjukkan 80% perkiraan lintasan. Perhatikan peringatan penghalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSetiap pemain bisa melempar dua durian eksplosif. Bidik nektar jingga untuk meledakkan sarang madu. Tembak ceri atau es gantung agar jatuh. Biji, beri, es dan getah memantul sekali di atas jamur bertanda panah. Garis bidik dan peta mengabaikan angin. Cek arah dan kecepatan tiap ronde. Makin lama di udara, makin jauh peluru terbawa angin.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -744,8 +763,63 @@
  function onLaunch(){
   event({kind:s.phase==='awaken'?'awaken':'fire'})
  }
+ // Only the presentation clock slows down. All clients and the Worker
+ // still advance the exact same fixed-step trajectory.
+ let lastShot=null,replay=null;
+ function tempo(state,dt){
+  if(reduced)return 1;
+  if(state.phase!=='flight'){
+   const heavy=state.phase==='settle'&&state.time<.09&&state.impact;
+   return heavy ? .48 : 1
+  }
+  let near=false;
+  for(const p of state.shots){
+   if(p.done)continue;
+   const q=V.at(state,p,p.t+.14);
+   for(let i=state.turn?0:1;i<(state.turn?1:state.ants.length);i++){
+    const a=state.ants[i];
+    if(!a.hp||Math.abs(q.x-a.x)>3*a.scale)continue;
+    const y=V.bodyY(state,a);
+    const dist=Math.hypot(q.x-a.x,q.y-y);
+    if(dist<2.3*a.scale&&dist<Math.hypot(p.x-a.x,p.y-y)){near=true;break}
+   }
+   if(near)break
+  }
+  state.closeUp+=(+near-state.closeUp)*(1-Math.exp(-dt*16));
+  return 1-state.closeUp*.53
+ }
+ function shotFx(state,e){
+  if(e.kind==='fire'){
+   state.impact=false;state.closeUp=0;launchSound(state.ants[state.turn].type)
+  }
+  if(e.kind==='burst'){
+   if(e.hits.length||e.radius>=5)state.impact=true;
+   impactSound(e)
+  }
+  if(e.kind==='bounce'){voice(240,1150,.21,.15,0,'triangle');note(820,.12,.37,.09)}
+  if(e.kind==='drop')voice(e.pod==='cherry'?660:1250,145,.41,.15,0,'sine');
+  view.event(state,e)
+ }
+ // A replay is a disposable copy of the final volley. It cannot reach
+ // record(), sendShot(), turn polling, or the live match event handler.
+ $('replay').onclick=()=>{
+  if(dialog!=='end'||!lastShot||replay)return;
+  replay=structuredClone(lastShot);tick=0;
+  view.reset(replay,false);replay.intro=0;shotFx(replay,{kind:'fire'});
+  $('shade').hidden=true;$('stage').classList.add('replaying');
+  $('skipReplay').hidden=false;$('skipReplay').focus()
+ };
+ function finishReplay(){
+  if(!replay)return;
+  replay=null;tick=0;$('stage').classList.remove('replaying');
+  $('skipReplay').hidden=true;$('shade').hidden=false;$('replay').focus();
+  view.reset(s,false);s.intro=0;view.render(s,time,0)
+ }
+ $('skipReplay').onclick=finishReplay;
  function event(e){
-  view.event(s,e);
+  shotFx(s,e);
+  if(e.kind==='bounce')sync(T('↗ Ricochet!','↗ Memantul!'));
+
   if(e.kind==='awaken'){
    stopWalk();s.overview=false;
    if(player().type===V.DURIAN){
@@ -757,7 +831,11 @@
    sync('✦ '+ultNames[player().ult].toUpperCase()+' ✦')
   }
   if(e.kind==='split'){note(960,.22,.46);note(1250,.22,.51,.05)}
-  if(e.kind==='fire'){stopWalk();s.overview=false;launchSound(player().type);sync(T('In flight!','Meluncur!'))}
+  if(e.kind==='fire'){
+   stopWalk();clearGesture();s.overview=false;
+   lastShot=typeof structuredClone==='function'?structuredClone({...s,random:null}):null;
+   sync(T('In flight!','Meluncur!'))
+  }
   if(e.kind==='burst'){
    if(e.damage||e.blocked){
     const pop=document.createElement('b'),spot=view.screen(e.x,e.y+1.7);
@@ -768,35 +846,89 @@
     pop.style.color=e.type===2?'#cafaff':e.type===3?'#80ffae':'#ffde52';
     $('hud').appendChild(pop);setTimeout(()=>pop.remove(),930)
    }
-   impactSound(e);
    if(e.broken.length)voice(242,52,.19,.15,0,'triangle');
-   sync(e.blocked?'⛨ −'+e.blocked+' · −'+e.damage+' HP':e.damage?'−'+e.damage+' HP':e.chain?T('Chain blast!','Ledakan berantai!'):e.broken.length?T('Cover destroyed!','Penghalang hancur!'):e.obstacle?obstacles[e.obstacle.kind]+' · ◆'.repeat(e.obstacle.hp):T('Blocked by terrain','Terhalang tanah'))
+   const dropped=e.broken.find(o=>o.anchor!=null);
+   sync(dropped?'↓ '+obstacles[dropped.kind]:e.blocked?'⛨ −'+e.blocked+' · −'+e.damage+' HP':e.damage?'−'+e.damage+' HP':e.chain?T('Chain blast!','Ledakan berantai!'):e.broken.length?T('Cover destroyed!','Penghalang hancur!'):e.obstacle?obstacles[e.obstacle.kind]+' · ◆'.repeat(e.obstacle.hp):T('Blocked by terrain','Terhalang tanah'))
   }
   if(e.kind==='mana'&&myTurn()&&(!s.turn||duo)){
    sync();if(V.ready(player()))note(990,.21,1.38,.14)
   }
   if(e.kind==='out')sync(T('Out of range','Keluar arena'));
-  if(e.kind==='turn'){sync();note(550);if(myTurn()&&player().hp<=33){note(135,.23,.49,.1);note(114,.21,.48,.29)}if(room){if(ply>=120)popup('draw');else schedule(100)}}
+  if(e.kind==='turn'){
+   clearGesture();s.panX=s.panY=0;
+   if(duo&&!room)s.zoom=1;
+   sync();note(550);
+   if(myTurn()&&player().hp<=33){note(135,.23,.49,.1);note(114,.21,.48,.29)}
+   if(room){if(ply>=120)popup('draw');else schedule(100)}
+  }
   if(e.kind==='win'){
    sync(duo?T('Duel complete','Duel selesai'):s.turn?T('Defeat','Kalah'):T('Victory','Menang'));
    ((room?!myTurn():!duo&&s.turn)?[392,330,262,196]:[330,440,554,660]).forEach((n,i)=>note(n,.25,1.04,i*.11));popup('end');if(!duo&&!s.turn)record()
   }
  }
- $('fire').onclick=()=>{if(active()&&room){sendShot();return}if(active()&&V.fire(s)){drag=null;onLaunch();canvas.focus()}};
- for(const el of [$('angle'),$('power')])el.oninput=()=>{if(active()){player()[el.id]=+el.value;sync()}};
+ $('fire').onclick=()=>{if(active()&&room){sendShot();return}if(active()&&V.fire(s)){clearGesture();onLaunch();canvas.focus()}};
+ for(const el of [$('angle'),$('power')])el.oninput=()=>{if(active()){player()[el.id]=+el.value;refreshAim()}};
  weapons.forEach(b=>b.onclick=()=>{
   const i=+b.dataset.shot;
   if(active()&&player().ammo[i]){
    player().type=i;setPicker(false);sync();note(440+i*58);canvas.focus()
   }
  });
- function aim(e){
-  if(!active()||transitioning>0||e.pointerId!==drag)return;
-  const a=player(),pos=view.point(e.clientX,e.clientY);
-  const dx=(pos.x-a.x)*(s.turn?-1:1),dy=pos.y-V.floor(s,a.x)-1;
-  if(dx<.1)return;
-  a.angle=V.cap(Math.round(Math.atan2(dy,dx)*180/Math.PI),15,78);
-  a.power=V.cap(Math.round(Math.hypot(dx,dy)*(s.overview?2.5:10)),10,100);sync()
+ const pointers=new Map();
+ let pinch=null,dirty=false;
+ function clearGesture(){
+  pointers.clear();drag=pinch=null;dirty=false
+ }
+ function zoomLabel(){
+  const label=Number((s.zoom||1).toFixed(2))+'×';
+  $('zoom').textContent=label;$('zoom').setAttribute('aria-label','Zoom '+label)
+ }
+ function setZoom(value){
+  if(!active())return;
+  const wasWide=s.overview;
+  s.overview=false;s.zoom=V.cap(value,.55,1.65);
+  if(wasWide)sync();else zoomLabel()
+ }
+ $('zoom').onclick=()=>{
+  clearGesture();s.panX=s.panY=0;
+  const z=s.zoom||1;
+  setZoom(s.overview?1:z<1?1:z<1.35?1.4:.7);canvas.focus()
+ };
+ canvas.addEventListener('wheel',e=>{
+  if(!active()||e.ctrlKey||e.metaKey)return;
+  e.preventDefault();setZoom((s.zoom||1)*Math.exp(-e.deltaY*.0014))
+ },{passive:false});
+ function pair(){
+  const [a,b]=pointers.values();
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))}
+ }
+ function applyGesture(){
+  dirty=false;
+  if(!active()||transitioning>0)return;
+  if(pinch&&pointers.size===2){
+   const q=pair(),unit=pinch.unit*pinch.zoom;
+   setZoom(pinch.zoom*q.d/pinch.d);
+   s.panX=V.cap(pinch.panX+(pinch.x-q.x)*unit/s.zoom,-s.width,s.width);
+   s.panY=V.cap(pinch.panY+(q.y-pinch.y)*unit/s.zoom,-9,27);
+   return
+  }
+  const p=drag&&pointers.get(drag.id);
+  if(!p)return;
+  const a=player(),dir=s.turn?-1:1;
+  let angle,power;
+  if(drag.touch){
+   // Relative aiming keeps the target visible above the player's thumb.
+   const dx=p.x-drag.x,dy=p.y-drag.y;
+   if(Math.hypot(dx,dy)<4)return;
+   angle=drag.angle-dy*.32;power=drag.power+dir*dx*.4
+  }else{
+   const pos=view.point(p.x,p.y),dx=(pos.x-a.x)*dir,dy=pos.y-V.floor(s,a.x)-1;
+   if(dx<.1)return;
+   angle=Math.atan2(dy,dx)*180/Math.PI;
+   power=Math.hypot(dx,dy)*(s.overview?2.5:10)
+  }
+  angle=V.cap(Math.round(angle),15,78);power=V.cap(Math.round(power),10,100);
+  if(a.angle!==angle||a.power!==power){a.angle=angle;a.power=power;refreshAim()}
  }
  // Skip the entrance immediately on any battle input, before changing the shot.
  function skipIntro(){
@@ -804,9 +936,33 @@
  }
  addEventListener('pointerdown',skipIntro,true);
  addEventListener('keydown',skipIntro,true);
- canvas.onpointerdown=e=>{if(active()){drag=e.pointerId;canvas.setPointerCapture(drag);aim(e)}};
- canvas.onpointermove=aim;canvas.onlostpointercapture=()=>drag=null;
+ canvas.onpointerdown=e=>{
+  if(!active()||pointers.size>=2||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);
+  const point={x:e.clientX,y:e.clientY};
+  pointers.set(e.pointerId,point);
+  if(pointers.size===1){
+   drag={id:e.pointerId,...point,angle:player().angle,power:player().power,touch:e.pointerType==='touch'};
+   dirty=!drag.touch
+  }else{
+   if(drag){player().angle=drag.angle;player().power=drag.power}
+   const unit=s.overview?11/canvas.clientWidth:Math.abs(view.point(0,0).x-view.point(1,0).x);
+   pinch={...pair(),unit,panX:s.panX||0,panY:s.panY||0,zoom:s.zoom||1};
+   drag=null;refreshAim()
+  }
+ };
+ canvas.onpointermove=e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});dirty=true
+ };
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!pointers.has(e.pointerId))return;
+  if(dirty&&e.type==='pointerup')applyGesture();
+  clearGesture()
+ };
+ addEventListener('blur',clearGesture);
  addEventListener('keydown',e=>{
+  if(replay){if(e.key==='Escape')finishReplay();return}
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.key==='Escape'&&!e.repeat){
    if($('ammo').getAttribute('aria-expanded')==='true'){setPicker(false);$('ammo').focus();return}
@@ -827,13 +983,25 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!menu&&!dialog&&!room)popup('pause')});
  function frame(now){
   if(window.PAaccess?.locked){previous=now;requestAnimationFrame(frame);return}
-  const dt=Math.min(.05,(now-previous)/1000);previous=now;
+  const raw=(now-previous)/1000,dt=Math.min(.08,raw);previous=now;
+  if(document.hidden){requestAnimationFrame(frame);return}
+  if(replay){
+   time+=dt;tick+=dt*tempo(replay,dt)*(reduced?1:.86);
+   while(tick>=1/60&&replay.phase!=='end'){
+    V.step(replay,1/60,e=>shotFx(replay,e));tick-=1/60
+   }
+   if(replay.phase==='end')finishReplay();
+   else view.render(replay,time,dt,tick);
+   requestAnimationFrame(frame);return
+  }
   if(!dialog||dialog==='shop'){
    time+=dt;transitioning=Math.max(0,transitioning-dt);
    if(!menu){
     if(s.intro){s.intro=Math.max(0,s.intro-dt);if(!s.intro){transitioning=.53;sync()}}
     if(stride){stepTime-=dt;if(stepTime<=0){takeStep();stepTime=.052}}
-    tick+=dt;
+    view.budget(raw);
+    if(dirty)applyGesture();
+    tick+=dt*tempo(s,dt);
     while(tick>=1/60&&!dialog){V.step(s,1/60,event);tick-=1/60}
     if(['flight','walk'].includes(s.phase)&&Math.floor(time*25)!==Math.floor((time-dt)*25))radar();
     if(s.phase==='bot'&&Math.floor(time*10)!==Math.floor((time-dt)*10))sync()

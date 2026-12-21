@@ -398,3 +398,21 @@ article #detail{overflow-wrap:anywhere}
  #mana{font:700 10px system-ui}
  #ammo{font-size:10px}
 }
+
+#zoom,#skipReplay{position:absolute;background:var(--glass);border:var(--line);color:var(--mint);box-shadow:0 4px 12px #001b332e}
+#zoom{top:85px;right:calc(3vw + clamp(180px,21vw,252px) + 7px);height:44px;min-width:48px;font-size:12px}
+#notice.special{background:#103b3bea;border-color:#67ffc2;color:#9effdf}
+#hud.watching #zoom,.replaying :is(header,#hud){display:none}
+#replay{color:var(--mint);min-height:42px}
+#skipReplay{right:16px;bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;min-height:44px;padding:0 16px}
+@media(max-width:950px),(max-height:610px){
+ #zoom{top:calc(var(--top) + 42px);right:calc(min(42vw,165px) + 12px);width:42px;height:40px;min-width:0;padding:0;border-radius:12px;font-size:11px}
+ .tune input{touch-action:none}
+}
+@media(max-width:345px){
+ #map{width:36vw}
+ #zoom{right:calc(36vw + 11px);width:38px;font-size:10px}
+}
+@media(min-width:570px) and (max-width:950px),(min-width:570px) and (max-height:610px){
+ #notice{max-width:calc(100vw - 456px)}
+}
