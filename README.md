@@ -32,9 +32,11 @@ Each arena has a second layer of breakable cover. A warning identifies cover in 
 
 The 25 arenas span 52–80 m and have up to four opponents. Each first clear unlocks equipment, an ultimate or extra capacity. Energy starts at 4 and grows to 15. Every loadout includes unlimited seeds, two durians, one rocket and one big bomb. Later stages unlock drill, cluster, quake and Nova shots. Equip one armor at a time alongside extra shots and passive bonuses. The Worker saves completed stages, best shot counts and equipment to D1. A new match starts fresh. The game requires WebGL and a connection. Three.js 0.160.1 is distributed with its MIT license in `ants/THREE-LICENSE.txt`.
 
-### Online friend duels
+### Online duels
 
-After Google sign-in, pick an unlocked arena and open **Online**. **Create room** makes a private eight-character code. Share it or copy the invite link. The other player signs in to a separate Google account and chooses **Join room**. After a reload, use the same link and join again to restore the match. A guest can play the host’s arena without unlocking it in their campaign.
+After Google sign-in, open **Online** and choose **Find a player** to duel whoever else is searching, with no room or code. The duel starts as soon as a second player searches. The arena is drawn from the stages both players have unlocked, and the player who searched first shoots first. The search keeps running while the tab is open: each poll keeps it in the queue for 30 seconds, so a closed or hidden tab drops out, and a hidden tab rejoins the queue when it is shown again. **Back** cancels the search. At the end of a matched duel, **Find another player** searches again. Match rooms cannot be joined by code.
+
+To play a friend instead, pick an unlocked arena and open **Online**. **Create room** makes a private eight-character code. Share it or copy the invite link. The other player signs in to a separate Google account and chooses **Join room**. After a reload, use the same link and join again to restore the match. A guest can play the host’s arena without unlocking it in their campaign.
 
 Each seat uses its account’s saved loadout at entry. The Worker checks each shot against the prior moves, then uses a conditional update so competing requests cannot spend the same turn. Clients poll the room during play and animate shots locally. Room responses omit emails and Google identifiers. D1 keeps the room in `reborn_rooms` for an hour after creation, joining or the last move. Leaving during play closes it. Clearing a duel never grants campaign items.
 
@@ -197,7 +199,7 @@ To deploy from your own computer instead, run `npx wrangler login`, then `npx wr
 
 Open `/analytics?game=reborn` with the existing Worker analytics credentials. Select a Google email to filter the totals and timeline by account. Dates use WIB. This view is independent of the self-reported arcade addresses and their CSV.
 
-The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, saved guest wins, local duel starts, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
+The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, saved guest wins, local duel starts, quick-match searches and matches, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
 
 The new D1 tables are created on first use. `reborn_members` holds the Google subject, latest verified email and last activity time. `reborn_activity` references a numeric member ID and stores the time, action, optional stage and shot count. Analytics excludes events older than 30 days and the daily Worker cron at 00:15 WIB removes expired rows and inactive analytics profiles. To remove a profile and its related history early, delete its row from `reborn_members` using its numeric ID. This does not remove saves or revoke existing sessions.
 

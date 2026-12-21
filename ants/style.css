@@ -196,7 +196,16 @@ h1 em{display:inline-block;font-size:1.14em;letter-spacing:.015em}
 #online{color:var(--gold)}
 #rooms{position:absolute;inset:0;background:#031528bd;display:grid;place-items:center;z-index:6;backdrop-filter:blur(7px)}
 #rooms article{overflow-wrap:anywhere;gap:14px}
-#findRoom,#waiting{display:grid;gap:12px;justify-items:stretch}
+#findRoom,#waiting,#searching{display:grid;gap:12px;justify-items:stretch}
+#findRoom .or{margin:6px 0 -4px;font-size:13px;opacity:.75}
+#host{background:#ffffff14;color:#fff;border:var(--line)}
+#searching{justify-items:center}
+#searchTime{font:700 24px/1 monospace;color:var(--gold)}
+.radar{width:86px;height:86px;border-radius:50%;border:2px solid var(--mint);position:relative;box-shadow:0 0 0 0 #6ff7d466;animation:radar 1.6s ease-out infinite}
+.radar::after{content:'';position:absolute;inset:12px;border-radius:50%;background:conic-gradient(from 0deg,#6ff7d400,#6ff7d4aa);animation:spin 1.6s linear infinite}
+@keyframes radar{to{box-shadow:0 0 0 22px #6ff7d400}}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.radar,.radar::after{animation:none}}
 #findRoom label{margin-top:10px;font-size:13px}
 #code,#inviteCode{font:700 clamp(20px,6vw,30px) monospace;letter-spacing:.14em;text-align:center;user-select:text;color:var(--gold);text-transform:uppercase}
 #code{background:#091a2b;height:52px;border:var(--line);border-radius:12px}

@@ -129,7 +129,7 @@ const actions = {
   login: 'Login Google', resume: 'Buka kembali game', logout: 'Keluar akun',
   start: 'Mulai kampanye', clear: 'Menang kampanye', claim: 'Simpan kemenangan tamu', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
   duel: 'Mulai duel lokal', 'room-create': 'Buat room', 'room-join': 'Gabung room',
-  'room-fire': 'Tembakan online', 'room-leave': 'Keluar room',
+  'room-fire': 'Tembakan online', 'room-leave': 'Keluar room', 'room-match': 'Cari lawan online',
 };
 function jakarta(seconds) {
   if (seconds == null) return '—';

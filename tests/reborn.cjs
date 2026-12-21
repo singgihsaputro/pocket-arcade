@@ -266,6 +266,40 @@ async function test(){
  const statsPage=await stats.text();assert.equal(stats.status,200);
  assert(statsPage.includes('Corong pengunjung')&&statsPage.includes('Iklan Meta')&&statsPage.includes('Simpan kemenangan tamu'));
  console.log('PASS guest win saved after sign-in once, funnel counts by source and the analytics funnel');
+ // Quick match: the first searcher waits in an open match room, the next one takes it.
+ const q=player();
+ await q('login',{credential:await jwt((await q('session')).nonce,{sub:'five',email:'five@example.com'})});
+ const qRooms=()=>db.prepare('SELECT code,host,guest,expires FROM reborn_rooms').all().results;
+ const qNow=()=>Math.floor(Date.now()/1000);
+ const qFirst=await a('room-match');
+ assert.equal(qFirst.seat,0);assert.equal(qFirst.game.kits.length,1);assert.equal(qFirst.game.match,true);
+ const qSecond=await a('room-match');assert.notEqual(qSecond.code,qFirst.code);
+ assert.equal(qRooms().filter(r=>r.host==='one'&&!r.guest).length,1,'one search per player');
+ await a('room-get',{code:qFirst.code},404);
+ await q('room-join',{code:qSecond.code},403);
+ const qMatched=await b('room-match');
+ assert.equal(qMatched.code,qSecond.code);assert.equal(qMatched.seat,1);assert.equal(qMatched.game.kits.length,2);
+ const qHost=await a('room-get',{code:qSecond.code});
+ assert.equal(qHost.seat,0);assert.equal(qHost.game.stage,qMatched.game.stage);
+ assert(qMatched.game.stage<=Math.min(V.stages.length-1,(await a('session')).save.cleared,(await b('session')).save.cleared));
+ assert.equal(V.duel(qHost.game).phase,'aim');
+ await a('room-fire',{code:qSecond.code,ply:0,shot:[45,50,0]});
+ // A friend room is never matched, and a search left unpolled drops out of the queue.
+ const qFriend=await q('room-create',{stage:0});
+ const qLone=await visitor('room-match');assert.equal(qLone.seat,0);assert.notEqual(qLone.code,qFriend.code);
+ assert(qRooms().find(r=>r.code===qLone.code).expires<=qNow()+30);
+ db.prepare('UPDATE reborn_rooms SET expires=? WHERE code=?').bind(qNow()-1,qLone.code).run();
+ const qWaiting=await q('room-match');assert.equal(qWaiting.seat,0);
+ await visitor('room-get',{code:qLone.code},404);
+ // Polling keeps a search open; the arena stays within both players' unlocked stages.
+ db.prepare('UPDATE reborn_rooms SET expires=? WHERE code=?').bind(qNow()+2,qWaiting.code).run();
+ await q('room-get',{code:qWaiting.code});
+ assert(qRooms().find(r=>r.code===qWaiting.code).expires>=qNow()+29);
+ const qPair=await visitor('room-match');
+ assert.equal(qPair.code,qWaiting.code);assert.equal(qPair.game.stage,0,'stage 1 is the only arena the new player has');
+ await q('room-leave',{code:qWaiting.code});await visitor('room-get',{code:qWaiting.code},404);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM reborn_activity WHERE kind='room-match'").first().n,6);
+ console.log('PASS quick match queue, one search per player, friend rooms kept private, dropped searches and shared arenas');
  global.fetch=oldFetch;
  console.log('PASS Google token checks, sessions, 9 victories, gear, replay, conflicts and account isolation')
 }

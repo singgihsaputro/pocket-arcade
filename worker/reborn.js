@@ -184,9 +184,41 @@ export async function reborn(request,env){
 }
 // A room stores only a seed, two loadouts and the accepted inputs. Neither peer
 // supplies the score, the wind, or the outcome. A revision admits one move at a time.
+// Quick match: a player who finds no one waiting opens a match room and polls it. Each poll keeps it
+// open for another WAIT seconds, so a closed tab drops out of the queue. The next player to search
+// takes the oldest open match room; the arena is drawn from the stages both players have unlocked.
+const WAIT=30;
+function seatGuest(game,guest){
+ game.kits.push(guest.gear);game.looks??=[{}];game.looks.push(guest.look);
+ game.ults??=[0];game.ults.push(guest.ult)
+}
+async function match(db,session,expires){
+ const user=session.subject,now=seconds(),save=await read(db,user);
+ await db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(now,user).run();
+ const {results}=await db.prepare(`SELECT code,host,game FROM reborn_rooms WHERE guest IS NULL AND host<>? AND expires>?
+  AND json_extract(game,'$.match')=1 ORDER BY rowid LIMIT 5`).bind(user,now).all();
+ for(const row of results){
+  const game=JSON.parse(row.game);
+  if(game.rules!==V.rules)continue;
+  const host=await read(db,row.host);
+  game.stage=crypto.getRandomValues(new Uint32Array(1))[0]%(Math.min(V.stages.length-1,host.cleared,save.cleared)+1);
+  seatGuest(game,save);
+  const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL AND expires>?')
+   .bind(user,JSON.stringify(game),expires,row.code,now).run();
+  if(!joined.meta.changes)continue;
+  await track(db,session,'room-match',game.stage);
+  return reply({code:row.code,seat:1,game})
+ }
+ const code=crypto.randomUUID().slice(0,8).toUpperCase();
+ const game={rules:V.rules,match:true,stage:0,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],looks:[save.look],ults:[save.ult],moves:[]};
+ await db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),now+WAIT).run();
+ await track(db,session,'room-match');
+ return reply({code,seat:0,game})
+}
 async function room(db,session,op,body){
  const user=session.subject;
  const expires=seconds()+3600;
+ if(op==='room-match')return match(db,session,expires);
  if(op==='room-create'){
   const save=await read(db,user);
   if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
@@ -209,9 +241,8 @@ async function room(db,session,op,body){
  let seat=row.host===user?0:row.guest===user?1:-1;
  if(op==='room-join'&&seat<0){
   if(row.guest)return error(409,'full');
-  const guest=await read(db,user);
-  game.kits.push(guest.gear);game.looks??=[{}];game.looks.push(guest.look);
-  game.ults??=[0];game.ults.push(guest.ult);seat=1;
+  if(game.match)return error(403,'private');
+  seatGuest(game,await read(db,user));seat=1;
   const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL')
    .bind(user,JSON.stringify(game),expires,code).run();
   if(!joined.meta.changes)return error(409,'full');
@@ -230,6 +261,8 @@ async function room(db,session,op,body){
    .bind(JSON.stringify(game),expires,code,row.revision).run();
   if(!changed.meta.changes)return error(409,'turn');
   await track(db,session,op,game.stage)
+ }else if(op==='room-get'&&game.match&&!row.guest&&seat===0){
+  await db.prepare('UPDATE reborn_rooms SET expires=? WHERE code=? AND guest IS NULL').bind(seconds()+WAIT,code).run()
  }else if(op!=='room-get'&&op!=='room-join')return error(404,'route');
  return reply({code,seat,game})
 }

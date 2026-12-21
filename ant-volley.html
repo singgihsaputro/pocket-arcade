@@ -63,12 +63,18 @@
  <section id="rooms" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
    <small>1 VS 1 · ONLINE</small>
-   <h2 id="onlineTitle" data-id-text="Duel teman">Friend duel</h2>
+   <h2 id="onlineTitle" data-id-text="Duel online">Online duel</h2>
    <div id="findRoom">
-    <button class="prime" id="host" data-id-text="Buat room">Create room</button>
+    <button class="prime" id="match" data-id-text="⚡ Cari lawan">⚡ Find a player</button>
+    <p class="or" data-id-text="atau main dengan teman">or play a friend</p>
+    <button id="host" data-id-text="Buat room">Create room</button>
     <label for="code" data-id-text="Atau masukkan kode teman">Or enter a friend's code</label>
     <input id="code" maxlength="8" placeholder="A1B2C3D4" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <button id="join" data-id-text="Gabung">Join room</button>
+   </div>
+   <div id="searching" hidden>
+    <i class="radar" aria-hidden="true"></i>
+    <strong id="searchTime">0:00</strong>
    </div>
    <div id="waiting" hidden>
     <small data-id-text="KODE ROOM">ROOM CODE</small>

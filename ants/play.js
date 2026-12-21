@@ -129,7 +129,7 @@
   $('message').textContent={
    win:T('Sign in with Google to save your stage 1 win and unlock stage 2.','Masuk dengan Google untuk menyimpan kemenangan stage 1 dan membuka stage 2.'),
    kit:T('Sign in to choose your loadout and outfits and earn coins.','Masuk untuk memilih perlengkapan, kostum, dan mengumpulkan koin.'),
-   online:T('Sign in to duel your friends online.','Masuk untuk duel online dengan teman.'),
+   online:T('Sign in to duel other players online.','Masuk untuk duel online melawan pemain lain.'),
    save:T('Sign in to save progress and unlock all 25 stages.','Masuk untuk menyimpan progres dan membuka ke-25 stage.')
   }[why]+privacy;
   $('setup').hidden=true;$('auth').hidden=false;$('guestNote').hidden=true;$('guest').hidden=false;
@@ -251,15 +251,22 @@
  const invite=()=>location.origin+location.pathname+'#room='+room.code;
  function showRoom(){
   dialog='room';$('lobby').inert=document.querySelector('header').inert=true;
-  $('rooms').hidden=false;$('waiting').hidden=true;$('findRoom').hidden=false;
-  $('roomStatus').textContent=T('Both players use their own saved gear.','Kedua pemain memakai perlengkapan masing-masing.');
+  $('rooms').hidden=false;$('waiting').hidden=$('searching').hidden=true;$('findRoom').hidden=false;
+  $('roomStatus').textContent=T('Both players use their own saved gear. Find a player picks an arena you have both unlocked.','Kedua pemain memakai perlengkapan masing-masing. Cari lawan memilih arena yang sudah terbuka untuk kalian berdua.');
   $('code').value=location.hash.match(/^#room=([A-F0-9]{8})$/)?.[1]||'';
   $('host').disabled=arena>unlocked();
   if($('code').value)$('join').focus();
   else if($('host').disabled){$('roomStatus').textContent=roomError(Error('stage'));$('code').focus()}
-  else $('host').focus()
+  else $('match').focus()
+ }
+ // Quick match: the search clock runs until a player takes the seat.
+ let searchStart=0,searchClock;
+ function searchTick(){
+  const t=Math.floor((Date.now()-searchStart)/1000);
+  $('searchTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
  }
  function forgetRoom(){
+  clearInterval(searchClock);
   epoch++;clearTimeout(pollTimer);room=null;ply=0;pending=false;
   if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search);
   $('rooms').hidden=true;$('leaving').disabled=false;
@@ -280,14 +287,22 @@
  function applyRoom(data){
   const first=!room;
   room=data;
-  if(first)history.replaceState(null,'','#room='+data.code);
   const game=data.game;
+  // A search is not a room to come back to: the link names it once a player is found.
+  if((game.kits.length===2||!game.match)&&location.hash!=='#room='+data.code)history.replaceState(null,'','#room='+data.code);
   if(game.kits.length<2){
-   $('findRoom').hidden=true;$('waiting').hidden=false;
-   $('inviteCode').textContent=data.code;
-   if(first)$('roomStatus').textContent=T('Waiting for a friend…','Menunggu teman…');
+   $('findRoom').hidden=true;
+   if(game.match){
+    $('searching').hidden=false;$('waiting').hidden=true;
+    $('roomStatus').textContent=T('Looking for a player… The duel starts as soon as one joins.','Mencari lawan… Duel langsung mulai begitu ada yang masuk.');
+    clearInterval(searchClock);searchTick();searchClock=setInterval(searchTick,1000)
+   }else{
+    $('waiting').hidden=false;$('inviteCode').textContent=data.code;
+    if(first)$('roomStatus').textContent=T('Waiting for a friend…','Menunggu teman…')
+   }
    schedule();return
   }
+  if(game.match&&menu){clearInterval(searchClock);note(660,.16,1);note(990,.2,1,.12)}
   if(menu){
    $('rooms').hidden=true;duo=true;arena=game.stage;
    ply=game.moves.length;
@@ -310,6 +325,8 @@
    applyRoom(data)
   }catch(e){
    if(id!==epoch)return;
+   // A search that lapsed (the tab was hidden) simply joins the queue again.
+   if(e.message==='closed'&&room.game.match&&room.game.kits.length<2){room=null;roomAction('room-match',true);return}
    if(['closed','session','private'].includes(e.message)){
     forgetRoom();$('state').textContent=roomError(e);return
    }
@@ -317,16 +334,20 @@
    schedule(3500)
   }
  }
- async function roomAction(host){
+ async function roomAction(op,again=false){
   if(window.PAaccess && !PAaccess.allow())return;
   if(pending)return;
   audioReady();pending=true;
-  $('host').disabled=$('join').disabled=$('leaving').disabled=true;
-  $('roomStatus').textContent=T('Connecting…','Menyambungkan…');
+  $('match').disabled=$('host').disabled=$('join').disabled=$('leaving').disabled=true;
+  if(op==='room-match'&&!again){searchStart=Date.now();$('findRoom').hidden=true;$('searching').hidden=false;searchTick()}
+  if(!again)$('roomStatus').textContent=op==='room-match'?T('Looking for a player…','Mencari lawan…'):T('Connecting…','Menyambungkan…');
   try{
-   applyRoom(await api(host?'room-create':'room-join',{stage:arena,code:$('code').value.trim().toUpperCase()}))
-  }catch(e){$('roomStatus').textContent=roomError(e)}
-  finally{pending=false;$('host').disabled=arena>unlocked();$('join').disabled=$('leaving').disabled=false;if(!menu)sync()}
+   applyRoom(await api(op,{stage:arena,code:$('code').value.trim().toUpperCase()}))
+  }catch(e){
+   $('roomStatus').textContent=roomError(e);
+   if(op==='room-match'&&!room){clearInterval(searchClock);$('searching').hidden=true;$('findRoom').hidden=false}
+  }
+  finally{pending=false;$('host').disabled=arena>unlocked();$('match').disabled=$('join').disabled=$('leaving').disabled=false;if(!menu)sync()}
  }
  async function sendShot(){
   const id=++epoch;
@@ -341,8 +362,9 @@
   }
  }
  $('online').onclick=showRoom;
- $('host').onclick=()=>roomAction(true);
- $('join').onclick=()=>roomAction(false);
+ $('match').onclick=()=>roomAction('room-match');
+ $('host').onclick=()=>roomAction('room-create');
+ $('join').onclick=()=>roomAction('room-join');
  $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
  $('leaving').onclick=leaveRoom;
  $('copy').onclick=async()=>{
@@ -732,7 +754,7 @@
  }
  function notice(message){
   const a=player();
-  if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
+  if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):room.game.match?T('Rival’s turn','Giliran lawan'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
   if(a.chilled&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
   const rival=s.ants.at(-1);
   if(s.phase==='aim'&&!message&&rival.boss&&rival.hp){
@@ -771,7 +793,9 @@
    if(end)$('heading').textContent=myTurn()?T('You win!','Kamu menang!'):T('Rival wins','Lawan menang');
    if(type==='draw')$('heading').textContent=T('Draw','Seri');
    if(end||type==='draw'){
-    $('resume').textContent=T('Main menu','Menu utama');$('leave').hidden=true;
+    const next=!!room.game.match;
+    $('resume').textContent=next?T('Find another player','Cari lawan lagi'):T('Main menu','Menu utama');
+    $('leave').hidden=!next;$('leave').textContent=T('Main menu','Menu utama');
     $('restart').hidden=true;$('resume').focus();return
    }
    $('detail').textContent=T('Online • Room ','Online • Room ')+room.code+T(' · The match stays live.',' · Pertandingan tetap berjalan.')
@@ -820,7 +844,11 @@
  $('help').onclick=()=>popup('help');$('pause').onclick=()=>popup('pause');
  $('resume').onclick=()=>{
   if(busy)return;
-  if(room&&(dialog==='end'||dialog==='draw')){forgetRoom();return}
+  if(room&&(dialog==='end'||dialog==='draw')){
+   const next=room.game.match;forgetRoom();
+   if(next){showRoom();roomAction('room-match')}
+   return
+  }
   if(dialog==='end'){
    if(!duo&&!s.turn){
     if(guest){switchScene(true);showSignIn('win');return}
