@@ -60,18 +60,27 @@
   observer.observe(slot);sizeObserver.observe(slot);sync();
  }
  // Only local results get a placement. Remove the entire frame before play resumes.
- function clearResult(){
+ let resultAnchor=null;
+ function detachResult(){
   if(!isGame || !slot)return;
   observer.disconnect();sizeObserver.disconnect();removeDisplay();
   slot.remove();slot=null;visible=false;
  }
+ function clearResult(){
+  resultAnchor=null;
+  detachResult();
+ }
  function result(after,show){
   if(!isGame)return;
   clearResult();
-  if(!show || !available() || document.hidden)return;
+  if(!show)return;
+  resultAnchor=after;
+  sync();
+ }
+ function restoreResult(){
   rendered=false;
   slot=element('div',null,'pa-result');
-  after.after(slot);
+  resultAnchor.after(slot);
   observe();
  }
  // A completed cartridge can re-arm the existing catalogue row, never on a timer.
@@ -157,9 +166,14 @@
  }
  function sync(){
   for(const block of extras)block.hidden=!available() || (!isGame && !browsing());
-  if(!slot)return;
   if(isGame){
-   if(!eligible()){clearResult();return}
+   if(!resultAnchor?.isConnected){clearResult();return}
+   if(!available()){detachResult();return}
+   if(!slot){
+    if(!document.hidden)restoreResult();
+    return;
+   }
+   if(!slot.isConnected){clearResult();return}
   }else{
    const allowed=browsing();
    slot.hidden=offers.hidden=!allowed;
@@ -199,7 +213,7 @@
  document.addEventListener('visibilitychange',sync);
  if(isGame){
   sync();
-  window.addEventListener('pagehide',clearResult);
+  window.addEventListener('pagehide',detachResult);
   return;
  }
  details=element('details');

@@ -81,7 +81,7 @@ for(const width of [375,728]){
  g.api.result(button,true);assert.equal(dialog.children[1].children[0].tag,'a','Smartlink during cooldown');
  g.tick(180001);g.api.result(button,true);g.visible(true);
  g.ctx.document.fullscreenElement={};g.api.sync();g.tick();assert.equal(dialog.children.length,1);
- g.ctx.document.fullscreenElement=null;g.api.result(button,true);g.visible(true);g.tick();
+ g.ctx.document.fullscreenElement=null;g.fire('fullscreenchange');assert.equal(dialog.children.length,2);g.visible(true);g.tick();
  g.tick(6000);assert.equal(dialog.children[1].children[0].tag,'a');
  g.api.clearResult();assert.equal(dialog.children.length,1);
 }
@@ -90,6 +90,15 @@ quick.api.result(next,true);quick.visible(true);quick.api.clearResult();quick.ti
 assert.equal(box.children.length,1);assert(!quick.store.has('pocket-sponsor-result'));
 const paused=page({game:true});paused.api.result(next,true);paused.visible(true);paused.tick();
 paused.ctx.navigator.onLine=false;paused.fire('offline');assert.equal(box.children.length,1);
+paused.ctx.navigator.onLine=true;paused.fire('online');
+assert.equal(box.children[1].children[0].tag,'a','restore fallback during cooldown');
+paused.fire('online');assert.equal(box.children.length,2);
+paused.fire('pagehide');assert.equal(box.children.length,1);
+paused.fire('pageshow');assert.equal(box.children.length,2);
+paused.ctx.navigator.onLine=false;paused.fire('offline');paused.api.clearResult();
+paused.ctx.navigator.onLine=true;paused.fire('online');assert.equal(box.children.length,1);
+paused.ctx.document.hidden=true;paused.api.result(next,true);assert.equal(box.children.length,1);
+paused.ctx.document.hidden=false;paused.fire('visibilitychange');assert.equal(box.children.length,2);
 // No fill, ordinary network failure and offline do not trigger the blocker message.
 const failure=page();failure.visible(true);failure.tick();failure.message(failure.slot.children[1].contentWindow,'failed');
 assert.equal(failure.slot.children[0].tag,'a');
