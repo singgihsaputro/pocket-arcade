@@ -37,8 +37,8 @@
   }
   modal.querySelector('h2').textContent=denied?tr('Allow ads to play','Izinkan iklan untuk bermain'):tr('Checking access…','Memeriksa akses…');
   modal.querySelector('p').textContent=denied?tr(
-   'Ads appear to be blocked. Allow ads for this site in your browser or extension, then check again. No ad clicks required.',
-   'Iklan tampaknya diblokir. Izinkan iklan untuk situs ini di browser atau ekstensi, lalu periksa ulang. Tidak perlu mengeklik iklan.'
+   'Ads appear to be blocked. Allow ads for this site in your browser or ad blocker, or turn off an ad-blocking Private DNS such as AdGuard DNS, then check again. No ad clicks required.',
+   'Iklan tampaknya diblokir. Izinkan iklan untuk situs ini di browser atau pemblokir iklan, atau matikan Private DNS pemblokir iklan seperti AdGuard DNS, lalu periksa ulang. Tidak perlu mengeklik iklan.'
   ):tr('Please wait a moment.','Tunggu sebentar.');
   const button=modal.querySelector('button');
   button.textContent=checking?tr('Checking…','Memeriksa…'):tr('Check again','Periksa ulang');
@@ -70,13 +70,37 @@
    document.head.append(script);
   });
  }
+ // Blockers, Brave Shields and DNS filters such as AdGuard DNS usually stop the provider's domain,
+ // not this site's own files. Preloading the banner tag fetches it as a script without running it,
+ // so it is no ad view. A slow answer is never a block: blocked requests fail at once.
+ // Keep this address in step with arcade/sponsor-frame.html.
+ const PROVIDER='https://bauval.org/22/be24378d4275276573fbf4d429365caa';
+ function preload(){
+  return new Promise(resolve=>{
+   const link=document.createElement('link');
+   const finish=ok=>{
+    clearTimeout(timer);link.remove();resolve(ok);
+   };
+   const timer=setTimeout(()=>finish(true),6000);
+   link.onload=()=>finish(true);
+   link.onerror=()=>finish(false);
+   link.rel='preload';link.as='script';link.href=PROVIDER;
+   document.head.append(link);
+  });
+ }
+ // One retry, so a single dropped request does not lock anyone out.
+ async function providerReachable(){
+  if(await preload())return true;
+  await new Promise(resolve=>setTimeout(resolve,1200));
+  return preload();
+ }
  async function check(retry=false){
   if(checking)return;
   checking=true;
   if(retry)show();
   let blocked=filtered();
   if(!blocked && navigator.onLine){
-   if(!await loadProbe()){
+   if(!await loadProbe() || !await providerReachable()){
     try{
      // HEAD bypasses the service worker's offline GET response.
      const control=await fetch('arcade/access.js',{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout?.(3500)});
