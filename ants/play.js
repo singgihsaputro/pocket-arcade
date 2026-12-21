@@ -59,6 +59,17 @@
  const weapons=[...document.querySelectorAll('[data-shot]')];
  let view,s,arena=0,duo=false,menu=true,dialog='',previous=0,time=0,sound=true,audio,drag=null;
  let save,email,sessionTag,busy=false,draft=[],tick=0,won=false,prior=0;
+ // A guest plays without signing in: stage 1 and local duels, with the starting kit. Their stage 1
+ // win is kept in this tab (claimable) and saved to the account once they sign in.
+ let guest=false,claimable=null;
+ try{claimable=JSON.parse(sessionStorage.getItem('reborn-claim'))}catch{}
+ const guestSave=()=>({revision:0,ult:0,cleared:0,gear:['leaf','berry'],best:{},stage:0,seed:0,coins:0,owned:[],look:{}});
+ const source=window.PAcampaign?.source||'other';
+ // Anonymous step counts for the analytics funnel, and the matching Meta Pixel events.
+ function count(event){
+  fetch('/api/reborn/funnel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({event,source}),keepalive:true}).catch(()=>{})
+ }
+ const campaign=(name,params,custom)=>window.PAcampaign?.event(name,params,custom);
  const num=n=>String(n).padStart(2,'0');
  const rewards=n=>{
   const list=V.items.filter(i=>i.unlock===n).map(i=>labels[i.id][0]);
@@ -86,16 +97,59 @@
   }
  }
  function enter(data){
+  guest=false;$('guest').hidden=$('guestNote').hidden=true;
   sessionTag=data.sessionTag;email=data.email;save=data.save;arena=unlocked();$('auth').hidden=true;$('setup').hidden=false;
-  switchScene(true);if(location.hash.startsWith('#room='))showRoom()
+  switchScene(true);if(location.hash.startsWith('#room='))showRoom();
+  if(claimable)claim()
  }
+ async function claim(){
+  const win=claimable;claimable=null;
+  try{sessionStorage.removeItem('reborn-claim')}catch{}
+  if(save.cleared!==0||busy)return;
+  busy=true;refreshLobby();$('state').textContent=T('Saving your stage 1 win…','Menyimpan kemenangan stage 1…');
+  try{
+   const result=await api('claim',{seed:win.seed,moves:win.moves,source});
+   save=result.save;arena=unlocked();busy=false;switchScene(true);
+   $('state').textContent=T('Stage 1 win saved ✓  ◉ +','Kemenangan stage 1 tersimpan ✓  ◉ +')+result.reward.coins+T(' · Stage 2 unlocked',' · Stage 2 terbuka')
+  }catch(e){busy=false;refreshLobby();$('state').textContent=problem(e)}
+ }
+ // Signed out: offer to play straight away, unless an online invite needs an account.
+ function offerGuest(){
+  if(guest||location.hash.startsWith('#room='))return;
+  $('guest').hidden=$('guestNote').hidden=false;
+  try{if(!sessionStorage.getItem('reborn-visit')){sessionStorage.setItem('reborn-visit','1');count('visit')}}catch{}
+ }
+ function enterGuest(){
+  guest=true;email='';sessionTag=undefined;save=guestSave();arena=0;duo=false;
+  $('solo').setAttribute('aria-pressed','true');$('duo').setAttribute('aria-pressed','false');
+  $('auth').hidden=true;$('setup').hidden=false;switchScene(true)
+ }
+ const privacy=T(' We record your Google email, sign-ins and game activity for 30 days for player statistics.',' Untuk statistik pemain, kami mencatat email Google, login, dan aktivitas game selama 30 hari.');
+ function showSignIn(why){
+  $('message').textContent={
+   win:T('Sign in with Google to save your stage 1 win and unlock stage 2.','Masuk dengan Google untuk menyimpan kemenangan stage 1 dan membuka stage 2.'),
+   kit:T('Sign in to choose your loadout and outfits and earn coins.','Masuk untuk memilih perlengkapan, kostum, dan mengumpulkan koin.'),
+   online:T('Sign in to duel your friends online.','Masuk untuk duel online dengan teman.'),
+   save:T('Sign in to save progress and unlock all 25 stages.','Masuk untuk menyimpan progres dan membuka ke-25 stage.')
+  }[why]+privacy;
+  $('setup').hidden=true;$('auth').hidden=false;$('guestNote').hidden=true;$('guest').hidden=false;
+  // Signing in is the step here; going back stays a quiet link under Google's button.
+  $('guest').textContent=T('‹ Back to the game','‹ Kembali main');$('guest').className='back';$('auth').append($('guest'));
+  $('refresh').hidden=!!$('google').childElementCount
+ }
+ $('guest').onclick=()=>{
+  if(guest){$('auth').hidden=true;$('setup').hidden=false;refreshLobby();return}
+  enterGuest();$('play').click()
+ };
  function authError(e){
   $('message').textContent=problem(e);$('refresh').hidden=false;$('google').replaceChildren()
  }
  async function connect(){
+  campaign('ViewContent',{content_name:'Perjuangan Semut Reborn'});
   try{
    const data=await api('session');
    if(data.save){enter(data);return}
+   offerGuest();
    const script=document.createElement('script');
    script.src='https://accounts.google.com/gsi/client';script.async=true;
    await new Promise((ok,fail)=>{const deadline=setTimeout(fail,25000);
@@ -103,11 +157,11 @@
    google.accounts.id.initialize({client_id:data.client,nonce:data.nonce,ux_mode:'popup',auto_select:false,
     callback:async result=>{
      $('message').textContent=T('Loading your campaign…','Memuat kampanye…');
-     try{enter(await api('login',{credential:result.credential}))}catch(e){authError(e)}
+     try{enter(await api('login',{credential:result.credential,source}));campaign('CompleteRegistration',{content_name:'Perjuangan Semut Reborn'})}catch(e){authError(e)}
     }});
    google.accounts.id.renderButton($('google'),{theme:'outline',shape:'pill',size:'large',locale:PAlang.code});
-   $('message').textContent=T('Sign in to save progress. We record your Google email, sign-ins and game activity for 30 days for player statistics.','Masuk untuk menyimpan progres. Untuk statistik pemain, kami mencatat email Google, login, dan aktivitas game selama 30 hari.')
-  }catch(e){authError(e)}
+   $('message').textContent=guest?$('message').textContent:T('Sign in to save progress. We record your Google email, sign-ins and game activity for 30 days for player statistics.','Masuk untuk menyimpan progres. Untuk statistik pemain, kami mencatat email Google, login, dan aktivitas game selama 30 hari.')
+  }catch(e){authError(e);offerGuest()}
  }
  $('refresh').onclick=()=>location.reload();
  try{sound=localStorage.getItem('pocket-arcade-snd')!=='0'}catch{}
@@ -402,7 +456,10 @@
   if(!locked&&!duo)$('intel').textContent+='  ·  ◉ '+V.prize(arena,arena>=save.cleared);
   $('gear').textContent=T('Loadout','Perlengkapan')+'   ⚡ '+V.loadout(save.gear,save.cleared).used+' / '+V.capacity(save.cleared)+'   ›';
   $('play').textContent=locked?T('Locked','Terkunci'):duo?T('Start duel','Mulai duel'):T('Play stage ','Main stage ')+num(arena+1);
-  for(const id of ['gear','shop','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked)
+  for(const id of ['gear','shop','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked);
+  $('account').textContent=guest?T('Sign in','Masuk'):T('Account','Akun');
+  if(guest&&!busy)$('state').textContent=claimable?T('Stage 1 won ✓ Sign in to save it','Stage 1 menang ✓ Masuk untuk menyimpannya'):
+   T('Guest mode · progress is not saved','Mode tamu · progres belum tersimpan')
  }
  function switchScene(lobby){
   window.PAsponsors?.clearResult?.();
@@ -439,7 +496,14 @@
  $('play').onclick=async()=>{
   if(window.PAaccess && !PAaccess.allow())return;
   if(!save||busy||arena>unlocked())return;
-  audioReady();busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
+  audioReady();
+  count('play');campaign('PlayStage',{content_name:'Perjuangan Semut Reborn',stage:arena+1,mode:duo?'duel':'campaign'},true);
+  if(guest){
+   save.stage=arena;save.campaignRules=V.campaignRules;
+   save.seed=duo?0:crypto.getRandomValues(new Uint32Array(1))[0]||1;
+   switchScene(false);return
+  }
+  busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
   try{
    const data=await api(duo?'duel':'start',{gear:save.gear,stage:arena});
    save=data.save;switchScene(false)
@@ -715,6 +779,19 @@
   $('leave').hidden=help;$('restart').hidden=!!room||help||end||account;$('resume').focus()
  }
  async function record(){
+  if(guest){
+   if(claimable?.seed!==save.seed){
+    claimable={seed:save.seed,moves:s.history.slice()};
+    try{sessionStorage.setItem('reborn-claim',JSON.stringify(claimable))}catch{}
+    count('win');campaign('WinStage',{content_name:'Perjuangan Semut Reborn',stage:1},true);
+    note(830,.19,1.25);note(1200,.24,1.15,.12)
+   }
+   $('detail').textContent=arenas[arena]+' · '+s.history.length+T(' shots',' tembakan')+'\n'+
+    T('Sign in with Google to keep this win, get ◉ ','Masuk dengan Google untuk menyimpan kemenangan ini, dapat ◉ ')+V.prize(0,true)+
+    T(' coins and unlock stage 2.',' koin, dan membuka stage 2.');
+   $('resume').textContent=T('Sign in & save','Masuk & simpan');
+   return
+  }
   if(busy)return;
   busy=true;$('resume').disabled=$('leave').disabled=true;
   $('detail').textContent=T('Saving victory…','Menyimpan kemenangan…');
@@ -736,12 +813,17 @@
   }finally{busy=false;$('resume').disabled=$('leave').disabled=false}
  }
  $('account').onclick=()=>popup('account');
+ for(const [id,why] of [['gear','kit'],['shop','kit'],['online','online'],['account','save']]){
+  const open=$(id).onclick;
+  $(id).onclick=function(e){if(guest){note(480);showSignIn(why);return}return open.call(this,e)}
+ }
  $('help').onclick=()=>popup('help');$('pause').onclick=()=>popup('pause');
  $('resume').onclick=()=>{
   if(busy)return;
   if(room&&(dialog==='end'||dialog==='draw')){forgetRoom();return}
   if(dialog==='end'){
    if(!duo&&!s.turn){
+    if(guest){switchScene(true);showSignIn('win');return}
     if(!won){record();return}
     arena=Math.min(total-1,arena+1);switchScene(true);$('gear').click();return
    }

@@ -7,6 +7,7 @@
 <title>Perjuangan Semut Reborn · Pocket Arcade</title>
 <link rel="stylesheet" href="ants/style.css">
 <script defer src="arcade/lang.js"></script>
+<script defer src="arcade/campaign.js"></script>
 <script defer src="arcade/access.js"></script>
 
 <script defer src="ants/three.min.js"></script>
@@ -32,7 +33,7 @@
  </header>
  <section id="lobby">
   <div id="title"><h1>PERJUANGAN<br><strong>SEMUT</strong><br><em>REBORN</em></h1></div>
-  <div id="auth"><div id="google"></div><p id="message" role="status" data-id-text="Memuat akun…">Loading account…</p><button id="refresh" hidden data-id-text="Coba lagi">Retry</button></div>
+  <div id="auth"><button class="prime" id="guest" hidden data-id-text="▶ Main sekarang">▶ Play now</button><p id="guestNote" hidden data-id-text="Tanpa login · langsung main stage 1">No sign-in · jump straight into stage 1</p><div id="google"></div><p id="message" role="status" data-id-text="Memuat akun…">Loading account…</p><button id="refresh" hidden data-id-text="Coba lagi">Retry</button></div>
   <div id="setup" hidden>
    <div id="arena"><button id="prev" aria-label="Previous arena" data-id-label="Arena sebelumnya">‹</button><div><small id="number"></small><b id="name"></b></div><button id="next" aria-label="Next arena" data-id-label="Arena berikutnya">›</button></div>
    <div id="intel"></div>

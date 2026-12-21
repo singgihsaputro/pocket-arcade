@@ -1,7 +1,7 @@
 // Verify the play gate without third-party requests or a browser extension.
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const code=fs.readFileSync(require.resolve('../arcade/access.js'),'utf8');
-function page({filtered=false,networkFilter=false,empty=false,outage=false,online=true,missing=false,provider=true}={}){
+function page({filtered=false,networkFilter=false,empty=false,outage=false,online=true,missing=false,provider=true,paid=false}={}){
  const state={filtered,networkFilter,empty,outage,provider},events={},nodes={};
  function createElement(tag){
   return {tag,style:{},dataset:{},children:[],setAttribute(){},remove(){},append(x){
@@ -22,7 +22,7 @@ function page({filtered=false,networkFilter=false,empty=false,outage=false,onlin
    showModal(){this.open=true},close(){this.open=false},addEventListener(k,cb){events[k]=cb},
    get offsetHeight(){return state.filtered && this.className?.includes('adsbox')?0:4},offsetWidth:4};
  }
- const window={PAsponsors:missing?null:{sync(){}},IntersectionObserver:class{},ResizeObserver:class{}};
+ const window={PAsponsors:missing?null:{sync(){}},PAcampaign:{paid},IntersectionObserver:class{},ResizeObserver:class{}};
  const document={head:createElement('head'),body:createElement('body'),createElement,addEventListener:(k,f)=>events[k]=f};
  const fetch=async (path,options)=>{
   assert.equal(options.method,'HEAD');assert.equal(path,'arcade/access.js');
@@ -31,7 +31,7 @@ function page({filtered=false,networkFilter=false,empty=false,outage=false,onlin
  };
  const context={window,document,location:{origin:'https://pocket-arcade.singdev.workers.dev'},navigator:{onLine:online},getComputedStyle:()=>({opacity:'1'}),fetch,AbortSignal,setTimeout,clearTimeout,
   addEventListener:(k,f)=>events[k]=f,setInterval:f=>events.timer=f};
- vm.runInNewContext(code,context);events.DOMContentLoaded();
+ vm.runInNewContext(code,context);events.DOMContentLoaded?.();
  return {state,events,api:window.PAaccess,nodes,document};
 }
 const flush=()=>new Promise(resolve=>setTimeout(resolve,1300));
@@ -52,5 +52,7 @@ const flush=()=>new Promise(resolve=>setTimeout(resolve,1300));
  const outage=page({outage:true});await flush();assert(outage.api.allow());
  assert(page({online:false}).api.allow());
  assert(!page({online:false,filtered:true}).api.allow());
- console.log('PASS • block before play, blocked ad provider, input lock, Escape, retry, missing controller, outage and offline');
+ // A visitor from a Meta ad plays without the lock, even with a blocker (arcade/campaign.js).
+ const paid=page({paid:true,filtered:true,provider:false});assert(!paid.api);assert(!paid.document.body.children.length);
+ console.log('PASS • block before play, blocked ad provider, input lock, Escape, retry, missing controller, outage, offline and Meta ad visitors');
 })().catch(e=>{console.error(e);process.exitCode=1});

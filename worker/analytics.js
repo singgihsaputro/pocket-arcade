@@ -1,7 +1,7 @@
 // GET /analytics: player statistics and feedback messages behind a username and password.
 // Set ANALYTICS_USER and ANALYTICS_PASS as secrets on the Worker in Cloudflare.
 // Never write them in this repository: it is public.
-import { pageSize, report } from './reborn-activity.js';
+import { pageSize, report, funnelReport } from './reborn-activity.js';
 import { database } from './store.js';
 
 const HEADERS = {
@@ -127,7 +127,7 @@ async function page(db) {
 
 const actions = {
   login: 'Login Google', resume: 'Buka kembali game', logout: 'Keluar akun',
-  start: 'Mulai kampanye', clear: 'Menang kampanye', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
+  start: 'Mulai kampanye', clear: 'Menang kampanye', claim: 'Simpan kemenangan tamu', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
   duel: 'Mulai duel lokal', 'room-create': 'Buat room', 'room-join': 'Gabung room',
   'room-fire': 'Tembakan online', 'room-leave': 'Keluar room',
 };
@@ -143,7 +143,7 @@ async function rebornPage(db, query) {
   const index = Number(query.get('page') || 0);
   if (!Number.isSafeInteger(member) || member < 0 || !Number.isInteger(index) || index < 0 || index > 1000000)
     return text(400, 'Invalid player or page.');
-  const { totals, players, events } = await report(db, member, index);
+  const [{ totals, players, events }, steps] = await Promise.all([report(db, member, index), member ? [] : funnelReport(db)]);
   const tiles = [
     ['Pemain unik', totals.players], ['Aktif hari ini', totals.today],
     ['Login Google', totals.logins], ['Mulai kampanye', totals.starts],
@@ -159,6 +159,15 @@ async function rebornPage(db, query) {
   const history = events.slice(0, pageSize).map(r => `<tr>
     <td>${jakarta(r.at)}</td>${email(r)}<td>${esc(actions[r.kind])}</td>
     <td class="n">${r.stage ?? '—'}</td><td class="n">${r.shots ?? '—'}</td></tr>`).join('') || empty(5);
+  const rate = (a, b) => (b ? Math.round(100 * (a || 0) / b) + '%' : '—');
+  const funnelRows = steps.map(r => `<tr><td>${esc(r.day)}</td><td>${r.source === 'meta' ? '<b>Iklan Meta</b>' : 'Lainnya'}</td>
+    <td class="n">${num(r.visit)}</td><td class="n">${num(r.play)}</td><td class="n">${rate(r.play, r.visit)}</td>
+    <td class="n">${num(r.win)}</td><td class="n">${num(r.signin)}</td><td class="n">${num(r.claim)}</td></tr>`).join('') || empty(8);
+  const funnelTable = member ? '' : `<h2>Corong pengunjung</h2>
+<p class="note">Dihitung per hari tanpa data pribadi. Kunjungan = membuka Reborn sebelum login. Main dan menang = sebagai tamu, tanpa login. Iklan Meta = datang lewat tautan iklan (fbclid atau utm_source=meta).</p>
+<div class="scroll"><table><thead><tr><th>Tanggal (WIB)</th><th>Sumber</th><th class="n">Kunjungan</th><th class="n">Main tamu</th>
+<th class="n">% main</th><th class="n">Menang tamu</th><th class="n">Login Google</th><th class="n">Kemenangan disimpan</th></tr></thead>
+<tbody>${funnelRows}</tbody></table></div>`;
   const link = n => '?game=reborn' + (member ? '&amp;player=' + member : '') + '&amp;page=' + n;
   const next = players.length > pageSize || events.length > pageSize;
   const html = `<!doctype html><html lang="id"><head><meta charset="utf-8">
@@ -173,6 +182,7 @@ a{color:var(--acc)}nav{margin:1.5rem 0;display:flex;gap:1rem;align-items:center}
 <p>30 hari terakhir · WIB · Diperbarui ${jakarta(Math.floor(Date.now()/1000))}</p></div>
 <a class="btn" href="${member ? '?game=reborn' : '/analytics'}">${member ? 'Semua pemain' : 'Pocket Arcade'}</a></div>
 <div class="tiles">${tiles}</div>
+${funnelTable}
 <h2>${member ? 'Pemain terpilih' : 'Pemain'}</h2>
 <p class="note">Pilih email untuk melihat aktivitas satu akun. Membuka sesi yang masih aktif tidak dihitung sebagai login baru.</p>
 <div class="scroll"><table><thead><tr><th>Email Google</th><th>Login terakhir</th><th>Aktivitas terakhir</th>

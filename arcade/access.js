@@ -1,6 +1,8 @@
 // Independent of ad inventory, frequency caps and whether the player has scrolled.
 (() => {
  if(typeof window==='undefined' || location.origin!=='https://pocket-arcade.singdev.workers.dev')return;
+ // Meta ad visitors get the page without the lock (arcade/campaign.js).
+ if(window.PAcampaign?.paid)return;
  const tr=window.T||((en)=>en);
  const probe=document.createElement('div');
  probe.setAttribute('aria-hidden','true');

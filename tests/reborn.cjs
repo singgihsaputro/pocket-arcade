@@ -244,6 +244,28 @@ async function test(){
  assert.equal((await b('session')).save.coins,4100);
  assert.equal((await b('session')).save.coins,4100);
  console.log('PASS first/repeat rewards, legacy credit, all outfit slots, boss unlocks and account isolation');
+ // A guest plays stage 1 before signing in, then saves that win to a new account.
+ const visitor=player();
+ await visitor('funnel',{event:'visit',source:'meta'});await visitor('funnel',{event:'play',source:'meta'});
+ await visitor('funnel',{event:'claim',source:'meta'},400);await visitor('funnel',{event:'win'},403,'https://invalid.test');
+ const fresh=await visitor('login',{credential:await jwt((await visitor('session')).nonce,{sub:'three',email:'three@example.com'}),source:'meta'});
+ assert.equal(fresh.save.cleared,0);
+ const guestSeed=4242,guestMoves=win(0,['leaf','berry'],guestSeed);
+ await visitor('claim',{revision:fresh.save.revision,seed:guestSeed,moves:[[45,50,6]],source:'meta'},400);
+ await visitor('claim',{revision:fresh.save.revision,seed:0,moves:guestMoves},400);
+ const claimed=await visitor('claim',{revision:fresh.save.revision,seed:guestSeed,moves:guestMoves,source:'meta'});
+ assert.deepEqual(claimed.reward,{first:true,coins:V.prize(0,true)});
+ assert.equal(claimed.save.cleared,1);assert.equal(claimed.save.coins,V.prize(0,true));assert.equal(claimed.save.best[0],guestMoves.length);
+ await visitor('claim',{revision:claimed.save.revision,seed:guestSeed,moves:guestMoves},400);
+ // An account that has cleared stage 1 already cannot claim a guest win.
+ await a('claim',{revision:(await a('session')).save.revision,seed:guestSeed,moves:guestMoves},400);
+ const meta=Object.fromEntries(db.prepare("SELECT event,n FROM reborn_funnel WHERE source='meta'").all().results.map(r=>[r.event,r.n]));
+ assert.deepEqual(meta,{claim:1,play:1,signin:1,visit:1});
+ env.ANALYTICS_USER='u';env.ANALYTICS_PASS='p';
+ const stats=await worker.fetch(new Request(origin+'/analytics?game=reborn',{headers:{authorization:'Basic '+btoa('u:p')}}),env);
+ const statsPage=await stats.text();assert.equal(stats.status,200);
+ assert(statsPage.includes('Corong pengunjung')&&statsPage.includes('Iklan Meta')&&statsPage.includes('Simpan kemenangan tamu'));
+ console.log('PASS guest win saved after sign-in once, funnel counts by source and the analytics funnel');
  global.fetch=oldFetch;
  console.log('PASS Google token checks, sessions, 9 victories, gear, replay, conflicts and account isolation')
 }

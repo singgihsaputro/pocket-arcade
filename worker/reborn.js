@@ -1,6 +1,6 @@
 // Google Identity Services popup. Saves and sessions are scoped to this game only.
 import '../ants/match.js';
-import {track} from './reborn-activity.js';
+import {track,funnel} from './reborn-activity.js';
 import {readJson,validEmail} from './store.js';
 const V=globalThis.Volley;
 const cookieName='__Host-reborn',challenge='__Host-reborn-nonce';
@@ -60,7 +60,9 @@ async function setup(db){
  if(!ready.has(db))ready.set(db,db.batch(schema.map(sql=>db.prepare(sql))).catch(e=>{ready.delete(db);throw e}));
  await ready.get(db)
 }
-const initial=()=>({cleared:0,gear:['leaf','berry'],best:{},stage:0,seed:0});
+const starter=['leaf','berry'];
+const initial=()=>({cleared:0,gear:[...starter],best:{},stage:0,seed:0});
+const source=body=>body.source==='meta'?'meta':'other';
 async function read(db,user){
  const row=await db.prepare('SELECT revision,data FROM reborn_saves WHERE subject=?').bind(user).first();
  const data=row?JSON.parse(row.data):initial();
@@ -85,6 +87,13 @@ export async function reborn(request,env){
  if(!client||!client.endsWith('.apps.googleusercontent.com'))return error(503,'configuration');
  const db=env.DB;
  await setup(db);
+ // Anonymous counts of the steps before sign-in: a visit, a guest battle, a guest win.
+ // Only the day, the step and whether the visit came from a Meta ad are kept.
+ if(op==='funnel'){
+  if(!['visit','play','win'].includes(body.event))return error(400,'event');
+  await funnel(db,source(body),body.event);
+  return reply({})
+ }
  const id=await hash(readCookie(request,cookieName));
  const session=await db.prepare('SELECT subject,email FROM reborn_sessions WHERE id=? AND expires>?').bind(id,seconds()).first();
  // A tab left open when another user signs in must never apply its kit to the new account.
@@ -112,6 +121,7 @@ export async function reborn(request,env){
    db.prepare('INSERT INTO reborn_sessions VALUES (?,?,?,?)').bind(sessionId,user.sub,user.email,seconds()+ttl)
   ]);
   await track(db,{subject:user.sub,email:user.email},'login');
+  await funnel(db,source(body),'signin');
   return reply({sessionTag:sessionId.slice(0,24),email:user.email,save:await read(db,user.sub)},200,[cookie(cookieName,raw,ttl),cookie(challenge,'',0)])
  }
  if(!session)return error(401,'session');
@@ -155,12 +165,21 @@ export async function reborn(request,env){
   save.coins+=reward.coins;
   save.best[save.stage]=Math.min(save.best[save.stage]||Infinity,body.moves.length);
   save.cleared=Math.max(save.cleared,save.stage+1);save.seed=0
+ }else if(op==='claim'){
+  // A stage 1 win played as a guest, before signing in. It counts once, on an account with no
+  // cleared stage, and only if the moves win stage 1 with the starting kit and the given seed.
+  const seed=body.seed;
+  if(save.cleared!==0||!Number.isInteger(seed)||seed<1||seed>0xffffffff||
+   !V.replay(0,starter,seed,body.moves,0,V.campaignRules))return error(400,'result');
+  reward={first:true,coins:V.prize(0,true)};
+  save.coins+=reward.coins;save.best[0]=body.moves.length;save.cleared=1;save.stage=0;save.seed=0
  }else return error(404,'route');
  const result=await db.prepare(
   'INSERT INTO reborn_saves (subject,revision,data) VALUES (?1,?2,?3) ON CONFLICT(subject) DO UPDATE SET revision=?2,data=?3 WHERE revision=?4'
  ).bind(session.subject,revision+1,JSON.stringify(save),revision).run();
  if(!result.meta.changes)return error(409,'conflict');
- await track(db,session,op,['equip','dress'].includes(op)?null:op==='duel'?body.stage:save.stage,op==='clear'?body.moves.length:null);
+ await track(db,session,op,['equip','dress'].includes(op)?null:op==='duel'?body.stage:save.stage,['clear','claim'].includes(op)?body.moves.length:null);
+ if(op==='claim')await funnel(db,source(body),'claim');
  return reply({reward,save:{revision:revision+1,...save}})
 }
 // A room stores only a seed, two loadouts and the accepted inputs. Neither peer

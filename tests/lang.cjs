@@ -29,4 +29,15 @@ for(const page of ['index.html','classic.html','ant-volley.html','wildbyte.html'
   if(m[1]!=='title')assert(m[3].trim()||m[2]==='','Empty English text next to "'+m[2]+'" in '+page)
  }
 }
+// A link can choose the language (?lang=id for an Indonesian ad); the choice is kept.
+function linked(search,stored){
+ const data=new Map(stored?[['pocket-lang',stored]]:[]);
+ const ctx=vm.createContext({URLSearchParams,location:{search},localStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
+ vm.runInContext(read('arcade/lang.js'),ctx);
+ return [vm.runInContext('PAlang.code',ctx),data.get('pocket-lang')]
+}
+assert.deepEqual(linked('?utm_source=meta&lang=id'),['id','id']);
+assert.deepEqual(linked('?lang=en','id'),['en','en']);
+assert.deepEqual(linked('?lang=fr','id'),['id','id']);
+assert.deepEqual(linked('',undefined),['en',undefined]);
 console.log('PASS •',en.length,'game hints in English by default and in Indonesian on request');

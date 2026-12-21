@@ -1,6 +1,8 @@
 // Only load paid inventory on the published site. Local/portable builds never request ads.
 (() => {
  if(typeof window==='undefined' || window!==top || location.origin!=='https://pocket-arcade.singdev.workers.dev')return;
+ // Meta ad visitors get the page without sponsors (arcade/campaign.js).
+ if(window.PAcampaign?.paid)return;
  const text=window.T || (en=>en), day=86400000, minute=60000;
  if(!window.IntersectionObserver || !window.ResizeObserver)return;
  let slot=document.getElementById('sponsorSlot');

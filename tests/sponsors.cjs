@@ -12,12 +12,12 @@ function node(tag){
  after(el){this.parent.append(el)},remove(){if(this.parent)this.parent.children=this.parent.children.filter(x=>x!==this)},
  setAttribute(k,v){this[k]=v},matches:()=>false};
 }
-function page({origin=production,store=new Map(),game=false,online=true,width=800}={}){
+function page({origin=production,store=new Map(),game=false,online=true,width=800,paid=false}={}){
  let time=1000,seq=0,intersect,target;const events={},timers=new Map();
  const slot=node('slot'),offers=node('offers'),body=node('body'),elements=game?{}:{sponsorSlot:slot,sponsorOffers:offers};
  slot.clientWidth=width;
  function on(k,f){(events[k]??=[]).push(f)}
- const window={T:en=>en,addEventListener:on,arcadeBusy:()=>false,
+ const window={T:en=>en,addEventListener:on,arcadeBusy:()=>false,PAcampaign:{paid},
   IntersectionObserver:class{constructor(f){intersect=f}observe(el){target=el;el.clientWidth=width}disconnect(){target=null}},
   ResizeObserver:class{observe(){}disconnect(){}}};
  const ctx={...window,window,top:window,location:{origin},navigator:{onLine:online},
@@ -31,6 +31,8 @@ function page({origin=production,store=new Map(),game=false,online=true,width=80
   message(source,event,height){fire('message',{origin:'null',source,data:{channel:'pa-sponsor',event,height}})}};
 }
 assert(!page({origin:'http://localhost:8080'}).api);
+// Visitors from a Meta ad see no sponsors (arcade/campaign.js).
+assert(!page({paid:true}).api);
 const offline=page({online:false});offline.visible(true);offline.tick();
 assert(offline.offers.hidden && !offline.slot.children.length);
 const p=page();p.tick();assert(!p.slot.children.length);

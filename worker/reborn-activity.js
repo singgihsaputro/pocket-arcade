@@ -11,7 +11,10 @@ const schema = [
     id INTEGER PRIMARY KEY AUTOINCREMENT, member INTEGER NOT NULL REFERENCES reborn_members(id) ON DELETE CASCADE,
     at INTEGER NOT NULL, kind TEXT NOT NULL, stage INTEGER, shots INTEGER)`,
   'CREATE INDEX IF NOT EXISTS reborn_event_time ON reborn_activity(at)',
-  'CREATE INDEX IF NOT EXISTS reborn_event_member ON reborn_activity(member, at DESC, id DESC)'
+  'CREATE INDEX IF NOT EXISTS reborn_event_member ON reborn_activity(member, at DESC, id DESC)',
+  `CREATE TABLE IF NOT EXISTS reborn_funnel (
+    day TEXT NOT NULL, source TEXT NOT NULL, event TEXT NOT NULL, n INTEGER NOT NULL,
+    PRIMARY KEY (day, source, event))`
 ];
 const ready = new WeakMap();
 async function setup(db) {
@@ -51,8 +54,37 @@ export async function purgeActivity(db) {
   const since = cutoff();
   await db.batch([
     db.prepare('DELETE FROM reborn_activity WHERE at < ?').bind(since),
-    db.prepare('DELETE FROM reborn_members WHERE last_active < ?').bind(since)
+    db.prepare('DELETE FROM reborn_members WHERE last_active < ?').bind(since),
+    db.prepare('DELETE FROM reborn_funnel WHERE day < ?').bind(jakartaDay(since))
   ]);
+}
+
+// The steps from a visit to a saved player, counted per Jakarta day with no identifier:
+// visit (Reborn opened while signed out), play and win (as a guest), signin, claim (guest win saved).
+// source is 'meta' for a visit that came from a Meta ad, otherwise 'other'.
+export const FUNNEL = ['visit', 'play', 'win', 'signin', 'claim'];
+const jakartaDay = seconds => new Date((seconds + 7 * 3600) * 1000).toISOString().slice(0, 10);
+export async function funnel(db, source, event) {
+  try {
+    await setup(db);
+    await db.prepare(`INSERT INTO reborn_funnel(day, source, event, n) VALUES(?, ?, ?, 1)
+      ON CONFLICT(day, source, event) DO UPDATE SET n = n + 1`).bind(jakartaDay(now()), source, event).run();
+  } catch {
+    // Counting must never fail the sign-in or save it belongs to.
+    console.warn('Reborn funnel write failed');
+  }
+}
+export async function funnelReport(db) {
+  await setup(db);
+  const { results } = await db.prepare(`SELECT day, source, event, n FROM reborn_funnel
+    WHERE day >= ? ORDER BY day DESC, source`).bind(jakartaDay(cutoff())).all();
+  const rows = new Map();
+  for (const r of results) {
+    const key = r.day + '|' + r.source;
+    if (!rows.has(key)) rows.set(key, { day: r.day, source: r.source });
+    rows.get(key)[r.event] = r.n;
+  }
+  return [...rows.values()];
 }
 
 export const pageSize = 50;

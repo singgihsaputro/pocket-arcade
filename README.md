@@ -16,7 +16,7 @@ Wildbyte requires WebGL and runs offline after the PWA downloads its assets. For
 
 ## Perjuangan Semut Reborn
 
-Open the banner above the handheld or follow the original `ant-volley.html` link. Sign in with Google, then choose Campaign or a two-player duel on one device. Hold A or D, or use the on-screen movement buttons, to walk up to 6 m each turn. Trail boots raise that to 9 m. Tap the mini-map or press M to see the whole arena. Drag to aim or use the arrow keys. Press a number to select a visible projectile and Space to fire. Esc pauses. Enemies take turns firing one shot per round. Defeat them all to advance. Local duels give both players the same kit and do not count toward the campaign.
+Open the banner above the handheld or follow the original `ant-volley.html` link. **Play now** starts stage 1 at once without an account. A guest can also play local duels with the starting kit. Sign in with Google to save progress, open later stages, earn coins, change the loadout or outfits, or play online. A guest's stage 1 win is kept in that tab and is saved to the account after sign-in: the Worker replays it with the starting kit before it pays 100 coins and opens stage 2, and only for an account that has not cleared stage 1. Online invites (`#room=`) still ask for sign-in first. Signed in, choose Campaign or a two-player duel on one device. Hold A or D, or use the on-screen movement buttons, to walk up to 6 m each turn. Trail boots raise that to 9 m. Tap the mini-map or press M to see the whole arena. Drag to aim or use the arrow keys. Press a number to select a visible projectile and Space to fire. Esc pauses. Enemies take turns firing one shot per round. Defeat them all to advance. Local duels give both players the same kit and do not count toward the campaign.
 
 Each player has two explosive durians. Open the ammo selector on small screens or choose Durian on the rack. Dots and the minimap show the first 80% of the estimated flight time in still air, without a landing marker. The wind arrow and speed change each round. Allow for more drift on high arcs. Break individual wax cells or hit an orange nectar core to open a gap.
 
@@ -90,7 +90,7 @@ In Berdua games, two players share a single device. Use the left and right halve
 
 ## Sponsor placements
 
-The published site at `https://pocket-arcade.singdev.workers.dev` runs the play check and sponsor placements. Update the origin in both `arcade/access.js` and `arcade/sponsors.js` when moving domains. Portable builds omit both scripts.
+The published site at `https://pocket-arcade.singdev.workers.dev` runs the play check and sponsor placements. Update the origin in both `arcade/access.js` and `arcade/sponsors.js` when moving domains. Portable builds omit both scripts and `arcade/campaign.js`.
 
 - The catalogue and Classic/PS1 share a three-minute cooldown for one 728×90 display banner or a native unit on narrower screens. Wildbyte and Reborn local results share another three-minute cooldown. Leaving results destroys the frame. No timed refresh.
 - Labelled Smartlink banners appear above and below the menus, inside the catalogue and in the Reborn lobby when space permits. They also replace empty or unavailable placements and fill cooldowns. The artwork is local. Only a deliberate click opens the Smartlink. Displaying this artwork does not generate a provider impression.
@@ -98,6 +98,22 @@ The published site at `https://pocket-arcade.singdev.workers.dev` runs the play 
 - Production checks for cosmetic filters, a missing sponsor controller, hidden frames, blocking of the local `ads.js` script and blocking of the ad provider's domain before or during play. The provider check preloads the banner tag from `bauval.org` as a script without running it, so it is no ad view, and retries once. EasyList, which most extensions and Brave Shields use, lists that domain, and a DNS filter such as AdGuard DNS that lists it fails the request the same way. A slow answer never counts as blocked. Keep the address in `arcade/access.js` in step with `arcade/sponsor-frame.html`. When detected, play is locked until a clean retry or reload. No click on an ad is required. Empty inventory alone does not lock games. These browser checks are best effort and cannot detect every blocker.
 - The first-party controller, access check and styles are precached. The script probe and provider frames are excluded. Ad scripts run in an opaque-origin sandbox. No player identifiers, room codes or scores are passed to the provider. Requests still disclose connection information. Review ad categories and privacy/consent settings before serving new audiences.
 - Run `node tests/access.cjs` and `node tests/sponsors.cjs` for simulated cases without generating ad traffic. Use publisher reporting to check real delivery.
+
+## Meta ads landing
+
+Visitors who arrive from a Meta ad get a clean page for 7 days: `arcade/campaign.js` turns off the sponsor placements and the ad-blocker lock for them, so the paid click lands straight on the game. A visit counts as paid when the link carries Meta's `fbclid` (added to ad clicks unless turned off) or `utm_source=meta`, `facebook`, `fb`, `instagram`, `ig`, `messenger`, `audience_network` or `an`. Anyone who adds such a parameter by hand gets the same clean page. Load `arcade/campaign.js` before `access.js`, `sponsors.js` and the games.
+
+Use this website URL for an Indonesian Reborn ad, changing `utm_content` per creative:
+
+```
+https://pocket-arcade.singdev.workers.dev/ant-volley?utm_source=meta&utm_medium=paid&utm_campaign=reborn_desember&utm_content=durian&lang=id
+```
+
+`?lang=id` or `?lang=en` picks the page language and keeps it, as the EN/ID switch does.
+
+To measure the campaign in Ads Manager, put the Meta Pixel ID in `PIXEL` at the top of `arcade/campaign.js`. On the published site the Pixel then loads on every page that loads that script and sends `PageView`. Reborn adds `ViewContent` on opening, `CompleteRegistration` on a Google sign-in, and the custom events `PlayStage` and `WinStage`. Without an ID nothing is sent to Meta. Mention the Pixel in the site's privacy notice before turning it on.
+
+`/analytics?game=reborn` shows **Corong pengunjung**, the funnel per WIB day and source (Meta ad or other): visits to the Reborn sign-in screen, guest battles, guest wins, Google sign-ins and saved guest wins. These are anonymous counts in the D1 table `reborn_funnel`, kept for 30 days.
 
 ## Development
 
@@ -114,6 +130,8 @@ node tests/legends.cjs
 node tests/volley.cjs
 node tests/reborn.cjs
 node tests/lang.cjs
+node tests/campaign.cjs
+node tests/access.cjs
 node tools/cache.cjs --check
 node tests/pwa.cjs
 node tests/updates.cjs
@@ -136,7 +154,8 @@ The tests simulate game rules, rendering geometry and input events. The standalo
 | `mods.js` | The PS1 drive's mod tools: IPS, BPS, PPF and xdelta patching, cheat parsing, and a small zip packer for multi-file discs |
 | `ps1.html` | The PS1 player, shown inside the console's screen |
 | `emulator/` | EmulatorJS and its PCSX ReARMed core (GPL; see `emulator/README.md`) |
-| `arcade/lang.js` | English by default, Indonesian on request: the EN/ID switch and `T()` |
+| `arcade/lang.js` | English by default, Indonesian on request: the EN/ID switch, `?lang=` links and `T()` |
+| `arcade/campaign.js` | Meta ad visitors: no sponsors or ad-blocker lock for 7 days, and the optional Meta Pixel |
 | `arcade/player.js` | The free games, the email form that unlocks the rest, and the visit and game-start records |
 | `worker/` | The Cloudflare Worker: `/api/player`, `/api/play`, `/api/feedback` and the `/analytics` page |
 | `wrangler.jsonc`, `.assetsignore` | Cloudflare settings, and the files kept out of the upload |
@@ -178,7 +197,7 @@ To deploy from your own computer instead, run `npx wrangler login`, then `npx wr
 
 Open `/analytics?game=reborn` with the existing Worker analytics credentials. Select a Google email to filter the totals and timeline by account. Dates use WIB. This view is independent of the self-reported arcade addresses and their CSV.
 
-The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, local duel starts, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
+The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, saved guest wins, local duel starts, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
 
 The new D1 tables are created on first use. `reborn_members` holds the Google subject, latest verified email and last activity time. `reborn_activity` references a numeric member ID and stores the time, action, optional stage and shot count. Analytics excludes events older than 30 days and the daily Worker cron at 00:15 WIB removes expired rows and inactive analytics profiles. To remove a profile and its related history early, delete its row from `reborn_members` using its numeric ID. This does not remove saves or revoke existing sessions.
 
@@ -215,7 +234,7 @@ npx wrangler dev --var ANALYTICS_USER:test --var ANALYTICS_PASS:test
 
 The site opens in English. The EN/ID switch in the header (and in the PS1 menu) changes it to
 Indonesian; the choice is kept in the browser (`pocket-lang` in localStorage) and the page
-reloads in that language. `arcade/lang.js` provides `T('English','Indonesia')` for text set by
+reloads in that language. A link with `?lang=id` or `?lang=en` sets it the same way. `arcade/lang.js` provides `T('English','Indonesia')` for text set by
 scripts. Text written in the HTML is English, with the Indonesian version beside it in
 `data-id-text` (and `data-id-label`, `data-id-title`, `data-id-alt`, `data-id-placeholder` for
 attributes). Add both versions when you add text; `node tests/lang.cjs` checks the game hints.
