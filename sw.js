@@ -1,6 +1,6 @@
 // Precache only the public game shell. No ROM, BIOS or user file is cached.
 const PREFIX='pocket-arcade@'+self.registration.scope+'|';
-const VERSION='df2d353eea73dea9d03e';
+const VERSION='bdc9f1fedd26f999fa0b';
 const ASSETS=["ant-volley.html","ants/garden.js","ants/match.js","ants/ordnance.js","ants/play.js","ants/style.css","ants/three.min.js","arcade/access.js","arcade/action.js","arcade/campaign.js","arcade/cartridges.js","arcade/device.css","arcade/disc.css","arcade/engine.js","arcade/fonts/poppins-latin-500-normal.woff2","arcade/fonts/poppins-latin-700-normal.woff2","arcade/fonts/poppins-latin-900-italic.woff2","arcade/fullscreen.js","arcade/install.js","arcade/lang.js","arcade/legends.js","arcade/nusantara.js","arcade/party.js","arcade/play.js","arcade/player.js","arcade/puzzles.js","arcade/quest.js","arcade/rules.js","arcade/sponsors.css","arcade/sponsors.js","arcade/sport.js","arcade/tactics.js","arcade/world.js","classic.html","dukung.html","feedback.html","icons/arcade-180.png","icons/arcade-192.png","icons/arcade-512.png","img/qris.jpg","index.html","manifest.webmanifest","mods.js","wildbyte.html","wildbyte/play.js","wildbyte/rules.js","wildbyte/scene.js","wildbyte/style.css"];
 const CACHE=PREFIX+VERSION;
 const urlFor=path=>new URL(path,self.registration.scope).href;

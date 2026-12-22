@@ -129,7 +129,7 @@ const actions = {
   login: 'Login Google', resume: 'Buka kembali game', logout: 'Keluar akun',
   start: 'Mulai kampanye', clear: 'Menang kampanye', claim: 'Simpan kemenangan tamu', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
   duel: 'Mulai duel lokal', 'room-create': 'Buat room', 'room-join': 'Gabung room',
-  'room-fire': 'Tembakan online', 'room-leave': 'Keluar room', 'room-match': 'Cari lawan online',
+  'room-fire': 'Tembakan online', 'room-leave': 'Keluar room', 'room-match': 'Cari lawan online', 'room-bot': 'Duel lawan bot',
 };
 function jakarta(seconds) {
   if (seconds == null) return '—';
@@ -148,7 +148,8 @@ async function rebornPage(db, query) {
     ['Pemain unik', totals.players], ['Aktif hari ini', totals.today],
     ['Login Google', totals.logins], ['Mulai kampanye', totals.starts],
     ['Menang kampanye', totals.wins], ['Duel lokal', totals.duels],
-    ['Room dibuat', totals.rooms], ['Tembakan online', totals.shots],
+    ['Room dibuat', totals.rooms], ['Cari lawan online', totals.searches], ['Duel lawan bot', totals.bots],
+    ['Tembakan online', totals.shots],
   ].map(([key, value]) => `<div class="tile"><span>${key}</span><b>${num(value)}</b></div>`).join('');
   const email = row => `<td class="em"><a href="?game=reborn&amp;player=${row.id}">${esc(row.email)}</a></td>`;
   const empty = count => `<tr><td colspan="${count}" class="none">Belum ada aktivitas.</td></tr>`;

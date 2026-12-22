@@ -35,9 +35,9 @@
   <div id="title"><h1>PERJUANGAN<br><strong>SEMUT</strong><br><em>REBORN</em></h1></div>
   <div id="auth"><button class="prime" id="guest" hidden data-id-text="▶ Main sekarang">▶ Play now</button><p id="guestNote" hidden data-id-text="Tanpa login · langsung main stage 1">No sign-in · jump straight into stage 1</p><div id="google"></div><p id="message" role="status" data-id-text="Memuat akun…">Loading account…</p><button id="refresh" hidden data-id-text="Coba lagi">Retry</button></div>
   <div id="setup" hidden>
-   <div id="arena"><button id="prev" aria-label="Previous arena" data-id-label="Arena sebelumnya">‹</button><div><small id="number"></small><b id="name"></b></div><button id="next" aria-label="Next arena" data-id-label="Arena berikutnya">›</button></div>
+   <div id="arena"><button id="prev" aria-label="Previous arena" data-id-label="Arena sebelumnya">‹</button><div><small id="number"></small><b id="name"></b></div><i id="journey" aria-hidden="true"></i><button id="next" aria-label="Next arena" data-id-label="Arena berikutnya">›</button></div>
    <div id="intel"></div>
-   <div class="switch"><button id="solo" aria-pressed="true" data-id-text="Kampanye">Campaign</button><button id="duo" aria-pressed="false" data-id-text="2 pemain">2 players</button><button id="online">Online</button></div>
+   <div class="switch"><button id="solo" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h12l-3 4 3 4H5"/></svg><span data-id-text="Kampanye">Campaign</span></button><button id="duo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/><circle cx="17" cy="9" r="2.7"/><path d="M2 20q0-6 6-6t6 6m2-5q6 0 6 5"/></svg><span data-id-text="2 pemain">2 players</span></button><button id="online"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3q-8 9 0 18q8-9 0-18"/></svg><span>Online</span></button></div>
    <div class="outfitRow">
     <button id="gear"></button>
     <button id="shop"><span data-id-text="Kostum">Outfits</span><i class="coin" aria-hidden="true"></i><b id="funds"></b></button>
@@ -62,19 +62,28 @@
  </section>
  <section id="rooms" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="onlineTitle">
-   <small>1 VS 1 · ONLINE</small>
-   <h2 id="onlineTitle" data-id-text="Duel online">Online duel</h2>
+   <div class="arenaCard">
+    <h2 id="onlineTitle" data-id-text="Duel online">Online duel</h2>
+    <div class="versus" aria-hidden="true">
+     <div><canvas id="mine" width="100" height="100"></canvas><b data-id-text="Kamu">You</b></div>
+     <em>VS</em>
+     <div class="unknown"><canvas id="theirs" width="100" height="100"></canvas><b data-id-text="Lawan">Rival</b></div>
+    </div>
+   </div>
    <div id="findRoom">
     <button class="prime" id="match" data-id-text="⚡ Cari lawan">⚡ Find a player</button>
-    <p class="or" data-id-text="atau main dengan teman">or play a friend</p>
+    <p class="fine" data-id-text="Biasanya mulai dalam 1 menit">Usually starts within a minute</p>
+    <p class="or"><span data-id-text="atau main dengan teman">or play a friend</span></p>
     <button id="host" data-id-text="Buat room">Create room</button>
-    <label for="code" data-id-text="Atau masukkan kode teman">Or enter a friend's code</label>
-    <input id="code" maxlength="8" placeholder="A1B2C3D4" autocomplete="off" autocapitalize="characters" spellcheck="false">
-    <button id="join" data-id-text="Gabung">Join room</button>
+    <div class="codeRow">
+     <input id="code" maxlength="8" placeholder="A1B2C3D4" aria-label="A friend's room code" data-id-label="Kode room teman" autocomplete="off" autocapitalize="characters" spellcheck="false">
+     <button id="join" data-id-text="Gabung">Join</button>
+    </div>
    </div>
    <div id="searching" hidden>
-    <i class="radar" aria-hidden="true"></i>
     <strong id="searchTime">0:00</strong>
+    <div class="track" aria-hidden="true"><i id="searchBar"></i></div>
+    <p id="searchTip"></p>
    </div>
    <div id="waiting" hidden>
     <small data-id-text="KODE ROOM">ROOM CODE</small>
@@ -96,11 +105,21 @@
  </section>
  <section id="hud" hidden>
   <div id="scores">
-   <div class="hp"><canvas id="face0" width="100" height="100" aria-hidden="true"></canvas><b id="p0">Pip</b><span id="v0"></span><div><i id="h0"></i></div></div>
+   <div class="hp"><canvas id="face0" width="100" height="100" aria-hidden="true"></canvas><b id="p0">Pip</b><span id="v0"></span><div><s id="g0"></s><i id="h0"></i><u id="a0"></u></div></div>
    <div id="air"><small id="round"></small><b id="wind"></b></div>
-   <div class="hp rival"><canvas id="face1" width="100" height="100" aria-hidden="true"></canvas><b id="p1">Roux</b><span id="v1"></span><div><i id="h1"></i></div></div>
+   <div class="hp rival"><canvas id="face1" width="100" height="100" aria-hidden="true"></canvas><b id="p1">Roux</b><span id="v1"></span><div><s id="g1"></s><i id="h1"></i><u id="a1"></u></div></div>
   </div>
   <div id="notice" role="status"></div>
+  <div id="faceoff" hidden aria-hidden="true">
+   <div><canvas id="left0" width="100" height="100"></canvas><b id="leftName"></b></div>
+   <em>VS</em>
+   <div><canvas id="right0" width="100" height="100"></canvas><b id="rightName"></b></div>
+   <small id="faceoffArena"></small>
+  </div>
+  <div id="emotes" hidden>
+   <div id="faces" hidden></div>
+   <button id="emote" aria-controls="faces" aria-expanded="false" aria-label="Send a reaction" data-id-label="Kirim emote">😀</button>
+  </div>
   <button id="zoom" title="Zoom">1×</button>
   <button id="map" aria-pressed="false"><canvas id="radar" width="428" height="98"></canvas><span id="mapLabel"></span><b id="range"></b></button>
   <div id="walk">
@@ -122,8 +141,13 @@
  <button id="skipReplay" hidden data-id-text="↻ TAYANG ULANG · Lewati ›">↻ REPLAY · Skip ›</button>
  <section id="shade" hidden>
   <article role="dialog" aria-modal="true" aria-labelledby="heading">
-   <small>PERJUANGAN SEMUT REBORN</small><h2 id="heading"></h2><p id="detail"></p>
+   <div id="medal" aria-hidden="true"><canvas id="medalFace" width="100" height="100"></canvas></div>
+   <h2 id="heading"></h2>
+   <div id="chips" hidden></div>
+   <p id="detail"></p>
+   <div id="tips" hidden></div>
    <button id="resume" class="prime"></button>
+   <button id="mute" hidden></button>
    <button id="replay" hidden data-id-text="↻ Tonton tembakan terakhir">↻ Watch last shot</button>
    <button id="restart" data-id-text="Ulangi duel">Restart duel</button>
    <button id="leave" data-id-text="Menu utama">Main menu</button>

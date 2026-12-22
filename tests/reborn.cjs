@@ -184,7 +184,7 @@ async function test(){
  await a('duel',{stage:2,revision:save.revision,gear:save.gear,email:'forged@example.com'});
  const {report,track}=await import('../worker/reborn-activity.js');
  const {players,events,totals}=await report(db,0,0);
- assert.deepEqual({...totals},{players:3,today:3,logins:4,starts:9,wins:9,duels:1,rooms:1,shots:2});
+ assert.deepEqual({...totals},{players:3,today:3,logins:4,starts:9,wins:9,duels:1,rooms:1,shots:2,searches:0,bots:0});
  const playerOne=players.find(r=>r.email==='updated@example.com');
  assert.equal(playerOne.logins,2);
  assert.equal(events[0].kind,'duel');assert.equal(events[0].stage,3);
@@ -306,6 +306,68 @@ async function test(){
  await q('room-leave',{code:qWaiting.code});await visitor('room-get',{code:qWaiting.code},404);
  assert.equal(db.prepare("SELECT COUNT(*) n FROM reborn_activity WHERE kind='room-match'").first().n,6);
  console.log('PASS quick match queue, one search per player, friend rooms kept private, dropped searches and shared arenas');
+ // After a minute without another player the computer opponent takes the seat and plays by the same rules.
+ const bRow=code=>db.prepare('SELECT * FROM reborn_rooms WHERE code=?').bind(code).first();
+ const bEdit=(code,change)=>{const game=JSON.parse(bRow(code).game);change(game);db.prepare('UPDATE reborn_rooms SET game=? WHERE code=?').bind(JSON.stringify(game),code).run()};
+ const early=await q('room-match',{waited:59,rules:V.rules});
+ assert.equal((await q('room-get',{code:early.code})).game.kits.length,1,'a player still has time to join');
+ bEdit(early.code,g=>g.since-=60);
+ const duelled=await q('room-get',{code:early.code});
+ assert.equal(duelled.seat,0);assert.equal(duelled.game.kits.length,2);assert.notEqual(duelled.code,early.code);
+ assert.equal(bRow(early.code),undefined,'the open seat is gone');assert.equal(bRow(duelled.code).guest,'bot');
+ assert(V.loadout(duelled.game.kits[1],0),'a loadout the player could own');
+ assert.equal(duelled.game.stage,0);
+ // Both sides see nicknames of the same kind, and nothing that identifies an account.
+ assert.equal(duelled.game.names.length,2);for(const n of duelled.game.names)assert.match(n,/^[A-Z][a-z]+[A-Z][a-z]+\d\d$/);
+ assert.deepEqual(qHost.game.names,qMatched.game.names);assert.equal(qHost.game.names.length,2);
+ assert(!JSON.stringify(duelled).includes('five')&&!('bot' in duelled.game)&&!('since' in duelled.game));
+ await b('room-join',{code:duelled.code},409);await b('room-get',{code:duelled.code},403);
+ const shotOne=await q('room-fire',{code:duelled.code,ply:0,shot:[45,50,0]});
+ assert.equal(shotOne.game.moves.length,1);
+ assert.equal((await q('room-get',{code:duelled.code})).game.moves.length,1,'the opponent takes its time');
+ await q('room-fire',{code:duelled.code,ply:1,shot:[45,50,0]},409);
+ let live=shotOne;
+ for(let round=0;round<60;round++){
+  bEdit(duelled.code,g=>g.bot.at=0);
+  live=await q('room-get',{code:duelled.code});
+  const state=V.duel(live.game);
+  if(state.phase==='end')break;
+  assert.equal(state.turn,0,'a legal answer each round');
+  const me=state.ants[0],foe=state.ants[1];
+  let best={d:1e9};
+  for(let angle=30;angle<=74;angle+=4)for(let power=15;power<=100;power+=3){const h=V.predict(state,V.launch(state,me,angle,power,0)),d=Math.hypot(h.x-foe.x,h.y-V.bodyY(state,foe));if(d<best.d)best={d,shot:[angle,power,0]}}
+  live=await q('room-fire',{code:duelled.code,ply:live.game.moves.length,shot:best.shot});
+  if(V.duel(live.game).phase==='end')break
+ }
+ assert.equal(V.duel(live.game).phase,'end');
+ assert.equal((await q('room-get',{code:duelled.code})).game.moves.length,live.game.moves.length,'no shots after the end');
+ // A lapsed search keeps its time: a full minute already waited goes straight to a duel.
+ const lapsed=await q('room-match',{waited:9999,rules:V.rules});assert.equal(lapsed.game.kits.length,2);
+ // Two people searching always meet each other first, however long one has waited.
+ const lonely=await a('room-match',{waited:30,rules:V.rules});const human=await b('room-match',{waited:60,rules:V.rules});
+ assert.equal(human.code,lonely.code);assert.equal(human.seat,1);
+ assert.equal(db.prepare("SELECT COUNT(*) n FROM reborn_activity WHERE kind='room-bot'").first().n,2);
+ // A page still running the earlier duel rules gets those, and cannot enter a duel it would draw differently.
+ assert.equal(human.game.rules,V.rules);
+ const dated=await q('room-match');assert.equal(dated.game.rules,5);await q('room-leave',{code:dated.code});
+ const modern=await q('room-create',{stage:0,rules:V.rules});assert.equal(modern.game.rules,V.rules);
+ await visitor('room-join',{code:modern.code},404);
+ assert.equal((await visitor('room-join',{code:modern.code,rules:V.rules})).seat,1);
+ // Reactions: seat holders only, one of the listed ones, no flooding, and the other side sees a new one.
+ const hers=async()=>(await a('room-get',{code:human.code})).emotes.find(e=>e.seat===1);
+ assert.equal(await hers(),undefined);
+ assert.equal((await b('room-emote',{code:human.code,emote:1})).sent,true);
+ assert.equal((await b('room-emote',{code:human.code,emote:2})).sent,false,'one at a time');
+ assert.deepEqual({...await hers()},{seat:1,n:1,emote:1});
+ db.prepare('UPDATE reborn_emotes SET at=at-5000').bind().run();
+ await b('room-emote',{code:human.code,emote:2});assert.deepEqual({...await hers()},{seat:1,n:2,emote:2});
+ for(const emote of [-1,V.emotes.length,1.5,'1',null])await b('room-emote',{code:human.code,emote},400);
+ await q('room-emote',{code:human.code,emote:1},403);
+ // Sending one never disturbs the turn in progress.
+ await a('room-fire',{code:human.code,ply:0,shot:[45,50,0]});
+ await a('room-leave',{code:human.code});
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM reborn_emotes WHERE code=?').bind(human.code).first().n,0);
+ console.log('PASS computer opponent after a minute, players matched first, nicknames, legal answers and emotes');
  global.fetch=oldFetch;
  console.log('PASS Google token checks, sessions, 9 victories, gear, replay, conflicts and account isolation')
 }

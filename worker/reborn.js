@@ -1,6 +1,7 @@
 // Google Identity Services popup. Saves and sessions are scoped to this game only.
 import '../ants/match.js';
 import {track,funnel} from './reborn-activity.js';
+import * as rival from './rival.js';
 import {readJson,validEmail} from './store.js';
 const V=globalThis.Volley;
 const cookieName='__Host-reborn',challenge='__Host-reborn-nonce';
@@ -51,6 +52,7 @@ async function identity(jwt,audience,nonce){
 const schema=[
  'CREATE TABLE IF NOT EXISTS reborn_rooms (code TEXT PRIMARY KEY, host TEXT NOT NULL, guest TEXT, game TEXT NOT NULL, revision INTEGER NOT NULL, expires INTEGER NOT NULL)',
  'CREATE INDEX IF NOT EXISTS reborn_room_expiry ON reborn_rooms(expires)',
+ 'CREATE TABLE IF NOT EXISTS reborn_emotes (code TEXT NOT NULL, seat INTEGER NOT NULL, n INTEGER NOT NULL, emote INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (code, seat))',
  'CREATE TABLE IF NOT EXISTS reborn_sessions (id TEXT PRIMARY KEY, subject TEXT NOT NULL, email TEXT NOT NULL, expires INTEGER NOT NULL)',
  'CREATE INDEX IF NOT EXISTS reborn_expiry ON reborn_sessions(expires)',
  'CREATE TABLE IF NOT EXISTS reborn_saves (subject TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL)'
@@ -188,62 +190,107 @@ export async function reborn(request,env){
 // Quick match: a player who finds no one waiting opens a match room and polls it. Each poll keeps it
 // open for another WAIT seconds, so a closed tab drops out of the queue. The next player to search
 // takes the oldest open match room; the arena is drawn from the stages both players have unlocked.
-const WAIT=30;
-function seatGuest(game,guest){
- game.kits.push(guest.gear);game.looks??=[{}];game.looks.push(guest.look);
- game.ults??=[0];game.ults.push(guest.ult)
+// After PATIENCE seconds without another player, the computer opponent in rival.js takes the seat.
+const WAIT=30,PATIENCE=60;
+// Players only ever see each other's nickname, drawn from a one-way hash. An email or name never leaves the account.
+const nickA=['Turbo','Kilat','Bara','Badai','Rimba','Nova','Guntur','Pixel','Madu','Raja','Ninja','Kabut','Comet','Jingga','Topan','Bintang'];
+const nickB=['Semut','Pip','Antena','Helm','Durian','Jamur','Roket','Meriam','Capit','Beri','Rayap','Koloni','Sarang','Daun','Kawah','Biji'];
+async function nickname(key){
+ const h=await hash('nickname:'+key),n=i=>parseInt(h.slice(i,i+2),16);
+ return nickA[n(0)%16]+nickB[n(2)%16]+(10+n(4)%90)
 }
-async function match(db,session,expires){
- const user=session.subject,now=seconds(),save=await read(db,user);
- await db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(now,user).run();
+function seatGuest(game,guest,name){
+ game.kits.push(guest.gear);game.looks??=[{}];game.looks.push(guest.look);
+ game.ults??=[0];game.ults.push(guest.ult);
+ if(game.names)game.names.push(name)
+}
+// What a player receives of a room. The opponent's timing stays on the server.
+function table(code,seat,{bot,since,...game},emotes=[]){return reply({code,seat,game,emotes})}
+// One reaction per seat, replaced by the next. The count tells the other side a new one arrived.
+// A reaction dated in the future shows up once its time comes.
+const react=(db,code,seat,emote,at=Date.now())=>db.prepare(`INSERT INTO reborn_emotes VALUES(?1,?2,1,?3,?4)
+ ON CONFLICT(code,seat) DO UPDATE SET n=n+1,emote=?3,at=?4 WHERE at<=?5`).bind(code,seat,emote,at,Date.now()-1500).run();
+const botReact=(db,code,emote,delay)=>emote<0?null:react(db,code,1,emote,Date.now()+delay+Math.floor(Math.random()*2200));
+const tidy=db=>db.prepare('DELETE FROM reborn_emotes WHERE code NOT IN (SELECT code FROM reborn_rooms)');
+const dice=()=>crypto.getRandomValues(new Uint32Array(1))[0];
+const roomCode=()=>crypto.randomUUID().slice(0,8).toUpperCase();
+async function match(db,session,expires,rules,waited=0){
+ const user=session.subject,now=seconds(),save=await read(db,user),name=await nickname(user);
+ await db.batch([db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(now,user),tidy(db)]);
  const {results}=await db.prepare(`SELECT code,host,game FROM reborn_rooms WHERE guest IS NULL AND host<>? AND expires>?
   AND json_extract(game,'$.match')=1 ORDER BY rowid LIMIT 5`).bind(user,now).all();
  for(const row of results){
   const game=JSON.parse(row.game);
-  if(game.rules!==V.rules)continue;
+  if(game.rules!==rules)continue;
   const host=await read(db,row.host);
-  game.stage=crypto.getRandomValues(new Uint32Array(1))[0]%(Math.min(V.stages.length-1,host.cleared,save.cleared)+1);
-  seatGuest(game,save);
+  game.stage=dice()%(Math.min(V.stages.length-1,host.cleared,save.cleared)+1);
+  seatGuest(game,save,name);
   const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL AND expires>?')
    .bind(user,JSON.stringify(game),expires,row.code,now).run();
   if(!joined.meta.changes)continue;
   await track(db,session,'room-match',game.stage);
-  return reply({code:row.code,seat:1,game})
+  return table(row.code,1,game)
  }
- const code=crypto.randomUUID().slice(0,8).toUpperCase();
- const game={rules:V.rules,match:true,stage:0,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],looks:[save.look],ults:[save.ult],moves:[]};
+ const code=roomCode();
+ const game={rules,match:true,since:now-waited,stage:0,seed:dice(),kits:[save.gear],looks:[save.look],ults:[save.ult],names:[name],moves:[]};
+ if(waited>=PATIENCE){
+  game.stage=dice()%(Math.min(V.stages.length-1,save.cleared)+1);
+  seatGuest(game,rival.player(save),await nickname(token()));game.bot=rival.profile();
+  await db.prepare("INSERT INTO reborn_rooms VALUES(?,?,'bot',?,0,?)").bind(code,user,JSON.stringify(game),expires).run();
+  await botReact(db,code,rival.greet(),2800);
+  await track(db,session,'room-bot',game.stage);
+  return table(code,0,game)
+ }
  await db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),now+WAIT).run();
  await track(db,session,'room-match');
- return reply({code,seat:0,game})
+ return table(code,0,game)
+}
+// The computer opponent answers on a poll, once its thinking time is over.
+async function botTurn(db,row,game,expires){
+ const state=V.duel(game);
+ if(state.phase!=='aim'||state.turn!==1)return game;
+ const shot=[rival.shoot(state,game.bot,(game.moves.length-1)/2),[48,55,0,0]].find(input=>V.move(state,input));
+ if(!shot)return game;
+ const next={...game,moves:[...game.moves,shot]};
+ const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
+  .bind(JSON.stringify(next),expires,row.code,row.revision).run();
+ if(!changed.meta.changes)return game;
+ const {damage,over}=rival.outcome(state);
+ if(damage&&!over)await botReact(db,row.code,rival.gloat(),4500);
+ return next
 }
 async function room(db,session,op,body){
  const user=session.subject;
  const expires=seconds()+3600;
- if(op==='room-match')return match(db,session,expires);
+ // A page loaded before a rules update only knows the earlier ones, so its duels run by those.
+ const rules=body.rules===V.rules?V.rules:5;
+ // A search that lapsed while its tab was hidden goes on counting from where it was.
+ if(op==='room-match')return match(db,session,expires,rules,Number.isInteger(body.waited)?Math.min(PATIENCE,Math.max(0,body.waited)):0);
  if(op==='room-create'){
   const save=await read(db,user);
   if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
-  const code=crypto.randomUUID().slice(0,8).toUpperCase();
-  const game={rules:V.rules,stage:body.stage,seed:crypto.getRandomValues(new Uint32Array(1))[0],kits:[save.gear],looks:[save.look],ults:[save.ult],moves:[]};
+  const code=roomCode();
+  const game={rules,stage:body.stage,seed:dice(),kits:[save.gear],looks:[save.look],ults:[save.ult],names:[await nickname(user)],moves:[]};
   await db.batch([
    db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(seconds(),user),
-   db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires)
+   db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires),tidy(db)
   ]);
   await track(db,session,op,game.stage);
-  return reply({code,seat:0,game})
+  return table(code,0,game)
  }
  const code=body.code;
  if(typeof code!=='string'||!(/^[A-F0-9]{8}$/.test(code)))return error(400,'code');
  const row=await db.prepare('SELECT * FROM reborn_rooms WHERE code=? AND expires>?').bind(code,seconds()).first();
  if(!row)return error(404,'closed');
- const game=JSON.parse(row.game);
+ let game=JSON.parse(row.game);
  // Existing rooms keep their original cover and shot rules until they expire.
- if(![2,3,V.rules].includes(game.rules))return error(404,'closed');
+ if(![2,3,5,V.rules].includes(game.rules))return error(404,'closed');
  let seat=row.host===user?0:row.guest===user?1:-1;
  if(op==='room-join'&&seat<0){
   if(row.guest)return error(409,'full');
   if(game.match)return error(403,'private');
-  seatGuest(game,await read(db,user));seat=1;
+  if(game.rules>rules)return error(404,'closed');
+  seatGuest(game,await read(db,user),await nickname(user));seat=1;
   const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL')
    .bind(user,JSON.stringify(game),expires,code).run();
   if(!joined.meta.changes)return error(409,'full');
@@ -251,6 +298,7 @@ async function room(db,session,op,body){
  }else if(seat<0)return error(403,'private');
  else if(op==='room-leave'){
   const removed=await db.prepare('DELETE FROM reborn_rooms WHERE code=?').bind(code).run();
+  await tidy(db).run();
   if(removed.meta.changes)await track(db,session,op,game.stage);
   return reply({})
  }else if(op==='room-fire'){
@@ -258,12 +306,33 @@ async function room(db,session,op,body){
   const state=V.duel(game);
   if(!V.move(state,body.shot))return error(400,'shot');
   game.moves.push(body.shot);
+  let hurt=0;
+  if(game.bot){
+   // Time to watch the shot land, then to think.
+   game.bot.at=Date.now()+6000+Math.floor(Math.random()*5500);
+   const {damage,over}=rival.outcome(state);hurt=over?0:damage
+  }
   const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
    .bind(JSON.stringify(game),expires,code,row.revision).run();
   if(!changed.meta.changes)return error(409,'turn');
+  if(hurt)await botReact(db,code,rival.wince(),3800);
   await track(db,session,op,game.stage)
+ }else if(op==='room-emote'){
+  if(game.kits.length!==2)return error(409,'turn');
+  if(!Number.isInteger(body.emote)||!V.emotes[body.emote])return error(400,'emote');
+  const sent=await react(db,code,seat,body.emote);
+  if(sent.meta.changes&&game.bot)await botReact(db,code,rival.answer(body.emote),1500);
+  return reply({sent:!!sent.meta.changes})
  }else if(op==='room-get'&&game.match&&!row.guest&&seat===0){
+  if(seconds()-game.since>=PATIENCE){
+   // Give up the open seat first. If a player took it just now, that duel goes ahead.
+   const open=await db.prepare('DELETE FROM reborn_rooms WHERE code=? AND guest IS NULL').bind(code).run();
+   return open.meta.changes?match(db,session,expires,game.rules,PATIENCE):room(db,session,op,body)
+  }
   await db.prepare('UPDATE reborn_rooms SET expires=? WHERE code=? AND guest IS NULL').bind(seconds()+WAIT,code).run()
+ }else if(op==='room-get'&&game.bot&&game.moves.length%2&&game.moves.length<120&&Date.now()>=game.bot.at){
+  game=await botTurn(db,row,game,expires)
  }else if(op!=='room-get'&&op!=='room-join')return error(404,'route');
- return reply({code,seat,game})
+ const {results}=await db.prepare('SELECT seat,n,emote FROM reborn_emotes WHERE code=? AND at<=?').bind(code,Date.now()).all();
+ return table(code,seat,game,results)
 }

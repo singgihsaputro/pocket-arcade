@@ -111,7 +111,8 @@
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  // Version 5: lower ground with water below it, gentler enemies. Older versions replay unchanged.
- const rules=5,campaignRules=5,MARGIN=2.4;
+ // Version 6 (duels): one volley digs at most DIG metres under a rival, so sinking them takes a few.
+ const rules=6,campaignRules=5,MARGIN=2.4,DIG=.85;
  // Lower, gentler hills, so a few craters reach the water.
  function lower(land){for(let i=0;i<=samples;i++)land[i]*=.6}
  // The last 4 m at each end slope into the water, so the waterline is always in view.
@@ -491,6 +492,7 @@
  }
  function release(s){
   const a=s.ants[s.turn];
+  if(s.version>=6&&!s.campaign)for(const b of s.ants)b.footing=ground(s,b.x);
   const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:specs[a.type].triple?[-1,0,1]:a.type===12?[-5,0,5]:[0];
   s.shots=spread.map(offset=>launch(s,a,a.angle,cap(a.power+offset,10,100)));
   a.chilled=false;s.phase='flight';s.time=0
@@ -550,6 +552,7 @@
   const base=Math.min(ground(s,x),y),above=obstacle||hits.some(j=>s.ants[j].altitude);
   // A blast never digs below the water right under the shooter's own team, nor under the campaign player.
   const own=s.sea==null?[]:s.ants.filter((a,i)=>a.hp&&(Boolean(i)===Boolean(s.turn)||s.campaign&&!i));
+  const rival=s.version>=6&&!s.campaign?s.ants[s.turn?0:1]:null;
   for(let i=0;i<s.land.length;i++){
    const gap=above?Math.max(0,y-s.land[i]):0;
    const dx=gap?Math.hypot(terrainX(s,i)-x,gap)/r:(terrainX(s,i)-x)/r;
@@ -559,7 +562,12 @@
    // Excavate from the surface, including hits on helmets. Smooth the rim.
    const surface=s.land[i];
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)));
-   if(s.land[i]<s.sea&&own.some(a=>Math.abs(a.x-terrainX(s,i))<1.2))s.land[i]=Math.min(surface,s.sea+.02)
+   if(s.land[i]<s.sea&&own.some(a=>Math.abs(a.x-terrainX(s,i))<1.2))s.land[i]=Math.min(surface,s.sea+.02);
+   if(rival){
+    // A mound is left under the rival, sloping away beyond a step on either side.
+    const keep=rival.footing-DIG-1.6*Math.max(0,Math.abs(terrainX(s,i)-rival.x)-1.2);
+    if(s.land[i]<keep)s.land[i]=Math.min(surface,keep)
+   }
   }
   for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
   emit({kind:'burst',x,y,pod:p.pod,radius,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
@@ -665,7 +673,9 @@
   }
   return s.phase==='end'&&s.turn===0
  }
- const api={rules,campaignRules,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
+ // Reactions players can send in an online duel, by index.
+ const emotes=['👋','😂','😎','👍','🔥','😱','😭','😡'];
+ const api={rules,campaignRules,emotes,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

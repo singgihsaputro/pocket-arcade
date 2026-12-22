@@ -404,6 +404,19 @@ console.log('PASS • hanging hazards, single bounces, room compatibility and is
  const sunk=settle(duel);
  assert(sunk.some(e=>e.kind==='drown'&&e.i===1));
  assert.equal(duel.ants[1].hp,0);assert.equal(duel.phase,'end');assert.equal(duel.turn,0);
+ // One big bomb beside a healthy rival no longer sinks them (it did in version 5). Several do.
+ for(const version of [5,6]){
+  const s=M.create(0,true,M.seeded(3),[[],[]],0,version),foe=s.ants[1];
+  s.cover=[];s.decks=[];s.wind=0;s.land.fill(0);s.sea=-2.4;foe.hp=foe.max=5000;
+  let volleys=0;
+  while(s.phase!=='end'&&volleys<12){
+   s.phase='aim';s.turn=0;M.fire(Object.assign(s,{}));
+   s.shots=[{...M.launch(s,s.ants[0],45,50,8),x0:foe.x-4,y0:.5,vx:0,vy:0}];
+   settle(s);volleys++;s.ants[0].ammo[0]=Infinity
+  }
+  assert.equal(foe.hp,0,'sunk in the end');
+  if(version===5)assert.equal(volleys,1);else assert(volleys>=3&&volleys<=6,'volleys '+volleys)
+ }
  // Sinking on your own turn loses: the side still standing wins.
  const own=M.create(0,true,M.seeded(3),[[],[]]);
  sink(own,own.ants[0].x);

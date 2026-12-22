@@ -252,7 +252,9 @@
  function showRoom(){
   dialog='room';$('lobby').inert=document.querySelector('header').inert=true;
   $('rooms').hidden=false;$('waiting').hidden=$('searching').hidden=true;$('findRoom').hidden=false;
-  $('roomStatus').textContent=T('Both players use their own saved gear. Find a player picks an arena you have both unlocked.','Kedua pemain memakai perlengkapan masing-masing. Cari lawan memilih arena yang sudah terbuka untuk kalian berdua.');
+  $('roomStatus').textContent=T('You play with your own saved loadout.','Kamu bermain dengan perlengkapanmu sendiri.');
+  $('leaving').textContent=T('Back','Kembali');
+  paint($('mine'),0,0);paint($('theirs'),1,0);
   $('code').value=location.hash.match(/^#room=([A-F0-9]{8})$/)?.[1]||'';
   $('host').disabled=arena>unlocked();
   if($('code').value)$('join').focus();
@@ -261,13 +263,24 @@
  }
  // Quick match: the search clock runs until a player takes the seat.
  let searchStart=0,searchClock;
+ const waited=()=>Math.floor((Date.now()-searchStart)/1000);
+ const searchTips=[
+  T('Dig under your rival until they sink.','Gali tanah di bawah lawan sampai tenggelam.'),
+  T('The arrow at the top shows the wind.','Panah di atas menunjukkan arah angin.'),
+  T('Send a reaction with 😀 during the duel.','Kirim emote lewat tombol 😀 saat duel.'),
+  T('Red barrels and amber nectar explode.','Tong merah dan nektar jingga bisa meledak.'),
+  T('Two hits or more charge your ULTI.','Kena beberapa kali mengisi ULTI-mu.')
+ ];
  function searchTick(){
-  const t=Math.floor((Date.now()-searchStart)/1000);
-  $('searchTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
+  const t=waited();
+  $('searchTime').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  $('searchBar').style.width=Math.min(100,t/.6)+'%';
+  $('searchTip').textContent='💡 '+searchTips[Math.floor(t/7)%searchTips.length]
  }
+ const seeking=on=>{$('rooms').classList.toggle('seeking',on);$('leaving').textContent=on?T('Cancel','Batal'):T('Back','Kembali')};
  function forgetRoom(){
-  clearInterval(searchClock);
-  epoch++;clearTimeout(pollTimer);room=null;ply=0;pending=false;
+  clearInterval(searchClock);seeking(false);
+  epoch++;clearTimeout(pollTimer);room=null;ply=0;pending=false;heard=0;
   if(location.hash.startsWith('#room='))history.replaceState(null,'',location.pathname+location.search);
   $('rooms').hidden=true;$('leaving').disabled=false;
   mode(false);arena=Math.min(arena,unlocked());switchScene(true)
@@ -294,7 +307,7 @@
    $('findRoom').hidden=true;
    if(game.match){
     $('searching').hidden=false;$('waiting').hidden=true;
-    $('roomStatus').textContent=T('Looking for a player… The duel starts as soon as one joins.','Mencari lawan… Duel langsung mulai begitu ada yang masuk.');
+    $('roomStatus').textContent=T('Looking for a rival…','Mencari lawan…');seeking(true);
     clearInterval(searchClock);searchTick();searchClock=setInterval(searchTick,1000)
    }else{
     $('waiting').hidden=false;$('inviteCode').textContent=data.code;
@@ -308,13 +321,65 @@
    ply=game.moves.length;
    switchScene(false);
    if(s.phase==='end'){popup('end');return}
+   if(!ply)faceoff()
   }else if(s.phase==='aim'&&game.moves.length>ply){
    const input=game.moves[ply];
    if(V.move(s,input,!myTurn())){ply++;if(s.phase==='walk')sync(T('Rival moving…','Lawan bergerak…'));else onLaunch()}
   }
+  listen(data);
   if(ply>=120&&s.phase==='aim'){popup('draw');return}
-  if(s.phase!=='end')schedule(myTurn()?4600:1600)
+  if(s.phase!=='end')schedule(myTurn()&&Date.now()>chatty?3600:1600)
  }
+ // Reactions. Mine show at once; the rival's arrive with the next poll, counted so each shows once.
+ let heard=0,chatty=0,emoteReady=0;
+ const speech=[];
+ function listen(data){
+  const e=data.emotes?.find(e=>e.seat!==data.seat);
+  if(!e||e.n===heard)return;
+  heard=e.n;chatty=Date.now()+12000;say(e.seat,e.emote);note(740,.09,1.3);note(990,.1,1.2,.07)
+ }
+ function say(seat,n){
+  if(menu||!V.emotes[n])return;
+  const last=speech.findIndex(b=>b.seat===seat);
+  if(last>=0)speech.splice(last,1)[0].el.remove();
+  const el=document.createElement('div');
+  el.className='speech '+(seat===room?.seat?'mine':'theirs');el.textContent=V.emotes[n];
+  const bubble={el,seat};speech.push(bubble);$('hud').append(el);float();
+  setTimeout(()=>{el.remove();if(speech.includes(bubble))speech.splice(speech.indexOf(bubble),1)},2900)
+ }
+ // A bubble stays over its ant, or at the edge of the screen on that ant's side.
+ function float(){
+  for(const {el,seat} of speech){
+   const a=s.ants[seat],spot=view.screen(a.x,V.bodyY(s,a)+2.5*a.scale);
+   el.classList.toggle('away',spot.x<8||spot.x>92);
+   el.style.left=V.cap(spot.x,14,86)+'%';el.style.top=V.cap(spot.y,27,66)+'%'
+  }
+ }
+ function openFaces(open){
+  $('faces').hidden=!open;$('emote').setAttribute('aria-expanded',String(open))
+ }
+ V.emotes.forEach((face,n)=>{
+  const b=document.createElement('button');b.textContent=face;b.setAttribute('aria-label',T('Send ','Kirim ')+face);
+  b.onclick=()=>sendEmote(n);$('faces').append(b)
+ });
+ $('emote').onclick=()=>openFaces($('faces').hidden);
+ async function sendEmote(n){
+  openFaces(false);
+  if(!room||menu||dialog||Date.now()<emoteReady)return;
+  emoteReady=Date.now()+2200;chatty=Date.now()+12000;
+  $('emote').disabled=true;setTimeout(()=>{$('emote').disabled=false},2200);
+  say(room.seat,n);note(620,.09,1.35);
+  try{await api('room-emote',{code:room.code,emote:n});if(room&&myTurn()&&!pending)schedule(1600)}
+  catch{sync(T('Reaction not sent','Emote tidak terkirim'))}
+ }
+ // Who is playing whom, for a moment before the first shot.
+ function faceoff(){
+  paint($('left0'),0,0);paint($('right0'),1,0);
+  for(const [id,i] of [['leftName',0],['rightName',1]])$(id).textContent=(room.game.names?.[i]||'')+(i===room.seat?T(' (you)',' (kamu)'):'')||called(i);
+  $('faceoffArena').textContent=arenas[arena];
+  $('faceoff').hidden=false;clearTimeout(faceoff.timer);faceoff.timer=setTimeout(()=>{$('faceoff').hidden=true},2600)
+ }
+ const called=i=>room?i===room.seat?T('You','Kamu'):room.game.names?.[i]||T('Rival','Lawan'):i?'Roux':'Pip';
  async function poll(){
   if(!room||s.phase==='end'||dialog==='draw')return;
   if(document.hidden||pending||(!menu&&(s.phase!=='aim'||dialog))){schedule();return}
@@ -340,12 +405,13 @@
   audioReady();pending=true;
   $('match').disabled=$('host').disabled=$('join').disabled=$('leaving').disabled=true;
   if(op==='room-match'&&!again){searchStart=Date.now();$('findRoom').hidden=true;$('searching').hidden=false;searchTick()}
-  if(!again)$('roomStatus').textContent=op==='room-match'?T('Looking for a player…','Mencari lawan…'):T('Connecting…','Menyambungkan…');
+  if(op==='room-match')seeking(true);
+  if(!again)$('roomStatus').textContent=op==='room-match'?T('Looking for a rival…','Mencari lawan…'):T('Connecting…','Menyambungkan…');
   try{
-   applyRoom(await api(op,{stage:arena,code:$('code').value.trim().toUpperCase()}))
+   applyRoom(await api(op,{stage:arena,rules:V.rules,waited:again?waited():0,code:$('code').value.trim().toUpperCase()}))
   }catch(e){
    $('roomStatus').textContent=roomError(e);
-   if(op==='room-match'&&!room){clearInterval(searchClock);$('searching').hidden=true;$('findRoom').hidden=false}
+   if(op==='room-match'&&!room){clearInterval(searchClock);seeking(false);$('searching').hidden=true;$('findRoom').hidden=false}
   }
   finally{pending=false;$('host').disabled=arena>unlocked();$('match').disabled=$('join').disabled=$('leaving').disabled=false;if(!menu)sync()}
  }
@@ -463,19 +529,28 @@
   a.type=V.isUlt(a.type)?0:V.ULT+a.ult;
   note(409);sync();canvas.focus()
  };
+ // Short facts as small labels: [text, class] pairs. Falsy entries are skipped.
+ function chips(box,list){
+  box.replaceChildren(...list.filter(Boolean).map(([text,kind=''])=>{
+   const chip=document.createElement('span');chip.className='chip '+kind;chip.textContent=text;return chip
+  }));
+  box.hidden=!box.childElementCount
+ }
  function refreshLobby(){
   const stage=V.stages[arena],locked=arena>unlocked();
   $('name').textContent=arenas[arena];
+  $('journey').style.width=100*save.cleared/total+'%';
   $('number').textContent=(duo?'ARENA ':'STAGE ')+num(arena+1)+' / '+total+' · '+stage.width+' m'+(arena<save.cleared?' ✓':'');
-  $('intel').textContent=locked?T('Clear stage ','Selesaikan stage ')+arena+T(' to unlock',' untuk membuka'):
-   duo?T('One device · Matching gear','Satu perangkat · Perlengkapan sama'):
-   stage.enemies+T(stage.enemies===1?' enemy':' enemies',' musuh')+' · '+(save.best[arena]?
-   T('Best • ','Rekor • ')+save.best[arena]+T(' shots',' tembakan'):T('Reward • ','Hadiah • ')+rewards(arena+1));
   $('funds').textContent=save.coins;
   const boss=!duo&&stage.boss;
-  $('intel').classList.toggle('boss',!!boss);
-  if(boss)$('intel').textContent='♛ '+boss.name+' · '+bossTips[boss.id]+(locked?' 🔒':'');
-  if(!locked&&!duo)$('intel').textContent+='  ·  ◉ '+V.prize(arena,arena>=save.cleared);
+  chips($('intel'),[
+   boss&&['♛ '+boss.name+' · '+bossTips[boss.id],'boss'],
+   locked?['🔒 '+T('Clear stage ','Selesaikan stage ')+arena+T(' first',' dulu')]:
+   duo?[T('One device · Matching gear','Satu perangkat · Perlengkapan sama')]:
+   !boss&&[stage.enemies+T(stage.enemies===1?' enemy':' enemies',' musuh')],
+   !locked&&!duo&&(save.best[arena]?['★ '+save.best[arena]+T(save.best[arena]===1?' shot':' shots',' tembakan')]:['+ '+rewards(arena+1)]),
+   !locked&&!duo&&['◉ '+V.prize(arena,arena>=save.cleared),'gold']
+  ]);
   $('gear').textContent=T('Loadout','Perlengkapan')+'   ⚡ '+V.loadout(save.gear,save.cleared).used+' / '+V.capacity(save.cleared)+'   ›';
   $('play').textContent=locked?T('Locked','Terkunci'):duo?T('Start duel','Mulai duel'):T('Play stage ','Main stage ')+num(arena+1);
   for(const id of ['gear','shop','play','prev','next','solo','duo','online','account','help'])$(id).disabled=busy||(id==='play'&&locked);
@@ -492,6 +567,8 @@
   $('lobby').hidden=$('back').hidden=!lobby;
   $('hud').hidden=$('pause').hidden=lobby;
   $('shade').hidden=true;$('lang').hidden=!lobby;$('state').textContent='';
+  $('emotes').hidden=lobby||!room;openFaces(false);$('faceoff').hidden=true;
+  for(const {el} of speech.splice(0))el.remove();
   // A campaign stage runs by the rules the server will replay it with.
   s=room&&!lobby?V.duel(room.game):V.create(arena,duo,V.seeded(save?.seed||77),save?.gear||[],save?.ult||0,!duo&&save?.campaignRules||undefined);
   if(!room&&save)s.ants[0].look=save.look;
@@ -647,12 +724,15 @@
  }
  // A close-up stays legible in the map view and while following a long shot.
  function portrait(i,team){
-  const face=$('face'+i),g=face.getContext('2d');
   const living=team.filter(a=>a.hp);
   const health=living.length?Math.min(...living.map(a=>a.hp/a.max)):0;
-  const level=!health?4:health<=.48?3:health<=.75?2:health<1?1:0;
-  if(face.level===level)return;
-  face.level=level;g.clearRect(0,0,100,100);g.save();
+  paint($('face'+i),i,!health?4:health<=.48?3:health<=.75?2:health<1?1:0)
+ }
+ // side 0 is teal Pip, 1 is orange Roux. level 0 is unhurt, 3 bandaged, 4 knocked out.
+ function paint(face,i,level){
+  const g=face.getContext('2d');
+  if(face.level===level&&face.side===i)return;
+  face.level=level;face.side=i;g.clearRect(0,0,100,100);g.save();
   const ink='#142338',skin=i?'#ff7759':'#46dab4';
   function oval(x,y,w,h,c){
    g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()
@@ -691,7 +771,9 @@
  }
  $('ammo').onclick=()=>setPicker($('ammo').getAttribute('aria-expanded')!=='true');
  document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#ammo,#weapons'))setPicker(false)
+  if(!e.target.closest('#ammo,#weapons'))setPicker(false);
+  if(!e.target.closest('#emotes'))openFaces(false);
+  $('faceoff').hidden=true
  },true);
  function syncUltimate(a){
   const owner=room?s.ants[room.seat]:duo?a:s.ants[0];
@@ -714,6 +796,7 @@
  }
  function aimValues(a){
   $('angle').value=Math.round(a.angle);$('power').value=Math.round(a.power);
+  for(const el of [$('angle'),$('power')])el.style.setProperty('--v',100*(el.value-el.min)/(el.max-el.min)+'%');
   $('av').textContent=Math.round(a.angle)+'°';$('pv').textContent=Math.round(a.power)+'%'
  }
  // Dragging only affects the trajectory and aim readouts.
@@ -728,8 +811,9 @@
    portrait(i,team);
    const total=k=>team.reduce((n,b)=>n+b[k],0);
    const hp=total('hp'),armor=team.filter(a=>a.hp).reduce((n,b)=>n+b.armor,0);
-   $('h'+i).style.width=100*hp/total('max')+'%';$('v'+i).textContent=hp+(armor?' + ⛨'+armor:'');
-   $('p'+i).textContent=room?(i===room.seat?T('You','Kamu'):T('Rival','Lawan')):i?(duo?'P2 · Roux':'CPU ×'+team.filter(a=>a.hp).length):'P1 · Pip';
+   $('h'+i).style.width=$('g'+i).style.width=100*hp/total('max')+'%';$('a'+i).style.width=Math.min(100,100*armor/total('max'))+'%';
+   $('h'+i).classList.toggle('low',hp<=total('max')*.33);$('v'+i).textContent=hp+(armor?' ⛨'+armor:'');
+   $('p'+i).textContent=room?called(i):i?(duo?'P2 · Roux':'CPU ×'+team.filter(a=>a.hp).length):'P1 · Pip';
    const boss=team.at(-1);
    if(i&&boss.boss&&boss.hp){
     const guards=team.filter(b=>b.hp&&!b.boss).length;
@@ -755,7 +839,7 @@
  }
  function notice(message){
   const a=player();
-  if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):room.game.match?T('Rival’s turn','Giliran lawan'):T('Friend’s turn','Giliran teman'))+' · '+room.code;
+  if(room&&s.phase==='aim'&&!message)message=(myTurn()?T('Your turn','Giliranmu'):T('Waiting for ','Menunggu ')+called(1-room.seat)+'…');
   if(a.chilled&&s.phase==='aim'&&(!room||myTurn()))message='❄ '+T('Frozen · −40% damage','Beku · Serangan −40%');
   const rival=s.ants.at(-1);
   if(s.phase==='aim'&&!message&&rival.boss&&rival.hp){
@@ -774,6 +858,32 @@
   $('notice').textContent=message||(s.phase==='bot'?T('Enemy ','Musuh ')+s.turn+T(' is aiming…',' membidik…'):s.phase==='flight'?T('In flight!','Meluncur!'):
    (s.turn?'Roux':'Pip')+T(' · Drag to aim',' · Geser untuk membidik'))
  }
+ const guide=[
+  ['🎯',T('Aim','Membidik'),T('Drag anywhere to set angle and power, then fire. The dots show 80% of the flight, without wind.','Geser jari untuk mengatur sudut dan tenaga, lalu tembak. Titik-titik menunjukkan 80% lintasan, tanpa angin.')],
+  ['💨',T('Wind','Angin'),T('Check the arrow at the top each round. The longer a shot flies, the more it drifts.','Cek panah di atas tiap ronde. Makin lama peluru di udara, makin jauh terbawa.')],
+  ['🌊',T('Sink them','Tenggelamkan'),T('Dig the ground under an enemy below the blue line. In the campaign you never sink. In a duel it takes a few shots, and it can happen to you.','Gali tanah di bawah musuh sampai melewati garis biru. Di kampanye kamu tidak bisa tenggelam. Di duel perlu beberapa tembakan, dan kamu juga bisa kena.')],
+  ['🐜',T('Move','Bergerak'),T('Walk up to 6 m per turn with ◀ ▶ before you fire.','Jalan sampai 6 m tiap giliran dengan ◀ ▶ sebelum menembak.')],
+  ['✦','ULTI',T('Hitting an enemy gives 50 mana, ground or cover 25. At 100, tap ULTI, then fire.','Kena musuh dapat 50 mana, kena tanah atau penghalang 25. Saat 100, ketuk ULTI lalu tembak.')],
+  ['💥',T('Cover','Penghalang'),T('Red barrels and amber nectar explode. Shoot hanging cherries and icicles to drop them. Light shots bounce once off mushrooms with arrows.','Tong merah dan nektar jingga meledak. Tembak ceri dan es gantung agar jatuh. Peluru ringan memantul sekali di jamur bertanda panah.')],
+  ['🎒',T('Loadout','Perlengkapan'),T('Everyone carries seeds, two durians, a rocket and a big bomb. Clear stages to unlock more. Armor takes damage before HP.','Semua pemain membawa biji, dua durian, roket, dan bom besar. Selesaikan stage untuk membuka lainnya. Armor kena lebih dulu sebelum HP.')],
+  ['👾',T('Enemies','Musuh'),T('Their team fires once per round and hits at most one volley in two. Every fifth stage has a boss with a new ULTI.','Tim musuh menembak sekali tiap ronde dan paling banyak kena 1 dari 2 tembakan. Tiap 5 stage ada bos yang membuka ULTI baru.')],
+  ['🌐','Online',T('Find a player looks for someone for a minute. If nobody is there, the computer plays instead. Send reactions with 😀.','Cari lawan mencari pemain selama 1 menit. Kalau tidak ada, komputer yang jadi lawanmu. Kirim emote lewat 😀.')],
+  ['🔍',T('Camera','Kamera'),T('Tap the map for the whole arena. Pinch to zoom, slide two fingers to pan.','Ketuk peta untuk melihat seluruh arena. Cubit untuk zoom, geser dua jari untuk menggeser.')],
+  ['◉',T('Coins','Koin'),T('Campaign wins pay coins for outfits. Repeat wins pay 20%.','Menang di kampanye dapat koin untuk kostum. Menang ulang dapat 20%.')],
+  ['⌨',T('Keyboard','Keyboard'),T('Arrows aim, A/D walk, numbers pick a shot, U is ULTI, M the map, Space fires, Esc pauses.','Panah membidik, A/D berjalan, angka memilih peluru, U untuk ULTI, M peta, Spasi menembak, Esc jeda.')]
+ ];
+ function celebrate(){
+  $('shade').classList.add('win');
+  for(const old of $('shade').querySelectorAll('.confetti'))old.remove();
+  if(reduced)return;
+  for(let i=0;i<26;i++){
+   const bit=document.createElement('i');bit.className='confetti';
+   bit.style.cssText=`left:${Math.random()*100}%;background:${['#ffde52','#86ffce','#ff806e','#c98bff','#7cc8ff'][i%5]};animation-delay:${Math.random()*.9}s;animation-duration:${2+Math.random()*1.4}s`;
+   $('shade').append(bit);setTimeout(()=>bit.remove(),4600)
+  }
+ }
+ const muteLabel=()=>{$('mute').textContent=sound?T('🔊 Sound on','🔊 Suara nyala'):T('🔇 Sound off','🔇 Suara mati')};
+ $('mute').onclick=()=>{$('sound').click();muteLabel()};
  function popup(type){
   $('lobby').inert=$('hud').inert=document.querySelector('header').inert=true;
   stopWalk();clearGesture();dialog=type;$('shade').hidden=false;
@@ -782,18 +892,31 @@
   $('replay').hidden=!end||!lastShot;
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
-  $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Dig the ground under an enemy until it is below the water line and they sink. In the campaign you never sink, and a blast never digs below the water under your own feet. Enemies hit at most one volley in two.\n\nEarn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim. Pinch to zoom and slide two fingers to pan. Tap the zoom level to cycle views. The dotted guide shows only 80% of the estimated flight. Watch for cover warnings. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nEach kit carries two explosive durians. Hit amber nectar to blow open a honeycomb. Shoot a hanging cherry or icicle to drop it. Seeds, berries, frost and sap bounce once off mushrooms marked with arrows. The guide and map ignore wind. Check the arrow and speed each round. Higher arcs drift further.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Gali tanah di bawah musuh sampai di bawah permukaan air, maka musuh tenggelam. Di kampanye kamu tidak bisa tenggelam, dan ledakan tidak pernah menggali sampai air di bawah kakimu sendiri. Musuh paling banyak kena 1 dari 2 tembakan.\n\nKemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser satu jari untuk membidik. Cubit untuk mengatur zoom dan geser dua jari untuk menggeser kamera. Ketuk angka zoom untuk mengganti jarak pandang. Titik bidik hanya menunjukkan 80% perkiraan lintasan. Perhatikan peringatan penghalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSetiap pemain bisa melempar dua durian eksplosif. Bidik nektar jingga untuk meledakkan sarang madu. Tembak ceri atau es gantung agar jatuh. Biji, beri, es dan getah memantul sekali di atas jamur bertanda panah. Garis bidik dan peta mengabaikan angin. Cek arah dan kecepatan tiap ronde. Makin lama di udara, makin jauh peluru terbawa angin.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+  $('stage').classList.toggle('helping',help);$('tips').hidden=!help;$('detail').hidden=help;$('chips').hidden=true;
+  $('medal').hidden=!end;$('shade').classList.remove('win');
+  if(help&&!$('tips').childElementCount)for(const [mark,title,text] of guide){
+   const card=document.createElement('div'),icon=document.createElement('i'),name=document.createElement('b'),line=document.createElement('span');
+   icon.textContent=mark;name.textContent=title;line.textContent=text;card.append(icon,name,line);$('tips').append(card)
+  }
+  if(end){
+   // My own ant at the end: cheering, or in bandages. A duel on one device shows the winner.
+   const mine=room?room.seat:duo?s.turn:0,win=duo&&!room||s.turn===mine;
+   paint($('medalFace'),mine,win?0:3);if(win)celebrate();
+   if(duo)chips($('chips'),[0,1].map(i=>[called(i)+' · '+s.ants[i].hp+' HP',s.turn===i?'gold':'']).concat([[T('Round ','Ronde ')+s.round]]));
+   else if(s.turn)chips($('chips'),[[s.ants.slice(1).filter(a=>a.hp).length+T(' enemies left',' musuh tersisa')],[T('Round ','Ronde ')+s.round]])
+  }
+  $('mute').hidden=type!=='pause';muteLabel();
+  $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?'':
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
   if(room){
    $('restart').hidden=true;
    $('leave').textContent=T('Leave room','Keluar room');
-   if(end)$('heading').textContent=myTurn()?T('You win!','Kamu menang!'):T('Rival wins','Lawan menang');
+   if(end)$('heading').textContent=myTurn()?T('You win!','Kamu menang!'):called(s.turn)+T(' wins',' menang');
    if(type==='draw')$('heading').textContent=T('Draw','Seri');
    if(end||type==='draw'){
+    $('detail').textContent=arenas[arena];
     const next=!!room.game.match;
     $('resume').textContent=next?T('Find another player','Cari lawan lagi'):T('Main menu','Menu utama');
     $('leave').hidden=!next;$('leave').textContent=T('Main menu','Menu utama');
@@ -801,8 +924,9 @@
    }
    $('detail').textContent=T('Online • Room ','Online • Room ')+room.code+T(' · The match stays live.',' · Pertandingan tetap berjalan.')
   }
-  $('leave').hidden=help;$('restart').hidden=!!room||help||end||account;$('resume').focus()
+  $('leave').hidden=help;$('restart').hidden=!!room||help||end||account;$('resume').focus({preventScroll:true});$('shade').firstElementChild.scrollTop=0
  }
+ const shotCount=()=>'🎯 '+s.history.length+T(s.history.length===1?' shot':' shots',' tembakan');
  async function record(){
   if(guest){
    if(claimable?.seed!==save.seed){
@@ -811,8 +935,8 @@
     count('win');campaign('WinStage',{content_name:'Perjuangan Semut Reborn',stage:1},true);
     note(830,.19,1.25);note(1200,.24,1.15,.12)
    }
-   $('detail').textContent=arenas[arena]+' · '+s.history.length+T(' shots',' tembakan')+'\n'+
-    T('Sign in with Google to keep this win, get ◉ ','Masuk dengan Google untuk menyimpan kemenangan ini, dapat ◉ ')+V.prize(0,true)+
+   chips($('chips'),[[shotCount()],['◉ +'+V.prize(0,true),'gold']]);
+   $('detail').textContent=T('Sign in with Google to keep this win, get ◉ ','Masuk dengan Google untuk menyimpan kemenangan ini, dapat ◉ ')+V.prize(0,true)+
     T(' coins and unlock stage 2.',' koin, dan membuka stage 2.');
    $('resume').textContent=T('Sign in & save','Masuk & simpan');
    return
@@ -826,10 +950,13 @@
    const {first,coins}=result.reward;
    note(830,.19,1.25);note(1200,.24,1.15,.12);
    won=true;
-   $('detail').textContent=arenas[arena]+' · '+s.history.length+T(' shots',' tembakan')+'\n'+
-    '◉ +'+coins+(first?T(' · First clear',' · Menang pertama'):T(' · Replay',' · Main ulang'))+'  ·  '+T('Balance ','Saldo ')+save.coins+'\n'+
-    (save.cleared>prior?T('Unlocked • ','Terbuka • ')+rewards(arena+1)+'\n'+
-      T('Capacity ','Kapasitas ')+V.capacity(save.cleared)+' ⚡\n':'')+
+   chips($('chips'),[
+    ['◉ +'+coins+(first?'':T(' · Replay',' · Main ulang')),'gold'],[shotCount()],
+    save.best[arena]===s.history.length&&!first&&['★ '+T('Your best','Rekormu'),'gold'],
+    save.cleared>prior&&['🎁 '+rewards(arena+1),'new'],
+    save.cleared>prior&&V.capacity(save.cleared)>V.capacity(prior)&&['⚡ '+T('Capacity ','Kapasitas ')+V.capacity(save.cleared),'new']
+   ]);
+   $('detail').textContent=arenas[arena]+' · '+T('Balance ','Saldo ')+'◉ '+save.coins+'\n'+
     T('Saved to your account ✓','Tersimpan di akun ✓');
    $('resume').textContent=arena===total-1?T('View rewards','Lihat hadiah'):T('Next stage','Stage berikutnya')
   }catch(e){
@@ -966,7 +1093,7 @@
   }
   if(e.kind==='out')sync(T('Out of range','Keluar arena'));
   if(e.kind==='drown'){
-   const who=duo||room?(e.i?'Roux':'Pip'):e.i?T('Enemy','Musuh'):'Pip';
+   const who=duo||room?called(e.i):e.i?T('Enemy','Musuh'):'Pip';
    sync('🌊 '+who+T(' sank!',' tenggelam!'));
    voice(640,90,.62,.17,0,'sine');voice(300,60,.5,.12,.12,'triangle')
   }
@@ -1082,6 +1209,7 @@
   if(e.metaKey||e.altKey||e.ctrlKey)return;
   if(e.key==='Escape'&&!e.repeat){
    if($('ammo').getAttribute('aria-expanded')==='true'){setPicker(false);$('ammo').focus();return}
+   if(!$('faces').hidden){openFaces(false);$('emote').focus();return}
    if(dialog==='shop')$('shopClose').click();else if(dialog==='room')$('leaving').click();else if(dialog==='kit')$('cancel').click();else if(dialog&&dialog!=='end')$('resume').click();else if(!menu&&!dialog)popup('pause');return
   }
   if(!active())return;
@@ -1112,6 +1240,7 @@
   }
   if(!dialog||dialog==='shop'){
    time+=dt;transitioning=Math.max(0,transitioning-dt);
+   if(speech.length&&!menu)float();
    if(!menu){
     if(s.intro){s.intro=Math.max(0,s.intro-dt);if(!s.intro){transitioning=.53;sync()}}
     if(stride){stepTime-=dt;if(stepTime<=0){takeStep();stepTime=.052}}

@@ -99,7 +99,8 @@ export async function report(db, member, page) {
       COUNT(DISTINCT CASE WHEN a.at >= ? THEN a.member END) AS today,
       SUM(a.kind = 'login') AS logins, SUM(a.kind = 'start') AS starts,
       SUM(a.kind = 'clear') AS wins, SUM(a.kind = 'duel') AS duels,
-      SUM(a.kind = 'room-create') AS rooms, SUM(a.kind = 'room-fire') AS shots
+      SUM(a.kind = 'room-create') AS rooms, SUM(a.kind = 'room-fire') AS shots,
+      SUM(a.kind = 'room-match') AS searches, SUM(a.kind = 'room-bot') AS bots
       FROM reborn_activity a WHERE a.at >= ?${filter}`).bind(today, ...args),
     db.prepare(`SELECT m.id, m.email, m.last_active, MAX(CASE WHEN a.kind = 'login' THEN a.at END) AS last_login,
       SUM(a.kind = 'login') AS logins, SUM(a.kind = 'start') AS starts,

@@ -38,7 +38,15 @@ The 25 arenas span 52–80 m and have up to four opponents. Each first clear unl
 
 ### Online duels
 
-After Google sign-in, open **Online** and choose **Find a player** to duel whoever else is searching, with no room or code. The duel starts as soon as a second player searches. The arena is drawn from the stages both players have unlocked, and the player who searched first shoots first. The search keeps running while the tab is open: each poll keeps it in the queue for 30 seconds, so a closed or hidden tab drops out, and a hidden tab rejoins the queue when it is shown again. **Back** cancels the search. At the end of a matched duel, **Find another player** searches again. Match rooms cannot be joined by code.
+After Google sign-in, open **Online** and choose **Find a player** to duel whoever else is searching, with no room or code. The duel starts as soon as a second player searches. The arena is drawn from the stages both players have unlocked, and the player who searched first shoots first. The search keeps running while the tab is open: each poll keeps it in the queue for 30 seconds, so a closed or hidden tab drops out, and a hidden tab rejoins the queue when it is shown again. **Cancel** stops the search. At the end of a matched duel, **Find another player** searches again. Match rooms cannot be joined by code.
+
+If nobody else has searched for a minute, a computer opponent takes the seat (`worker/rival.js`). It plays like another player: a nickname, an outfit, a loadout about as strong as yours, 3–10 seconds of thinking per turn, reactions, and an aim that starts loose and tightens with each shot. In simulation (60 duels each) an average player beats it 50–60% of the time, a beginner about 45% and a steady hand 70–90%. The Worker computes its shots, which pass the same checks and replays as anyone's. **How to play** tells players about it, and `/analytics` counts these duels separately as **Duel lawan bot**. People who are searching always meet each other first.
+
+Players see nicknames, never emails. A nickname such as `TurboSemut27` is drawn from a one-way hash of the account.
+
+Tap 😀 during an online duel to send one of eight reactions. It appears over your ant at once and on the other screen with the next poll, usually within 3 seconds. The Worker accepts one reaction per player every 1.5 seconds and keeps only the latest, in `reborn_emotes`, until the room closes.
+
+Duels use rules version 6: a single volley digs at most 0.85 m under a rival, so sinking them takes several. Under version 5 one big bomb nearby was enough. Pages loaded before this update keep playing each other under version 5.
 
 To play a friend instead, pick an unlocked arena and open **Online**. **Create room** makes a private eight-character code. Share it or copy the invite link. The other player signs in to a separate Google account and chooses **Join room**. After a reload, use the same link and join again to restore the match. A guest can play the host’s arena without unlocking it in their campaign.
 
@@ -203,7 +211,7 @@ To deploy from your own computer instead, run `npx wrangler login`, then `npx wr
 
 Open `/analytics?game=reborn` with the existing Worker analytics credentials. Select a Google email to filter the totals and timeline by account. Dates use WIB. This view is independent of the self-reported arcade addresses and their CSV.
 
-The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, saved guest wins, local duel starts, quick-match searches and matches, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
+The Worker records verified Google logins separately from opening the game with a valid session. It also records sign-out, saved gear, campaign starts and validated victories with shot counts, saved guest wins, local duel starts, quick-match searches, duels against the computer opponent and matches, room creation, joining, accepted online shots and leaving. Refreshes, reconnects and polling do not count as new logins. It does not infer losses from unfinished games or count local rematches that never contact the server. Tracking starts at deployment. Existing saves remain unchanged.
 
 The new D1 tables are created on first use. `reborn_members` holds the Google subject, latest verified email and last activity time. `reborn_activity` references a numeric member ID and stores the time, action, optional stage and shot count. Analytics excludes events older than 30 days and the daily Worker cron at 00:15 WIB removes expired rows and inactive analytics profiles. To remove a profile and its related history early, delete its row from `reborn_members` using its numeric ID. This does not remove saves or revoke existing sessions.
 
