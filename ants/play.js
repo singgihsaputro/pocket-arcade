@@ -87,7 +87,7 @@
   return data
  }
  function problem(e){
-  switch(e.message){
+  switch(e?.message){
    case 'configuration':return T('Google sign-in is not configured.','Login Google belum dikonfigurasi.');
    case 'google':return T('Google sign-in expired. Retry to sign in.','Login Google kedaluwarsa. Silakan coba lagi.');
    case 'session':return T('Session expired. Reload to sign in.','Sesi habis. Muat ulang untuk masuk.');
@@ -108,7 +108,7 @@
   if(save.cleared!==0||busy)return;
   busy=true;refreshLobby();$('state').textContent=T('Saving your stage 1 win…','Menyimpan kemenangan stage 1…');
   try{
-   const result=await api('claim',{seed:win.seed,moves:win.moves,source});
+   const result=await api('claim',{seed:win.seed,moves:win.moves,rules:win.rules,source});
    save=result.save;arena=unlocked();busy=false;switchScene(true);
    $('state').textContent=T('Stage 1 win saved ✓  ◉ +','Kemenangan stage 1 tersimpan ✓  ◉ +')+result.reward.coins+T(' · Stage 2 unlocked',' · Stage 2 terbuka')
   }catch(e){busy=false;refreshLobby();$('state').textContent=problem(e)}
@@ -492,7 +492,8 @@
   $('lobby').hidden=$('back').hidden=!lobby;
   $('hud').hidden=$('pause').hidden=lobby;
   $('shade').hidden=true;$('lang').hidden=!lobby;$('state').textContent='';
-  s=room&&!lobby?V.duel(room.game):V.create(arena,duo,V.seeded(save?.seed||77),save?.gear||[],save?.ult||0);
+  // A campaign stage runs by the rules the server will replay it with.
+  s=room&&!lobby?V.duel(room.game):V.create(arena,duo,V.seeded(save?.seed||77),save?.gear||[],save?.ult||0,!duo&&save?.campaignRules||undefined);
   if(!room&&save)s.ants[0].look=save.look;
   view.reset(s,lobby);
   if(!save)return;
@@ -527,7 +528,7 @@
   }
   busy=true;refreshLobby();$('state').textContent=T('Preparing…','Menyiapkan…');
   try{
-   const data=await api(duo?'duel':'start',{gear:save.gear,stage:arena});
+   const data=await api(duo?'duel':'start',{gear:save.gear,stage:arena,rules:V.campaignRules});
    save=data.save;switchScene(false)
   }catch(e){$('state').textContent=problem(e)}
   finally{busy=false;refreshLobby()}
@@ -782,8 +783,8 @@
   $('heading').textContent=account?T('My campaign','Kampanye saya'):help?T('How to play','Cara bermain'):
    end?(duo?(s.turn?'Roux':'Pip')+T(' wins!',' menang!'):s.turn?T('Try again','Coba lagi'):T('Stage cleared!','Stage selesai!')):T('Paused','Jeda');
   $('detail').textContent=account?email+'\n'+save.cleared+T(' of '+total+' stages cleared',' dari '+total+' stage selesai'):help?T(
-   'Earn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim. Pinch to zoom and slide two fingers to pan. Tap the zoom level to cycle views. The dotted guide shows only 80% of the estimated flight. Watch for cover warnings. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nEach kit carries two explosive durians. Hit amber nectar to blow open a honeycomb. Shoot a hanging cherry or icicle to drop it. Seeds, berries, frost and sap bounce once off mushrooms marked with arrows. The guide and map ignore wind. Check the arrow and speed each round. Higher arcs drift further.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
-   'Kemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser satu jari untuk membidik. Cubit untuk mengatur zoom dan geser dua jari untuk menggeser kamera. Ketuk angka zoom untuk mengganti jarak pandang. Titik bidik hanya menunjukkan 80% perkiraan lintasan. Perhatikan peringatan penghalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSetiap pemain bisa melempar dua durian eksplosif. Bidik nektar jingga untuk meledakkan sarang madu. Tembak ceri atau es gantung agar jatuh. Biji, beri, es dan getah memantul sekali di atas jamur bertanda panah. Garis bidik dan peta mengabaikan angin. Cek arah dan kecepatan tiap ronde. Makin lama di udara, makin jauh peluru terbawa angin.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
+   'Dig the ground under an enemy until it is below the water line and they sink. In the campaign you never sink, and a blast never digs below the water under your own feet. Enemies hit at most one volley in two.\n\nEarn coins from campaign wins. Repeat wins pay 20%. Each fifth stage unlocks a new ultimate in Loadout. Hits charge mana once per volley. Enemy +50, ground or cover +25. At 100, select ULTI (U) then fire.\n\nMove up to 6 m per turn with A/D or ◀ ▶. Tap the map or M for a wide view. Drag to aim. Pinch to zoom and slide two fingers to pan. Tap the zoom level to cycle views. The dotted guide shows only 80% of the estimated flight. Watch for cover warnings. Aim above or below it, or break it. Red barrels explode. Bridge planks can collapse. The enemy team takes one shot per round.\n\nClear stages to unlock ammo, armor and powers. Equip them within your energy limit. Armor absorbs hits before HP. Seeds are unlimited. Every kit includes a rocket with extra thrust and a big bomb that excavates a wide crater.\n\nEach kit carries two explosive durians. Hit amber nectar to blow open a honeycomb. Shoot a hanging cherry or icicle to drop it. Seeds, berries, frost and sap bounce once off mushrooms marked with arrows. The guide and map ignore wind. Check the arrow and speed each round. Higher arcs drift further.\n\nArrow keys aim. Number keys select visible shots. Space fires. Esc pauses.',
+   'Gali tanah di bawah musuh sampai di bawah permukaan air, maka musuh tenggelam. Di kampanye kamu tidak bisa tenggelam, dan ledakan tidak pernah menggali sampai air di bawah kakimu sendiri. Musuh paling banyak kena 1 dari 2 tembakan.\n\nKemenangan ulang memberi 20% koin. Tiap 5 stage, kalahkan bos untuk membuka ulti di Perlengkapan. Mana bertambah sekali per tembakan, musuh +50, tanah atau penghalang +25. Saat mencapai 100, pilih ULTI (U), lalu tembak.\n\nBerjalan hingga 6 m per giliran dengan A/D atau ◀ ▶. Ketuk peta atau M untuk melihat seluruh arena. Geser satu jari untuk membidik. Cubit untuk mengatur zoom dan geser dua jari untuk menggeser kamera. Ketuk angka zoom untuk mengganti jarak pandang. Titik bidik hanya menunjukkan 80% perkiraan lintasan. Perhatikan peringatan penghalang. Bidik lewat celah atau hancurkan penghalangnya. Tong merah bisa meledak dan papan jembatan bisa runtuh. Tim musuh menembak sekali tiap ronde.\n\nSetiap pemain bisa melempar dua durian eksplosif. Bidik nektar jingga untuk meledakkan sarang madu. Tembak ceri atau es gantung agar jatuh. Biji, beri, es dan getah memantul sekali di atas jamur bertanda panah. Garis bidik dan peta mengabaikan angin. Cek arah dan kecepatan tiap ronde. Makin lama di udara, makin jauh peluru terbawa angin.\n\nSelesaikan stage untuk membuka peluru, armor dan kekuatan. Pilih sesuai kapasitas. Armor menyerap serangan sebelum HP. Biji tanpa batas. Semua pemain membawa roket berpendorong dan bom besar untuk menggali kawah.\n\nPanah mengatur bidikan, angka memilih peluru, Spasi menembak dan Esc untuk jeda.'):
    arenas[arena]+' · '+T('Round ','Ronde ')+s.round;
   $('resume').textContent=account?T('Close','Tutup'):help?T('Got it','Mengerti'):end?T('Rematch','Main lagi'):T('Resume','Lanjut');
   $('leave').textContent=account?T('Sign out','Keluar akun'):T('Main menu','Menu utama');
@@ -805,7 +806,7 @@
  async function record(){
   if(guest){
    if(claimable?.seed!==save.seed){
-    claimable={seed:save.seed,moves:s.history.slice()};
+    claimable={seed:save.seed,moves:s.history.slice(),rules:save.campaignRules};
     try{sessionStorage.setItem('reborn-claim',JSON.stringify(claimable))}catch{}
     count('win');campaign('WinStage',{content_name:'Perjuangan Semut Reborn',stage:1},true);
     note(830,.19,1.25);note(1200,.24,1.15,.12)
@@ -964,6 +965,11 @@
    sync();if(V.ready(player()))note(990,.21,1.38,.14)
   }
   if(e.kind==='out')sync(T('Out of range','Keluar arena'));
+  if(e.kind==='drown'){
+   const who=duo||room?(e.i?'Roux':'Pip'):e.i?T('Enemy','Musuh'):'Pip';
+   sync('🌊 '+who+T(' sank!',' tenggelam!'));
+   voice(640,90,.62,.17,0,'sine');voice(300,60,.5,.12,.12,'triangle')
+  }
   if(e.kind==='turn'){
    clearGesture();s.panX=s.panY=0;
    if(duo&&!room)s.zoom=1;

@@ -154,7 +154,8 @@ export async function reborn(request,env){
   if(op==='start'||op==='duel'){
    if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
    if(op==='start'){
-    save.stage=body.stage;save.campaignRules=V.campaignRules;
+    // A page loaded before a rules update keeps playing, and is replayed, by the rules it runs.
+    save.stage=body.stage;save.campaignRules=body.rules===V.campaignRules?V.campaignRules:4;
     save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
    }
   }
@@ -170,7 +171,7 @@ export async function reborn(request,env){
   // cleared stage, and only if the moves win stage 1 with the starting kit and the given seed.
   const seed=body.seed;
   if(save.cleared!==0||!Number.isInteger(seed)||seed<1||seed>0xffffffff||
-   !V.replay(0,starter,seed,body.moves,0,V.campaignRules))return error(400,'result');
+   !V.replay(0,starter,seed,body.moves,0,body.rules===V.campaignRules?V.campaignRules:4))return error(400,'result');
   reward={first:true,coins:V.prize(0,true)};
   save.coins+=reward.coins;save.best[0]=body.moves.length;save.cleared=1;save.stage=0;save.seed=0
  }else return error(404,'route');
@@ -237,7 +238,7 @@ async function room(db,session,op,body){
  if(!row)return error(404,'closed');
  const game=JSON.parse(row.game);
  // Existing rooms keep their original cover and shot rules until they expire.
- if(game.rules!==2&&game.rules!==V.rules)return error(404,'closed');
+ if(![2,3,V.rules].includes(game.rules))return error(404,'closed');
  let seat=row.host===user?0:row.guest===user?1:-1;
  if(op==='room-join'&&seat<0){
   if(row.guest)return error(409,'full');

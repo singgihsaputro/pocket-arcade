@@ -1,5 +1,11 @@
 const assert=require('node:assert/strict');
-const V=require('../ants/match.js');
+// These checks pin the rules they were written for (duels 3, campaign 4): games already started
+// keep them. Version 5, with water and gentler enemies, has its own section at the end.
+const M=require('../ants/match.js');
+const V={...M,rules:3,campaignRules:4,
+ create:(arena,duo,random,gear=null,ult=0,version)=>M.create(arena,duo,random,gear,ult,version??(gear!==null&&!duo?4:3)),
+ duel:game=>M.duel({rules:3,...game}),
+ replay:(arena,gear,seed,moves,ult=0,version=4)=>M.replay(arena,gear,seed,moves,ult,version)};
 const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 
 function simulate(s,dt,events=[]){
@@ -338,3 +344,97 @@ for(const id of [0,1,2,3,5,8,V.DURIAN]){
  assert.equal(preview.bounce,id<=3)
 }
 console.log('PASS • hanging hazards, single bounces, room compatibility and isolated playback');
+
+// Version 5: lower ground over water, drowning, and gentler campaign enemies.
+{
+ const settle=(s,events=[])=>{for(let f=0;f<2000&&!['aim','end','bot'].includes(s.phase);f++)M.step(s,1/60,e=>events.push(e));return events};
+ const sink=(s,x)=>{for(let i=0;i<=M.samples;i++)if(Math.abs(M.terrainX(s,i)-x)<1.5)s.land[i]=s.sea-1};
+ for(let arena=0;arena<M.stages.length;arena++){
+  const old=M.create(arena,false,M.seeded(5),['leaf'],0,4),s=M.create(arena,false,M.seeded(5),['leaf']);
+  assert.equal(old.sea,undefined,'older rules have no water');
+  assert(Number.isFinite(s.sea));
+  const depth=s.ants.map(a=>M.floor(s,a.x)-s.sea);
+  assert(Math.min(...depth)>2.39&&Math.min(...depth)<2.41,'the lowest ant starts 2.4 m above the water');
+  assert(s.land[0]<s.sea&&s.land[M.samples]<s.sea,'water at both ends of arena '+(arena+1));
+  assert(Math.max(...s.land)<Math.max(...old.land),'lower hills in arena '+(arena+1));
+ }
+ // Accuracy never above one in two, and never two hits in a row.
+ for(const [stage,expected] of [[1,30],[9,40],[17,50],[24,50],[5,50],[15,50],[25,50]]){
+  let hits=0;
+  for(let j=0;j<100;j++){
+   const s=M.create(stage-1,false,M.seeded(j*33919+13),['leaf']);
+   s.turn=s.ants.length-1;s.round=j%5+1;
+   const actor=s.ants[s.turn],player=s.ants[0];
+   s.cover=[];s.decks=[];s.land.fill(0);s.wind=0;player.x=-14;actor.x=14;
+   const rand=s.random,roll=(j+.5)/100;
+   s.random=()=>{s.random=rand;return roll};
+   Object.assign(actor,M.bot(s));assert(M.fire(s));
+   while(s.phase==='flight')M.step(s,1/60);
+   if(player.armor<26)hits++
+  }
+  assert.equal(hits,expected,'stage '+stage+' accuracy')
+ }
+ const streak=M.create(24,false,M.seeded(12),[]);
+ streak.cover=[];streak.decks=[];streak.land.fill(0);streak.wind=0;streak.ants[0].armor=250;streak.ants[0].x=-14;
+ for(const [index,turn] of [1,2,streak.ants.length-1].entries()){
+  streak.phase='aim';streak.turn=turn;streak.round=index+2;
+  const actor=streak.ants[turn],armor=streak.ants[0].armor;
+  actor.x=14;streak.random=()=>0;
+  assert.equal(M.botAccuracy(streak),index===1?0:index===2?.5:.5);
+  Object.assign(actor,M.bot(streak));assert(M.fire(streak));
+  while(streak.phase==='flight')M.step(streak,1/60);
+  assert.equal(streak.ants[0].armor<armor,index!==1,'a hit is always followed by a miss')
+ }
+ // Enemy hits are about a third weaker than before.
+ for(const arena of [0,8,15,24]){
+  const hit=version=>{
+   const s=M.create(arena,false,M.seeded(3),[],0,version);
+   s.cover=[];s.decks=[];s.land.fill(0);s.wind=0;s.ants[0].x=-10;s.turn=s.ants.length-1;
+   s.shots=[{x:-10,y:M.bodyY(s,s.ants[0]),type:0,vx:0,done:false}];
+   const before=s.ants[0].hp;s.phase='flight';
+   s.shots[0]={...M.launch(s,s.ants[s.turn],45,50,0),x0:-10,y0:M.bodyY(s,s.ants[0])+.01,vx:0,vy:0};
+   M.step(s,1/60);return before-s.ants[0].hp
+  };
+  assert(hit(5)>0&&hit(5)<=hit(4)*.75,'weaker enemy hit in arena '+(arena+1)+': '+hit(5)+' vs '+hit(4))
+ }
+ // A duel player sinks the rival by digging under them, and wins.
+ const duel=M.create(0,true,M.seeded(3),[[],[]]);
+ sink(duel,duel.ants[1].x);
+ Object.assign(duel.ants[0],{angle:78,power:10,type:0});assert(M.fire(duel));
+ const sunk=settle(duel);
+ assert(sunk.some(e=>e.kind==='drown'&&e.i===1));
+ assert.equal(duel.ants[1].hp,0);assert.equal(duel.phase,'end');assert.equal(duel.turn,0);
+ // Sinking on your own turn loses: the side still standing wins.
+ const own=M.create(0,true,M.seeded(3),[[],[]]);
+ sink(own,own.ants[0].x);
+ Object.assign(own.ants[0],{angle:78,power:10,type:0});assert(M.fire(own));settle(own);
+ assert.equal(own.ants[0].hp,0);assert.equal(own.phase,'end');assert.equal(own.turn,1);
+ // A blast at your own feet never digs below the water there.
+ const feet=M.create(0,true,M.seeded(3),[[],[]]),me=feet.ants[0];
+ for(let n=0;n<4;n++){
+  feet.phase='aim';feet.turn=0;me.ammo[8]=1;Object.assign(me,{angle:78,power:10,type:8});
+  assert(M.fire(feet));settle(feet)
+ }
+ assert(me.hp>0&&M.floor(feet,me.x)>=feet.sea);
+ // Walking stops at the water's edge, in steps and in replicated moves.
+ const shore=M.create(0,true,M.seeded(3),[[],[]]),walker=shore.ants[0];
+ sink(shore,walker.x+2.5);
+ let walked=0;while(M.walk(shore,1))walked++;
+ assert(walked>0&&walked<8&&M.floor(shore,walker.x)>=shore.sea);
+ const across=M.create(0,true,M.seeded(3),[[],[]]);
+ sink(across,across.ants[0].x+2.5);
+ assert(!M.move(across,[42,54,0,20]),'a move cannot cross water');
+ // Campaign: enemies sink, the player never does.
+ const camp=M.create(0,false,M.seeded(3),['leaf','berry']);
+ sink(camp,camp.ants[1].x);
+ Object.assign(camp.ants[0],{angle:78,power:10,type:0});assert(M.fire(camp));
+ assert(settle(camp).some(e=>e.kind==='drown'&&e.i===1));
+ assert.equal(camp.phase,'end');assert.equal(camp.turn,0);
+ assert(M.replay(0,['leaf','berry'],3,[[78,10,0,0]],0,5)===false,'a replay still needs a real win');
+ const safe=M.create(1,false,M.seeded(3),['leaf','berry']);
+ sink(safe,safe.ants[0].x);
+ Object.assign(safe.ants[0],{angle:78,power:10,type:0});assert(M.fire(safe));
+ const calm=settle(safe);
+ assert(!calm.some(e=>e.kind==='drown'&&e.i===0));assert(safe.ants[0].hp>0);
+ console.log('PASS • version 5 water, drowning, shorelines, safe footing, coin-flip enemies and lighter hits');
+}

@@ -15,8 +15,8 @@ function database(){
   }
  },batch(statements){return Promise.resolve(statements.map(s=>s.execute()))}}
 }
-function win(stage,gear,seed){
- const s=V.create(stage,false,V.seeded(seed),gear);
+function win(stage,gear,seed,version){
+ const s=V.create(stage,false,V.seeded(seed),gear,0,version);
  const a=s.ants[0];
  while(s.phase!=='end'&&s.history.length<20){
   let score=-Infinity,choice;
@@ -103,7 +103,7 @@ async function test(){
  for(let stage=0;stage<9;stage++){
   const gear=gears[stage];
   assert(V.loadout(gear,stage));
-  save=(await a('start',{revision:save.revision,gear,stage})).save;
+  save=(await a('start',{revision:save.revision,gear,stage,rules:V.campaignRules})).save;
   assert.equal(save.stage,stage);assert.equal(save.campaignRules,V.campaignRules);
   const seed=save.seed,revision=save.revision;
   const moves=win(stage,gear,seed);
@@ -223,13 +223,19 @@ async function test(){
  assert.equal(ice.ants[1].armor,0);assert(ice.ants[1].hp<100);
  assert(V.move(ice,[42,54,0]));assert(ice.shots[0].chilled);assert(!ice.ants[1].chilled);
  console.log('PASS online room admission, move validation, resync, equipment, frost status and exit')
- const replayStart=(await a('start',{revision:(await a('session')).save.revision,stage:0,gear:[]})).save;
+ const replayStart=(await a('start',{revision:(await a('session')).save.revision,stage:0,gear:[],rules:V.campaignRules})).save;
  const replayBody={revision:replayStart.revision,seed:replayStart.seed,moves:win(0,[],replayStart.seed)};
  const replayWin=await a('clear',replayBody);
  assert.deepEqual(replayWin.reward,{first:false,coins:20});
  assert.equal(replayWin.save.coins,save.coins+20);
  await a('clear',replayBody,409);
  await a('clear',{...replayBody,revision:replayWin.save.revision},400);
+ assert.equal(replayStart.campaignRules,V.campaignRules);
+ // A page loaded before the water update sends no rules: it plays and is replayed by version 4.
+ const legacyStart=(await a('start',{revision:replayWin.save.revision,stage:0,gear:[]})).save;
+ assert.equal(legacyStart.campaignRules,4);
+ const legacyWin=await a('clear',{revision:legacyStart.revision,seed:legacyStart.seed,moves:win(0,[],legacyStart.seed,4)});
+ assert.equal(legacyWin.reward.first,false);
  // A campaign started before the update carries no campaignRules field.
  const inProgress={cleared:0,gear:['leaf','berry'],best:{},stage:0,seed:12};
  db.prepare('INSERT INTO reborn_saves VALUES(?,?,?)').bind('two',1,JSON.stringify(inProgress)).run();
@@ -253,7 +259,7 @@ async function test(){
  const guestSeed=4242,guestMoves=win(0,['leaf','berry'],guestSeed);
  await visitor('claim',{revision:fresh.save.revision,seed:guestSeed,moves:[[45,50,6]],source:'meta'},400);
  await visitor('claim',{revision:fresh.save.revision,seed:0,moves:guestMoves},400);
- const claimed=await visitor('claim',{revision:fresh.save.revision,seed:guestSeed,moves:guestMoves,source:'meta'});
+ const claimed=await visitor('claim',{revision:fresh.save.revision,seed:guestSeed,moves:guestMoves,rules:V.campaignRules,source:'meta'});
  assert.deepEqual(claimed.reward,{first:true,coins:V.prize(0,true)});
  assert.equal(claimed.save.cleared,1);assert.equal(claimed.save.coins,V.prize(0,true));assert.equal(claimed.save.best[0],guestMoves.length);
  await visitor('claim',{revision:claimed.save.revision,seed:guestSeed,moves:guestMoves},400);

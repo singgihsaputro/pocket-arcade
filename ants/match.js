@@ -110,11 +110,32 @@
   return {used,armor:selected.find(i=>i.armor)?.armor||0,selected}
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const rules=3,campaignRules=4;
+ // Version 5: lower ground with water below it, gentler enemies. Older versions replay unchanged.
+ const rules=5,campaignRules=5,MARGIN=2.4;
+ // Lower, gentler hills, so a few craters reach the water.
+ function lower(land){for(let i=0;i<=samples;i++)land[i]*=.6}
+ // The last 4 m at each end slope into the water, so the waterline is always in view.
+ function shores(s){
+  for(let i=0;i<=samples;i++){
+   const k=cap((Math.abs(terrainX(s,i))-(s.width/2-4))/4,0,1);
+   if(k)s.land[i]+=(Math.min(s.land[i],s.sea-2.5)-s.land[i])*k*k
+  }
+ }
+ // Whoever stands on ground dug below the water line sinks. Flying bosses stay aloft.
+ // In the campaign only enemies sink: drowning is the player's weapon, never the CPU's.
+ function drown(s,emit){
+  if(s.sea==null)return;
+  s.ants.forEach((a,i)=>{
+   if(!a.hp||a.altitude||s.campaign&&!i||floor(s,a.x)>=s.sea)return;
+   a.hp=0;a.armor=0;a.hidden=false;emit({kind:'drown',i,x:a.x,y:s.sea})
+  })
+ }
+ const dry=(s,x)=>s.sea==null||floor(s,x)>=s.sea;
  function create(arena=0,duo=false,random=Math.random,gear=null,ult=0,version=gear!==null&&!duo?campaignRules:rules){
   const campaign=gear!==null&&!duo,stage=stages[arena],count=campaign?stage.enemies:1;
   const width=stage.width;
   const land=Array.from({length:samples+1},(_,i)=>terrain(arena,width*(i/samples-.5),width));
+  if(version>=5)lower(land);
   const ants=Array.from({length:count+1},(_,i)=>{
    const boss=campaign&&i===count?stage.boss:null;
    const hp=boss?boss.hp:i&&campaign?stage.hp:100;
@@ -137,6 +158,8 @@
   buildCover(s);
   if(version>=3)rigArena(s);
   s.decks=s.cover.filter(o=>o.kind==='deck');
+  // Every ant starts the same depth above the water: a few direct craters below one sink it.
+  if(version>=5){s.sea=Math.min(...ants.map(a=>floor(s,a.x)))-MARGIN;shores(s)}
   s.wind=wind(s);begin(s);return s
  }
  function wind(s){return Math.round((s.random()-.5)*26*(s.campaign?stages[s.arena].wind:1))/10}
@@ -253,12 +276,13 @@
   if(!a.boss||!a.hp)return;
   const id=a.boss.id;
   a.hidden=(id==='burrow'||id==='ghost')&&s.round%3===2&&!a.chilled;
-  if(id==='wings')a.altitude=s.round%3===1&&!a.chilled?4:0;
+  if(id==='wings')a.altitude=s.round%3===1&&!a.chilled||!dry(s,a.x)?4:0;
   if(id==='dash'&&s.round%2===0&&!a.chilled){
    const [lo,hi]=limits(s,s.ants.length-1);
    const dir=s.round%4===2?-1:1;
    const step=d=>cap(a.x+d*6,lo,hi);
-   a.x=Math.abs(step(dir)-a.x)<2?step(-dir):step(dir)
+   const to=Math.abs(step(dir)-a.x)<2?step(-dir):step(dir);
+   a.x=dry(s,to)?to:[step(-dir),step(dir)].find(x=>dry(s,x)&&Math.abs(x-a.x)>=2)??a.x
   }
  }
  function coverAt(s,x,y){
@@ -303,7 +327,7 @@
  function walk(s,dir){
   if(s.phase!=='aim'||!s.fuel||(dir!==-1&&dir!==1))return false;
   const [lo,hi]=limits(s,s.turn),x=s.startX+(s.steps+dir)/4;
-  if(x<lo||x>hi)return false;
+  if(x<lo||x>hi||!dry(s,x))return false;
   s.ants[s.turn].x=x;s.steps+=dir;s.fuel--;return true
  }
  function steerBot(s){
@@ -311,7 +335,7 @@
   let best=-Infinity,to=a.x;
   for(let j=-12;j<=12;j++){
    const x=a.x+j*.25;
-   if(x<lo||x>hi)continue;
+   if(x<lo||x>hi||!dry(s,x))continue;
    const v=floor(s,x)-.05*Math.abs(j)-.055*(x-s.ants[0].x)+.4*Math.sin(s.round*.77+j*.35);
    if(v>best){best=v;to=x}
   }
@@ -379,6 +403,12 @@
  }
  // One roll per turn, including multi-shot volleys. Guards never inherit boss odds.
  function botAccuracy(s){
+  if(s.campaign&&s.version>=5){
+   // Never two damaging volleys in a row, and never better than a coin flip.
+   if(s.botStreak>=1)return 0;
+   if(s.ants[s.turn].boss)return .5;
+   return s.arena<8?.3:s.arena<16?.4:.5
+  }
   if(s.campaign&&s.version>=4){
    // Share the streak across guards and bosses, including armor damage.
    if(s.botStreak>=2)return 0;
@@ -492,7 +522,8 @@
    s.shots.push(drop);emit({kind:'drop',pod:o.kind,x:o.x,y:o.y})
   }
   let damage=0,blocked=0;
-  const enemyPower=stages[s.arena].boss ? .55+.014*s.arena : .53+Math.min(15,s.arena)*.032;
+  const enemyPower=s.version>=5?(stages[s.arena].boss?.4+.01*s.arena:.38+Math.min(15,s.arena)*.02):
+   stages[s.arena].boss ? .55+.014*s.arena : .53+Math.min(15,s.arena)*.032;
   s.ants.forEach((a,i)=>{
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
    const dist=Math.hypot(a.x-x,bodyY(s,a)-y);
@@ -517,14 +548,18 @@
   shooter.hp+=healed;
   const r=(spec.crater||spec.radius*.87);
   const base=Math.min(ground(s,x),y),above=obstacle||hits.some(j=>s.ants[j].altitude);
+  // A blast never digs below the water right under the shooter's own team, nor under the campaign player.
+  const own=s.sea==null?[]:s.ants.filter((a,i)=>a.hp&&(Boolean(i)===Boolean(s.turn)||s.campaign&&!i));
   for(let i=0;i<s.land.length;i++){
    const gap=above?Math.max(0,y-s.land[i]):0;
    const dx=gap?Math.hypot(terrainX(s,i)-x,gap)/r:(terrainX(s,i)-x)/r;
    if(Math.abs(dx)>=1)continue;
-   const depth=r*(p.type===11?.45:p.type===9?1.5:.83)*(1-dx*dx)**1.35;
+   // Campaign enemies dig shallow craters, so they rarely sink the player.
+   const depth=r*(p.type===11?.45:p.type===9?1.5:.83)*(1-dx*dx)**1.35*(s.version>=5&&s.campaign&&s.turn?.4:1);
    // Excavate from the surface, including hits on helmets. Smooth the rim.
    const surface=s.land[i];
-   s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)))
+   s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)));
+   if(s.land[i]<s.sea&&own.some(a=>Math.abs(a.x-terrainX(s,i))<1.2))s.land[i]=Math.min(surface,s.sea+.02)
   }
   for(const o of s.cover)if(o.hp&&o.grounded)o.y=ground(s,o.x)+o.h/2;
   emit({kind:'burst',x,y,pod:p.pod,radius,damage,blocked,hits,healed,type:p.type,obstacle,broken,chain:!!p.chain});
@@ -571,6 +606,7 @@
     const a=s.ants[s.turn];
     // Count the complete volley once, after all fragments and pods land.
     if(s.campaign&&s.turn)s.botStreak=s.botHit?(s.botStreak||0)+1:0;
+    drown(s,emit);
     if(s.manaGain){
      a.mana=Math.min(100,a.mana+s.manaGain);a.contacts=Math.min(2,a.contacts+1);
      emit({kind:'mana',gain:s.manaGain})
@@ -579,7 +615,8 @@
    }
   }else if(s.phase==='settle'&&s.time>(defeated(s)?1.68:1.05)){
    s.shots=[];s.time=0;
-   if(defeated(s)){s.phase='end';emit({kind:'win'});return}
+   // The side still standing wins, also when a player sinks on their own turn.
+   if(defeated(s)){s.turn=s.ants[0].hp?0:s.turn||1;s.phase='end';emit({kind:'win'});return}
    if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s)}
    else{
     do{s.lastBot=s.lastBot%(s.ants.length-1)+1}while(!s.ants[s.lastBot].hp);
@@ -603,6 +640,7 @@
   if(angle<15||angle>78||power<10||power>100||!canShoot(a,type)||s.phase!=='aim'||Math.abs(steps)>s.budget)return false;
   const x=s.startX+steps/4,[lo,hi]=limits(s,s.turn);
   if(x<lo||x>hi)return false;
+  for(let k=1;k<=Math.abs(steps);k++)if(!dry(s,s.startX+Math.sign(steps)*k/4))return false;
   Object.assign(a,{angle,power,type});s.steps=steps;
   if(animate&&steps&&a.x!==x){
    s.phase='walk';s.time=0;s.duration=Math.abs(steps)*.042;return true

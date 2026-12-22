@@ -357,7 +357,7 @@ function Garden(canvas) {
   }
   const tex=new G.CanvasTexture(cn);tex.colorSpace=G.SRGBColorSpace;return tex
  }
- let env,theme=-1,ground,soil,arenaSky,portraitSky;
+ let env,theme=-1,ground,soil,water,arenaSky,portraitSky;
  function mushroom(p,x,y,z,k,color){
   const g=group(p,x,y,z);g.scale.setScalar(k);
   g.rotation.z=.19*sin(x);
@@ -486,6 +486,12 @@ function Garden(canvas) {
   geo.setIndex(idx);const mesh=add(scene,new G.Mesh(geo,mat(0x66ad4e)));mesh.frustumCulled=false;return mesh
  }
  ground=layer(6);soil=layer(2);
+ // Water fills every column dug below the waterline (version 5): a surface and a front face.
+ water=layer(3);water.renderOrder=2;
+ water.material=new G.MeshPhongMaterial({color:0x2fa8ea,transparent:true,opacity:.78,shininess:80,specular:0xb5f1ff,side:G.DoubleSide,depthWrite:false});
+ // A thin waterline across the cut-away soil shows how deep a crater must reach to sink an ant.
+ const waterline=add(scene,new G.Mesh(new G.PlaneGeometry(1,1),new G.MeshBasicMaterial({color:0x4fc8ff,transparent:true,opacity:.8,depthWrite:false})));
+ waterline.renderOrder=3;
  function reshape(s){
   for(let m of [ground,soil]){
    let g=m.geometry,p=g.attributes.position;
@@ -496,6 +502,15 @@ function Garden(canvas) {
    });
    p.needsUpdate=true;g.computeVertexNormals()
   }
+  water.visible=waterline.visible=s.sea!=null;
+  if(!water.visible)return;
+  waterline.scale.set(s.width,.2,1);waterline.position.set(0,s.sea-.1,1.885);
+  const w=water.geometry.attributes.position;
+  s.land.forEach((y,i)=>{
+   const x=V.terrainX(s,i),wet=y<s.sea,top=wet?s.sea:y-.3,bottom=wet?y:y-.3;
+   [[-2.2,top],[2.02,top],[2.02,bottom]].forEach(([z,h],j)=>w.setXYZ(i*3+j,x,h,z))
+  });
+  w.needsUpdate=true;water.geometry.computeVertexNormals()
  }
 
  // All foreground silhouettes share dimensions with the simulation. Batch once
@@ -845,6 +860,12 @@ function Garden(canvas) {
    r.position.set(e.x,e.y,1.75)
   }
   if(e.kind==='split')flare(e.x,e.y,10,true);
+  if(e.kind==='drown'){
+   actors[e.i].hurt=1;terrainDirty=true;
+   const r=rings[pulse++%3];r.life=.5;r.flat=true;r.size=3.6;
+   r.material.color.set(0xa8eeff);r.position.set(e.x,e.y+.05,1.75);
+   flare(e.x,e.y+.2,2,true);if(!reduce)shake=.16
+  }
   if(e.kind==='fire'){
    celebrating=false;struck=-1;impactX=(s.turn?-1:1)*(s.width/2-2);
    actors[s.turn].kick=1;
