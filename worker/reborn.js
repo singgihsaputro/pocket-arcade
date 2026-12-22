@@ -1,10 +1,16 @@
 // Google Identity Services popup. Saves and sessions are scoped to this game only.
 import '../ants/match.js';
-import {track,funnel} from './reborn-activity.js';
+import {track as record,funnel} from './reborn-activity.js';
+import * as progress from './progress.js';
 import * as rival from './rival.js';
-import {readJson,validEmail} from './store.js';
+import {hash,readJson,validEmail} from './store.js';
 const V=globalThis.Volley;
-const cookieName='__Host-reborn',challenge='__Host-reborn-nonce';
+const {nickname}=progress;
+const cookieName='__Host-reborn',challenge='__Host-reborn-nonce',guestCookie='__Host-reborn-guest';
+// Guests have no account, so their steps only reach the anonymous funnel.
+const track=async(db,session,...entry)=>session.guest?undefined:record(db,session,...entry);
+// The earlier campaign rules a page loaded before the last update may still be running.
+const playable=r=>r===V.campaignRules||r===5?r:4;
 const seconds=()=>Math.floor(Date.now()/1000);
 const token=()=>crypto.randomUUID()+crypto.randomUUID();
 const cookie=(name,value,ttl)=>name+'='+value+'; HttpOnly; Secure; Path=/; SameSite=Lax; Max-Age='+ttl;
@@ -76,9 +82,6 @@ async function read(db,user){
  }
  return {revision:row?.revision||0,ult:0,...data}
 }
-async function hash(raw){
- return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw))),v=>v.toString(16).padStart(2,'0')).join('')
-}
 export async function reborn(request,env){
  const url=new URL(request.url),op=url.pathname.slice('/api/reborn/'.length);
  if(request.method!=='POST')return error(405,'method');
@@ -92,7 +95,7 @@ export async function reborn(request,env){
  // Anonymous counts of the steps before sign-in: a visit, a guest battle, a guest win.
  // Only the day, the step and whether the visit came from a Meta ad are kept.
  if(op==='funnel'){
-  if(!['visit','play','win'].includes(body.event))return error(400,'event');
+  if(!['visit','play','win','share','challenge'].includes(body.event))return error(400,'event');
   await funnel(db,source(body),body.event);
   return reply({})
  }
@@ -109,7 +112,7 @@ export async function reborn(request,env){
   if(session){
    const save=await read(db,session.subject);
    await track(db,session,'resume');
-   return reply({sessionTag:id.slice(0,24),email:session.email,save})
+   return reply({sessionTag:id.slice(0,24),email:session.email,name:await nickname(session.subject),save})
   }
   const nonce=token();
   return reply({client,nonce},200,[cookie(challenge,nonce,600)])
@@ -124,13 +127,28 @@ export async function reborn(request,env){
   ]);
   await track(db,{subject:user.sub,email:user.email},'login');
   await funnel(db,source(body),'signin');
-  return reply({sessionTag:sessionId.slice(0,24),email:user.email,save:await read(db,user.sub)},200,[cookie(cookieName,raw,ttl),cookie(challenge,'',0)])
+  return reply({sessionTag:sessionId.slice(0,24),email:user.email,name:await nickname(user.sub),save:await read(db,user.sub)},200,[cookie(cookieName,raw,ttl),cookie(challenge,'',0)])
+ }
+ // Missions, the login bonus and the ranking. A guest sees them too, with nothing to claim yet.
+ if(op==='today'){
+  if(!session&&body.sessionTag)return error(401,'session');
+  return reply(await progress.board(db,session?.subject,session&&await read(db,session.subject)))
+ }
+ if(op.startsWith('room-')&&!session&&!body.sessionTag){
+  // Online duels work without an account: a random cookie holds the seat. The kit is the starting one.
+  let raw=readCookie(request,guestCookie);
+  const fresh=!/^[0-9a-f-]{72}$/.test(raw);
+  if(fresh)raw=token();
+  const response=await room(db,{subject:guestMark+await hash(raw),guest:true},op,body);
+  if(fresh)response.headers.append('Set-Cookie',cookie(guestCookie,raw,86400));
+  return response
  }
  if(!session)return error(401,'session');
  if(op.startsWith('room-'))return room(db,session,op,body);
  const {revision,...save}=await read(db,session.subject);
  if(body.revision!==revision)return error(409,'conflict');
- let reward;
+ let reward,after;
+ const {subject}=session;
  if(op==='dress'){
   const {slot,item,buy}=body;
   if(typeof slot!=='string'||!Object.hasOwn(V.wardrobe,slot))return error(400,'slot');
@@ -157,13 +175,15 @@ export async function reborn(request,env){
    if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
    if(op==='start'){
     // A page loaded before a rules update keeps playing, and is replayed, by the rules it runs.
-    save.stage=body.stage;save.campaignRules=body.rules===V.campaignRules?V.campaignRules:4;
+    save.stage=body.stage;save.campaignRules=playable(body.rules);
     save.seed=crypto.getRandomValues(new Uint32Array(1))[0]||1
    }
   }
  }else if(op==='clear'){
-  if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves,save.ult,save.campaignRules??3))return error(400,'result');
-  const first=save.stage>=save.cleared;
+  const battle=watcher();
+  if(!save.seed||body.seed!==save.seed||!V.replay(save.stage,save.gear,save.seed,body.moves,save.ult,save.campaignRules??3,battle.watch))return error(400,'result');
+  const first=save.stage>=save.cleared,{stage}=save;
+  after=()=>progress.won(db,subject,stage,first,battle.stats(body.moves));
   reward={first,coins:V.prize(save.stage,first)};
   save.coins+=reward.coins;
   save.best[save.stage]=Math.min(save.best[save.stage]||Infinity,body.moves.length);
@@ -171,19 +191,31 @@ export async function reborn(request,env){
  }else if(op==='claim'){
   // A stage 1 win played as a guest, before signing in. It counts once, on an account with no
   // cleared stage, and only if the moves win stage 1 with the starting kit and the given seed.
-  const seed=body.seed;
+  const seed=body.seed,battle=watcher();
   if(save.cleared!==0||!Number.isInteger(seed)||seed<1||seed>0xffffffff||
-   !V.replay(0,starter,seed,body.moves,0,body.rules===V.campaignRules?V.campaignRules:4))return error(400,'result');
+   !V.replay(0,starter,seed,body.moves,0,playable(body.rules),battle.watch))return error(400,'result');
+  after=()=>progress.won(db,subject,0,true,battle.stats(body.moves));
   reward={first:true,coins:V.prize(0,true)};
   save.coins+=reward.coins;save.best[0]=body.moves.length;save.cleared=1;save.stage=0;save.seed=0
+ }else if(op==='bonus'||op==='mission'){
+  const coins=op==='bonus'?progress.claimBonus(save):await progress.claimMission(db,subject,save,body.id);
+  if(!coins)return error(400,'claimed');
+  reward={coins};
+  if(op==='mission')after=()=>progress.missionPoints(db,subject)
  }else return error(404,'route');
  const result=await db.prepare(
   'INSERT INTO reborn_saves (subject,revision,data) VALUES (?1,?2,?3) ON CONFLICT(subject) DO UPDATE SET revision=?2,data=?3 WHERE revision=?4'
  ).bind(session.subject,revision+1,JSON.stringify(save),revision).run();
  if(!result.meta.changes)return error(409,'conflict');
- await track(db,session,op,['equip','dress'].includes(op)?null:op==='duel'?body.stage:save.stage,['clear','claim'].includes(op)?body.moves.length:null);
+ await after?.();
+ await track(db,session,op,['equip','dress','bonus','mission'].includes(op)?null:op==='duel'?body.stage:save.stage,['clear','claim'].includes(op)?body.moves.length:null);
  if(op==='claim')await funnel(db,source(body),'claim');
  return reply({reward,save:{revision:revision+1,...save}})
+}
+// Counts what a replayed battle adds to the day's missions.
+function watcher(){
+ let sunk=0;
+ return {watch:e=>{if(e.kind==='drown'&&e.i)sunk++},stats:moves=>({sunk,shots:moves.length,ults:moves.filter(m=>V.isUlt(m[2])).length})}
 }
 // A room stores only a seed, two loadouts and the accepted inputs. Neither peer
 // supplies the score, the wind, or the outcome. A revision admits one move at a time.
@@ -191,18 +223,40 @@ export async function reborn(request,env){
 // open for another WAIT seconds, so a closed tab drops out of the queue. The next player to search
 // takes the oldest open match room; the arena is drawn from the stages both players have unlocked.
 // After PATIENCE seconds without another player, the computer opponent in rival.js takes the seat.
-const WAIT=30,PATIENCE=60;
-// Players only ever see each other's nickname, drawn from a one-way hash. An email or name never leaves the account.
-const nickA=['Turbo','Kilat','Bara','Badai','Rimba','Nova','Guntur','Pixel','Madu','Raja','Ninja','Kabut','Comet','Jingga','Topan','Bintang'];
-const nickB=['Semut','Pip','Antena','Helm','Durian','Jamur','Roket','Meriam','Capit','Beri','Rayap','Koloni','Sarang','Daun','Kawah','Biji'];
-async function nickname(key){
- const h=await hash('nickname:'+key),n=i=>parseInt(h.slice(i,i+2),16);
- return nickA[n(0)%16]+nickB[n(2)%16]+(10+n(4)%90)
+// A guest gets a rival within seconds, so a first visit does not end in a queue.
+const WAIT=30,PATIENCE=60,GUEST_PATIENCE=6,guestMark='guest:';
+const patience=user=>user.startsWith(guestMark)?GUEST_PATIENCE:PATIENCE;
+// Pages from before stage 26 cannot draw what came with it, so their rooms leave it out.
+const known=(list,rules,limit)=>rules<7?list.filter(v=>v.unlock<=limit).map(v=>v.id):null;
+function kitFor(save,rules){
+ const old=known(V.items,rules,24);
+ return {gear:old?save.gear.filter(id=>old.includes(id)):save.gear,look:save.look,ult:old&&save.ult>5?0:save.ult}
 }
-function seatGuest(game,guest,name){
+const arenas=(rules,...saves)=>Math.min(rules<7?24:V.stages.length-1,...saves.map(s=>s.cleared))+1;
+function seatGuest(game,save,name){
+ const guest=kitFor(save,game.rules);
  game.kits.push(guest.gear);game.looks??=[{}];game.looks.push(guest.look);
  game.ults??=[0];game.ults.push(guest.ult);
  if(game.names)game.names.push(name)
+}
+// Whose duel it was, and what it pays. Guests and the computer earn nothing.
+const seats=row=>[row.host,row.guest].map(user=>user==='bot'||user?.startsWith(guestMark)?null:user);
+const prizes=(db,row,winner)=>Promise.all(seats(row).map((user,i)=>user?progress.duelCoins(db,user,i===winner):0));
+async function payOut(db,row,winner,coins){
+ for(const [i,user] of seats(row).entries()){
+  if(!user)continue;
+  await credit(db,user,coins[i]);
+  await progress.dueled(db,user,i===winner)
+ }
+}
+// Adds coins without moving the save's revision, so the player's open page can go on saving.
+async function credit(db,user,coins){
+ for(let attempt=0;coins&&attempt<3;attempt++){
+  const {revision,...save}=await read(db,user);
+  save.coins+=coins;
+  const paid=await db.prepare('INSERT INTO reborn_saves VALUES(?1,?2,?3) ON CONFLICT(subject) DO UPDATE SET data=?3 WHERE revision=?2').bind(user,revision,JSON.stringify(save)).run();
+  if(paid.meta.changes)return
+ }
 }
 // What a player receives of a room. The opponent's timing stays on the server.
 function table(code,seat,{bot,since,...game},emotes=[]){return reply({code,seat,game,emotes})}
@@ -223,22 +277,24 @@ async function match(db,session,expires,rules,waited=0){
   const game=JSON.parse(row.game);
   if(game.rules!==rules)continue;
   const host=await read(db,row.host);
-  game.stage=dice()%(Math.min(V.stages.length-1,host.cleared,save.cleared)+1);
+  game.stage=dice()%arenas(rules,host,save);
   seatGuest(game,save,name);
   const joined=await db.prepare('UPDATE reborn_rooms SET guest=?,game=?,revision=revision+1,expires=? WHERE code=? AND guest IS NULL AND expires>?')
    .bind(user,JSON.stringify(game),expires,row.code,now).run();
   if(!joined.meta.changes)continue;
   await track(db,session,'room-match',game.stage);
+  if(session.guest)await funnel(db,'other','duel');
   return table(row.code,1,game)
  }
- const code=roomCode();
- const game={rules,match:true,since:now-waited,stage:0,seed:dice(),kits:[save.gear],looks:[save.look],ults:[save.ult],names:[name],moves:[]};
- if(waited>=PATIENCE){
-  game.stage=dice()%(Math.min(V.stages.length-1,save.cleared)+1);
-  seatGuest(game,rival.player(save),await nickname(token()));game.bot=rival.profile();
+ const code=roomCode(),mine=kitFor(save,rules);
+ const game={rules,match:true,since:now-waited,stage:0,seed:dice(),kits:[mine.gear],looks:[mine.look],ults:[mine.ult],names:[name],moves:[]};
+ if(waited>=patience(user)){
+  game.stage=dice()%arenas(rules,save);
+  seatGuest(game,rival.player({...save,...mine}),await nickname(token()));game.bot=rival.profile();
   await db.prepare("INSERT INTO reborn_rooms VALUES(?,?,'bot',?,0,?)").bind(code,user,JSON.stringify(game),expires).run();
   await botReact(db,code,rival.greet(),2800);
   await track(db,session,'room-bot',game.stage);
+  if(session.guest)await funnel(db,'other','duel');
   return table(code,0,game)
  }
  await db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),now+WAIT).run();
@@ -252,25 +308,27 @@ async function botTurn(db,row,game,expires){
  const shot=[rival.shoot(state,game.bot,(game.moves.length-1)/2),[48,55,0,0]].find(input=>V.move(state,input));
  if(!shot)return game;
  const next={...game,moves:[...game.moves,shot]};
+ const {damage,over}=rival.outcome(state);
+ if(over)next.prize=await prizes(db,row,state.turn);
  const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
   .bind(JSON.stringify(next),expires,row.code,row.revision).run();
  if(!changed.meta.changes)return game;
- const {damage,over}=rival.outcome(state);
- if(damage&&!over)await botReact(db,row.code,rival.gloat(),4500);
+ if(over)await payOut(db,row,state.turn,next.prize);
+ else if(damage)await botReact(db,row.code,rival.gloat(),4500);
  return next
 }
 async function room(db,session,op,body){
  const user=session.subject;
  const expires=seconds()+3600;
  // A page loaded before a rules update only knows the earlier ones, so its duels run by those.
- const rules=body.rules===V.rules?V.rules:5;
+ const rules=[V.rules,6].includes(body.rules)?body.rules:5;
  // A search that lapsed while its tab was hidden goes on counting from where it was.
  if(op==='room-match')return match(db,session,expires,rules,Number.isInteger(body.waited)?Math.min(PATIENCE,Math.max(0,body.waited)):0);
  if(op==='room-create'){
   const save=await read(db,user);
   if(!Number.isInteger(body.stage)||!V.stages[body.stage]||body.stage>save.cleared)return error(400,'stage');
-  const code=roomCode();
-  const game={rules,stage:body.stage,seed:dice(),kits:[save.gear],looks:[save.look],ults:[save.ult],names:[await nickname(user)],moves:[]};
+  const code=roomCode(),mine=kitFor(save,rules);
+  const game={rules,stage:body.stage,seed:dice(),kits:[mine.gear],looks:[mine.look],ults:[mine.ult],names:[await nickname(user)],moves:[]};
   await db.batch([
    db.prepare('DELETE FROM reborn_rooms WHERE expires<=? OR (host=? AND guest IS NULL)').bind(seconds(),user),
    db.prepare('INSERT INTO reborn_rooms VALUES(?,?,NULL,?,0,?)').bind(code,user,JSON.stringify(game),expires),tidy(db)
@@ -284,7 +342,7 @@ async function room(db,session,op,body){
  if(!row)return error(404,'closed');
  let game=JSON.parse(row.game);
  // Existing rooms keep their original cover and shot rules until they expire.
- if(![2,3,5,V.rules].includes(game.rules))return error(404,'closed');
+ if(![2,3,5,6,V.rules].includes(game.rules))return error(404,'closed');
  let seat=row.host===user?0:row.guest===user?1:-1;
  if(op==='room-join'&&seat<0){
   if(row.guest)return error(409,'full');
@@ -306,15 +364,14 @@ async function room(db,session,op,body){
   const state=V.duel(game);
   if(!V.move(state,body.shot))return error(400,'shot');
   game.moves.push(body.shot);
-  let hurt=0;
-  if(game.bot){
-   // Time to watch the shot land, then to think.
-   game.bot.at=Date.now()+6000+Math.floor(Math.random()*5500);
-   const {damage,over}=rival.outcome(state);hurt=over?0:damage
-  }
+  const {damage,over}=rival.outcome(state),hurt=game.bot&&!over&&damage;
+  // Time to watch the shot land, then to think.
+  if(game.bot)game.bot.at=Date.now()+6000+Math.floor(Math.random()*5500);
+  if(over)game.prize=await prizes(db,row,state.turn);
   const changed=await db.prepare('UPDATE reborn_rooms SET game=?,revision=revision+1,expires=? WHERE code=? AND revision=?')
    .bind(JSON.stringify(game),expires,code,row.revision).run();
   if(!changed.meta.changes)return error(409,'turn');
+  if(over)await payOut(db,row,state.turn,game.prize);
   if(hurt)await botReact(db,code,rival.wince(),3800);
   await track(db,session,op,game.stage)
  }else if(op==='room-emote'){
@@ -324,7 +381,7 @@ async function room(db,session,op,body){
   if(sent.meta.changes&&game.bot)await botReact(db,code,rival.answer(body.emote),1500);
   return reply({sent:!!sent.meta.changes})
  }else if(op==='room-get'&&game.match&&!row.guest&&seat===0){
-  if(seconds()-game.since>=PATIENCE){
+  if(seconds()-game.since>=patience(user)){
    // Give up the open seat first. If a player took it just now, that duel goes ahead.
    const open=await db.prepare('DELETE FROM reborn_rooms WHERE code=? AND guest IS NULL').bind(code).run();
    return open.meta.changes?match(db,session,expires,game.rules,PATIENCE):room(db,session,op,body)

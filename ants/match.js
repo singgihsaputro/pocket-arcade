@@ -8,10 +8,15 @@
   {unlock:10,damage:100,radius:7,color:0x54ebff,calm:true,frost:true},
   {unlock:15,damage:108,radius:9,color:0x9dff49,crater:10},
   {unlock:20,damage:116,radius:8,color:0xc37bff,drain:30},
-  {unlock:25,damage:49,radius:7,crater:2,color:0xffdd47,triple:true,calm:true}
+  {unlock:25,damage:49,radius:7,crater:2,color:0xffdd47,triple:true,calm:true},
+  {unlock:30,damage:35,radius:6,crater:1.8,color:0x7fdcff,swarm:true,calm:true},
+  {unlock:35,damage:122,radius:11,crater:11,color:0xffb52e,drain:45},
+  {unlock:40,damage:152,radius:10,crater:11,color:0xff5a2b,calm:true}
  ];
- const isUlt=type=>type>=ULT&&type<ULT+ultimates.length;
- const DURIAN=19,tossTime=.45;
+ // The durian keeps ID 19, so ultimates from the seventh on sit after it.
+ const DURIAN=19,tossTime=.45,MAGMA=23,ARROW=24;
+ const ultType=n=>n<6?ULT+n:ULT+n+1;
+ const isUlt=type=>type>=ULT&&type<=ultType(ultimates.length-1)&&type!==DURIAN;
  const specs=[
   {damage:38,radius:2.55,color:0xffdb36},
   {damage:19,radius:2.2,color:0xfe5883},
@@ -25,8 +30,10 @@
   {damage:65,radius:5,color:0x64eee4,crater:4.7},
   {damage:24,radius:3.5,color:0xfd82cc,crater:3.1},
   {damage:58,radius:10,color:0x98e740,crater:10},
-  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3},...ultimates,
-  {damage:68,radius:6.2,crater:5.7,color:0xb2e548}
+  {damage:36,radius:4.6,color:0xffe6a8,crater:4.3},...ultimates.slice(0,6),
+  {damage:68,radius:6.2,crater:5.7,color:0xb2e548},...ultimates.slice(6),
+  {damage:74,radius:6.6,crater:6.8,color:0xff4b1f},
+  {damage:96,radius:2.4,crater:2,color:0xfff06a,calm:true}
  ];
  // id, required stage clear, energy, ammo index, charges, armor points
  const items=[
@@ -36,22 +43,27 @@
   ['sun',8,4,6,2],['crown',9,5,0,0,90],
   ['drill',10,3,9,2],['cluster',12,4,10,2],['boots',13,2],['quake',15,4,11,2],
   ['titan',16,6,0,0,125],['rockets',18,3,7,2],['amp',19,4],['bombs',21,4,8,2],
-  ['leech',22,4],['nova',24,6,12,2]
+  ['leech',22,4],['nova',24,6,12,2],
+  ['aegis',26,7,0,0,160],['spark',28,4],['heart',31,4],
+  ['magma',33,5,MAGMA,2],['arrow',36,5,ARROW,2],['phoenix',38,6]
  ].map(([id,unlock,cost,shot=0,count=0,armor=0])=>({id,unlock,cost,shot,count,armor}));
  // Cosmetics have no impact on loadout cost or simulation.
  const wardrobe={
-  hat:{cap:80,shroom:180,magic:310},
-  eyes:{round:60,shade:145,visor:260},
-  mask:{ninja:90,fang:175,mech:275},
-  shirt:{sailor:100,jacket:210,royal:350},
-  pants:{denim:85,sunset:150,cosmic:240}
+  hat:{cap:80,shroom:180,magic:310,viking:520},
+  eyes:{round:60,shade:145,visor:260,star:420},
+  mask:{ninja:90,fang:175,mech:275,oni:460},
+  shirt:{sailor:100,jacket:210,royal:350,wings:780},
+  pants:{denim:85,sunset:150,cosmic:240,lava:440}
  };
  const bosses={
   5:{id:'giant',name:'Bongo',hp:122,scale:1.85},
   10:{id:'wings',name:'Zizi',hp:150,scale:1.3},
   15:{id:'burrow',name:'Mochi',hp:185,scale:1.4},
   20:{id:'ghost',name:'Nyx',hp:220,scale:1.35},
-  25:{id:'dash',name:'Turbo',hp:270,scale:1.5}
+  25:{id:'dash',name:'Turbo',hp:270,scale:1.5},
+  30:{id:'shell',name:'Tanko',hp:290,scale:1.6},
+  35:{id:'queen',name:'Vespa',hp:310,scale:1.45},
+  40:{id:'magma',name:'Ragna',hp:380,scale:1.7}
  };
  function prize(arena,first){
   const coins=100+5*arena+(bosses[arena+1]?100:0);
@@ -62,10 +74,14 @@
   [2,76,12,62],[3,56,0,64],[3,65,0,68],[3,70,25,68],
   [2,65,8,62],[3,72,20,68],[3,75,24,70],[4,58,0,70],[3,80,28,68],
   [2,75,15,72],[3,85,32,66],[4,68,20,72],[4,72,24,74],
-  [3,92,45,70],[3,70,20,76],[4,80,28,72],[4,85,35,76],[4,88,42,78],[4,95,65,80],[3,85,32,80]
- ].map(([enemies,hp,armor,width],i)=>({enemies,hp,armor,width,boss:bosses[i+1],wind:1+Math.min(i,13)*.072}));
+  [3,92,45,70],[3,70,20,76],[4,80,28,72],[4,85,35,76],[4,88,42,78],[4,95,65,80],[3,85,32,80],
+  // Cloud kingdom, honey nights, and a volcano with lava instead of water.
+  [4,86,36,74],[4,92,40,76],[4,98,50,78],[4,104,55,80],[3,92,34,78],
+  [4,104,55,76],[4,110,62,80],[4,114,66,82],[4,118,72,80],[4,88,30,82],
+  [4,120,74,78],[4,124,80,82],[4,128,86,80],[4,132,92,84],[4,100,45,84]
+ ].map(([enemies,hp,armor,width],i)=>({enemies,hp,armor,width,boss:bosses[i+1],wind:1+Math.min(i,13)*.072,lava:i>=35}));
  const samples=480,bedrock=-9;
- const capacity=cleared=>4+Math.min(6,cleared)+[11,14,17,20,23].filter(n=>n<=cleared).length;
+ const capacity=cleared=>4+Math.min(6,cleared)+[11,14,17,20,23,27,29,32,34,37,39].filter(n=>n<=cleared).length;
  const terrainX=(s,i)=>s.width*(i/samples-.5);
  function terrain(n,x,width){
   const {sin,cos,exp}=Math;
@@ -98,6 +114,22 @@
    case 21:return ripple+1.8*cos(.47*x)+3.2*cos(x*.17)+hill(-9,2.2,3);
    case 22:return ripple+hill(-7,4,6)+hill(6,4,6)-shelf(0,3,3)+1.1*cos(.5*x);
    case 24:return ripple+shelf(-16,5,3)-hill(-6,4,2)+hill(5,5,3.6)+shelf(22,8,2.5);
+   case 25:return ripple+shelf(-20,7,3.6)+shelf(0,5,6)+shelf(20,8,3.6)-hill(-10,3,2);
+   case 26:return ripple+2.6*sin(.22*x)+hill(6,4,4);
+   case 27:return ripple+3*Math.abs(side)+hill(0,6,5.4)-hill(-12,4,2.5);
+   case 28:return ripple+shelf(-6,3,5)+shelf(6,3,5)+1.4*cos(.35*x);
+   case 29:return ripple+shelf(24,10,3.2)+hill(-2,5,6)-hill(10,4,2);
+   case 30:return ripple+3*cos(.18*x)+hill(-3,2.5,3.6);
+   case 31:return ripple-3*side+shelf(0,6,4.6)+hill(14,4,3);
+   case 32:return ripple+2.2*sin(.36*x)+shelf(-14,5,3.4);
+   case 33:return ripple+hill(-9,4,4.6)+hill(0,3,7)+hill(9,4,4.6);
+   case 34:return ripple+shelf(0,14,2.8)+hill(0,3,4.2)+shelf(26,8,2.6);
+   case 35:return ripple+4*Math.abs(sin(.16*x))+hill(4,3,4);
+   // A cone with a crater in the middle.
+   case 36:return ripple+hill(-3,9,7.4)-hill(-3,3,5);
+   case 37:return ripple+4*side+shelf(-2,4,5)-hill(12,4,2.4);
+   case 38:return ripple+2.4*cos(.26*x)+hill(0,3,6)-hill(-13,3,2);
+   case 39:return ripple+hill(2,10,8.4)-hill(2,3.4,5.6)+shelf(28,8,2.6);
    default:return ripple+shelf(0,11,3.5)+shelf(-8,3,3.6)+shelf(8,3,3.6)+1.4*cos(x*.3)
   }
  }
@@ -111,8 +143,10 @@
  }
  const seeded=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  // Version 5: lower ground with water below it, gentler enemies. Older versions replay unchanged.
- // Version 6 (duels): one volley digs at most DIG metres under a rival, so sinking them takes a few.
- const rules=6,campaignRules=5,MARGIN=2.4,DIG=.85;
+ // Version 6: one volley digs at most DIG metres under a duel rival or a boss, so sinking them takes a few.
+ // Bosses 1-5 have 30% more HP. Enemies after stage 25 sink in two volleys.
+ // Version 7 (duels) has the same rules, with the items and arenas that came after stage 25.
+ const rules=7,campaignRules=6,MARGIN=2.4,DIG=.85;
  // Lower, gentler hills, so a few craters reach the water.
  function lower(land){for(let i=0;i<=samples;i++)land[i]*=.6}
  // The last 4 m at each end slope into the water, so the waterline is always in view.
@@ -139,7 +173,8 @@
   if(version>=5)lower(land);
   const ants=Array.from({length:count+1},(_,i)=>{
    const boss=campaign&&i===count?stage.boss:null;
-   const hp=boss?boss.hp:i&&campaign?stage.hp:100;
+   // The first five bosses got tougher in version 6.
+   const hp=boss?Math.round(boss.hp*(version>=6&&arena<25?1.3:1)):i&&campaign?stage.hp:100;
    const x=i?width*[[],[.30],[.18,.36],[.105,.25,.39],[.07,.18,.29,.4]][count][i-1]:-width*(.30+.018*(arena%4));
    const armor=campaign&&i===count?stage.armor:0;
    return {x,hp,max:hp,armor,look:{},mana:0,contacts:0,ult:Array.isArray(ult)?ult[i]:ult,boss,scale:boss?.scale||1,altitude:boss?.id==='wings'?4:0,angle:42,power:Math.round(54+.45*(width-52)),ammo:[Infinity,2,1,0,0,0,0,1,1,0,0,0,0],type:0}
@@ -149,12 +184,15 @@
     const chosen=Array.isArray(gear[0])?gear[ants.indexOf(a)]:gear;
     const kit=loadout(chosen,stages.length);
     a.armor=kit.armor;a.ammo=specs.slice(0,ULT).map((_,j)=>!j?Infinity:+(j===7||j===8));
-    for(const i of kit.selected)if(i.shot)a.ammo[i.shot]+=i.count;
+    for(const i of kit.selected)if(i.shot)a.ammo[i.shot]=(a.ammo[i.shot]||0)+i.count;
     a.boots=chosen.includes('boots');a.leech=chosen.includes('leech');a.amp=chosen.includes('amp');
-    a.boost=chosen.includes('core');a.regen=chosen.includes('regen')
+    a.boost=chosen.includes('core');a.regen=chosen.includes('regen');
+    a.phoenix=chosen.includes('phoenix');
+    if(chosen.includes('heart'))a.hp=a.max=130;
+    if(chosen.includes('spark')){a.mana=50;a.contacts=1}
    }
   }
-  for(const a of ants){a.armorType=a.armor;a.ammo[DURIAN]=2}
+  for(const a of ants){a.armorType=a.armor;a.ammo[DURIAN]=2;if(a.boss?.id==='magma')a.ammo[5]=Infinity}
   const s={version,width,arena,duo,campaign,land,cover:[],turn:0,round:1,wind:0,phase:'aim',random,shots:[],time:0,ants,lastBot:0,history:[]};
   buildCover(s);
   if(version>=3)rigArena(s);
@@ -176,6 +214,8 @@
   const gem=(x,h=5)=>prop('crystal',x,h,2.5,2);
   const pencil=(x,h=6)=>prop('pencil',x,h,1.65);
   const island=(x,y,w)=>add('island',x,y,w,2.55,2);
+  const cloud=(x,y,w)=>add('cloud',x,y,w,2.8,1);
+  const stone=(x,h=6)=>prop('obsidian',x,h,2.7,3);
   const mushroom=(x,h,w=7)=>{
    prop('stem',x,h,1.65);
    add('cap',x,ground(s,x)+h,w,2.1);
@@ -223,6 +263,21 @@
    case 21:bridge(-18,2,6);keg(-4);keg(-1);island(-3,10,10);pencil(9,7);break;
    case 22:island(-18,7,8);arch(-8,10,15);gem(-5);island(4,9,9);box(10);break;
    case 24:bridge(-13,2,6);island(-6,9,9);gem(1,5);keg(14);island(17,10,7);break;
+   case 25:cloud(-14,8,9);cloud(2,10,10);gem(-5);box(10);break;
+   case 26:arch(-8,9,14);cloud(9,11.5,8);keg(1);break;
+   case 27:bridge(-19,1.5,6);cloud(-4,10,9);pencil(2,7);keg(10);break;
+   case 28:mushroom(-14,6,8);cloud(0,11,12);mushroom(9,5);box(-5);break;
+   case 29:cloud(-16,9,9);arch(-1,10,15);cloud(14,11,9);gem(6,6);break;
+   case 30:bridge(-18,1.6,6);mushroom(-4,6,8);keg(1.2);keg(9);break;
+   case 31:island(-15,8,8);box(-6);island(3,10,10);pencil(11,7);break;
+   case 32:arch(-10,8,14);gem(0,7);bridge(4,1.2,5);keg(18);break;
+   case 33:mushroom(-16,6,9);pencil(-4,8);island(7,9,9);box(11);break;
+   case 34:bridge(-20,2,6);arch(-3,11,15);keg(-6);island(15,11,9);break;
+   case 35:stone(-12);stone(0,7);keg(9.4);island(10,9,9);break;
+   case 36:stone(-16,5);arch(-4,12,16);stone(8);keg(13);break;
+   case 37:bridge(-18,2,6);stone(-4,8);island(5,10,9);gem(13,6);break;
+   case 38:stone(-14);keg(-9);stone(-2,7);keg(3);stone(9);break;
+   case 39:bridge(-22,2,6);stone(-6,7);keg(-1);arch(4,12,15);stone(10.5);break;
    case 23:bridge(-23,2,6);arch(-5,11,14);box(-8);keg(-4);island(-20,9,6);gem(18,5);break;
   }
   // Stepped combs leave a low tunnel, a high arc and individual breakable cells.
@@ -236,7 +291,7 @@
   const side=s.arena%2&&s.arena!==5?1:-1;
   if(s.arena<3)comb(12,11,1,3);
   else{
-   const level=Math.floor(s.arena/5);
+   const level=Math.min(4,Math.floor(s.arena/5));
    comb(side*(9+s.arena%4),11+s.arena%3,-side,4+level);
    if(level){
     const x=-side*(12+level);
@@ -272,10 +327,16 @@
  function baseY(s,a){return floor(s,a.x)+a.altitude}
  function burrowed(a){return a.hidden&&a.boss.id==='burrow'}
  function bodyY(s,a){return baseY(s,a)+a.scale*(burrowed(a)?.46:.87)}
- function bossTurn(s){
+ function bossTurn(s,emit){
   const a=s.ants.at(-1);
   if(!a.boss||!a.hp)return;
   const id=a.boss.id;
+  // Tanko grows a new shell, and Vespa brings back one fallen guard. Frost skips both.
+  if(id==='shell'&&s.round%3===0&&!a.chilled){a.armor=Math.min(70,a.armor+35);a.armorType=90;emit({kind:'shield',i:s.ants.length-1})}
+  if(id==='queen'&&s.round%4===0&&!a.chilled){
+   const i=s.ants.findIndex((b,j)=>j&&b!==a&&!b.hp&&dry(s,b.x)&&s.ants.every(c=>!c.hp||Math.abs(c.x-b.x)>=2.8));
+   if(i>0){Object.assign(s.ants[i],{hp:Math.round(s.ants[i].max/2),chilled:false});emit({kind:'revive',i})}
+  }
   a.hidden=(id==='burrow'||id==='ghost')&&s.round%3===2&&!a.chilled;
   if(id==='wings')a.altitude=s.round%3===1&&!a.chilled||!dry(s,a.x)?4:0;
   if(id==='dash'&&s.round%2===0&&!a.chilled){
@@ -291,7 +352,7 @@
    if(!o.hp)continue;
    const u=Math.abs(x-o.x)*2/o.w,v=(y-o.y)*2/o.h;
    if(u>1||Math.abs(v)>1)continue;
-   if((o.anchor!=null||o.kind==='cap'||o.kind==='island')&&u*u+v*v>1)continue;
+   if((o.anchor!=null||o.kind==='cap'||o.kind==='island'||o.kind==='cloud')&&u*u+v*v>1)continue;
    if((o.kind==='wax'||o.kind==='nectar')&&2*u+Math.abs(v)>2)continue;
    if(o.kind==='crystal'&&u>Math.min(1,(1-v)*1.32))continue;
    if(o.kind==='pencil'&&u>(1-v)*o.h/2.8)continue;
@@ -434,12 +495,14 @@
  }
  function bot(s){
   const a=s.ants[s.turn],other=s.ants[0],accuracy=botAccuracy(s);
-  const type=s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
+  const rage=a.boss?.id==='magma'&&a.hp<=a.max/2&&s.round%2===0&&!a.chilled;
+  // Below half health, Ragna throws meteors every other round.
+  const type=rage?5:s.campaign?(s.arena>3&&s.round%4===0&&a.ammo[1]?1:0):s.round===3?2:s.round%2===0&&a.ammo[1]?1:0;
   const roll=s.random(),miss=roll>=accuracy;
   // The part of the roll above the threshold picks a short or long miss.
   // Account for the outer berries and prefer a landing inside the arena.
   const fraction=(roll-accuracy)/(1-accuracy);
-  const gap=(type===1?6:3.7)+3*Math.abs(fraction*2-1);
+  const gap=(type===1?6:rage?7:3.7)+3*Math.abs(fraction*2-1);
   const side=fraction<.5||other.x-gap < -s.width/2+1?1:-1;
   const target=miss?other.x+side*gap:other.x;
   const y=floor(s,target)+(miss?0:.87),options=[];
@@ -469,7 +532,7 @@
  }
  function ready(a){return a.mana>=100&&a.contacts>=2}
  function canShoot(a,type){
-  if(isUlt(type))return type===ULT+a.ult&&ready(a);
+  if(isUlt(type))return type===ultType(a.ult)&&ready(a);
   return !!a.ammo[type]
  }
  function shotInput(s){
@@ -492,8 +555,8 @@
  }
  function release(s){
   const a=s.ants[s.turn];
-  if(s.version>=6&&!s.campaign)for(const b of s.ants)b.footing=ground(s,b.x);
-  const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:specs[a.type].triple?[-1,0,1]:a.type===12?[-5,0,5]:[0];
+  if(s.version>=6)for(const b of s.ants)b.footing=ground(s,b.x);
+  const spread=a.type===1?[-2,0,2]:a.type===6?[-4,0,4]:specs[a.type].triple?[-1,0,1]:specs[a.type].swarm?[-4,-2,0,2,4]:a.type===12?[-5,0,5]:[0];
   s.shots=spread.map(offset=>launch(s,a,a.angle,cap(a.power+offset,10,100)));
   a.chilled=false;s.phase='flight';s.time=0
  }
@@ -524,7 +587,7 @@
    s.shots.push(drop);emit({kind:'drop',pod:o.kind,x:o.x,y:o.y})
   }
   let damage=0,blocked=0;
-  const enemyPower=s.version>=5?(stages[s.arena].boss?.4+.01*s.arena:.38+Math.min(15,s.arena)*.02):
+  const enemyPower=s.version>=5?(stages[s.arena].boss?(s.arena<25?.4:.5)+.01*s.arena:.38+Math.min(15,s.arena)*.02+Math.max(0,s.arena-24)*.02):
    stages[s.arena].boss ? .55+.014*s.arena : .53+Math.min(15,s.arena)*.032;
   s.ants.forEach((a,i)=>{
    if(Boolean(s.turn)===Boolean(i)||!a.hp)return;
@@ -535,7 +598,9 @@
    const shield=Math.min(a.armor,force),loss=Math.min(a.hp,force-shield);
    if(a.hidden&&force)a.hidden=false;
    a.armor-=shield;a.hp-=loss;blocked+=shield;damage+=loss;
-   a.x=cap(a.x+Math.sign(a.x-x)*loss*.023,...limits(s,i));
+   if(!a.hp&&a.phoenix){a.phoenix=false;a.hp=40;emit({kind:'revive',i})}
+   // Bosses are too heavy to be knocked off their ground.
+   if(!(a.boss&&s.version>=6))a.x=cap(a.x+Math.sign(a.x-x)*loss*.023,...limits(s,i));
    if((p.type===2||spec.frost)&&a.hp)a.chilled=true;
    hits.push(i)
   });
@@ -552,7 +617,8 @@
   const base=Math.min(ground(s,x),y),above=obstacle||hits.some(j=>s.ants[j].altitude);
   // A blast never digs below the water right under the shooter's own team, nor under the campaign player.
   const own=s.sea==null?[]:s.ants.filter((a,i)=>a.hp&&(Boolean(i)===Boolean(s.turn)||s.campaign&&!i));
-  const rival=s.version>=6&&!s.campaign?s.ants[s.turn?0:1]:null;
+  // From version 6 a mound is left under a duel rival, a boss, and every enemy after stage 25.
+  const held=s.version<6||s.campaign&&s.turn?[]:s.ants.filter((a,i)=>Boolean(i)!==Boolean(s.turn)&&(!s.campaign||a.hp&&(a.boss||s.arena>=25)));
   for(let i=0;i<s.land.length;i++){
    const gap=above?Math.max(0,y-s.land[i]):0;
    const dx=gap?Math.hypot(terrainX(s,i)-x,gap)/r:(terrainX(s,i)-x)/r;
@@ -563,9 +629,9 @@
    const surface=s.land[i];
    s.land[i]=Math.max(bedrock,Math.min(surface,surface-depth+Math.min(0,base-surface)*(1-dx*dx)));
    if(s.land[i]<s.sea&&own.some(a=>Math.abs(a.x-terrainX(s,i))<1.2))s.land[i]=Math.min(surface,s.sea+.02);
-   if(rival){
-    // A mound is left under the rival, sloping away beyond a step on either side.
-    const keep=rival.footing-DIG-1.6*Math.max(0,Math.abs(terrainX(s,i)-rival.x)-1.2);
+   for(const a of held){
+    // It slopes away beyond a step on either side.
+    const keep=a.footing-(s.campaign&&!a.boss?1.3:DIG)-1.6*Math.max(0,Math.abs(terrainX(s,i)-a.x)-1.2);
     if(s.land[i]<keep)s.land[i]=Math.min(surface,keep)
    }
   }
@@ -625,7 +691,7 @@
    s.shots=[];s.time=0;
    // The side still standing wins, also when a player sinks on their own turn.
    if(defeated(s)){s.turn=s.ants[0].hp?0:s.turn||1;s.phase='end';emit({kind:'win'});return}
-   if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s)}
+   if(s.turn){s.turn=0;s.round++;s.wind=wind(s);bossTurn(s,emit)}
    else{
     do{s.lastBot=s.lastBot%(s.ants.length-1)+1}while(!s.ants[s.lastBot].hp);
     s.turn=s.lastBot
@@ -635,7 +701,7 @@
    s.phase=s.turn&&!s.duo?'bot':'aim';
    if(s.phase==='bot'){
     if(a.boss)a.hidden=false;
-    if(!a.boss||!['giant','dash'].includes(a.boss.id))steerBot(s);
+    if(!a.boss||!['giant','dash','shell','magma'].includes(a.boss.id))steerBot(s);
     s.plan=bot(s)
    }
    begin(s);
@@ -664,18 +730,18 @@
   }
   return s
  }
- function replay(arena,gear,seed,moves,ult=0,version=campaignRules){
+ function replay(arena,gear,seed,moves,ult=0,version=campaignRules,watch){
   if(!Array.isArray(moves)||!moves.length||moves.length>64)return false;
   const s=create(arena,false,seeded(seed),gear,ult,version);
   for(const input of moves){
    if(!move(s,input))return false;
-   while(s.phase!=='aim'&&s.phase!=='end')step(s,1/60)
+   while(s.phase!=='aim'&&s.phase!=='end')step(s,1/60,watch)
   }
   return s.phase==='end'&&s.turn===0
  }
  // Reactions players can send in an online duel, by index.
  const emotes=['👋','😂','😎','👍','🔥','😱','😭','😡'];
- const api={rules,campaignRules,emotes,ULT,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
+ const api={rules,campaignRules,emotes,ULT,ultType,MAGMA,ARROW,ultimates,ready,baseY,bodyY,wardrobe,prize,isUlt,DURIAN,tossTime,visualShot,shotInput,ground,coverAt,samples,bedrock,terrainX,walk,limits,create,duel,move,floor,specs,cap,launch,at,hit,guide,predict,fire,step,bot,botAccuracy,stages,loadout,capacity,items,defeated,replay,seeded};
  root.Volley=api;
  if(typeof module!=='undefined'&&module.exports)module.exports=api
 })(globalThis);

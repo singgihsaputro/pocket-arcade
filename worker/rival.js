@@ -22,7 +22,7 @@ export function player(host){
 export const profile=()=>({skill:.95+Math.random()*.6,at:0});
 
 function choose(a,shots){
- if(V.ready(a)&&Math.random()<.85)return V.ULT+a.ult;
+ if(V.ready(a)&&Math.random()<.85)return V.ultType(a.ult);
  const special=a.ammo.flatMap((n,type)=>type&&n?[type]:[]);
  // The first shots mostly find the range with plain seeds.
  return special.length&&Math.random()<(shots?.6:.25)?pick(special):0
@@ -32,7 +32,7 @@ function aim(s,type,x){
  const y=direct?V.bodyY(s,foe):V.floor(s,x);
  let best={err:Infinity,angle:48,power:55};
  for(let angle=30;angle<=74;angle+=4){
-  const tan=Math.tan(angle*Math.PI/180),wind=V.ultimates[type-V.ULT]?.calm||type===4?0:s.wind*([7,12].includes(type)?.28:1);
+  const tan=Math.tan(angle*Math.PI/180),wind=V.specs[type].calm||type===4?0:s.wind*([7,12].includes(type)?.28:1);
   const p=V.launch(s,a,angle,50,type),dx=p.x0-x,t=Math.sqrt((p.y0-y+dx*tan)/(5-wind*tan/2));
   if(!(t>0))continue;
   const power=Math.round(V.cap(((dx+wind*t*t/2)/t/Math.cos(angle*Math.PI/180)-5)/.225,10,100));

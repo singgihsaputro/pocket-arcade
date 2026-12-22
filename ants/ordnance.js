@@ -108,30 +108,61 @@ function Ordnance({G,V,renderer,scene,group,piece,rod,ball,dot,mat,batch,tip,roc
     spokes(g,5,b=>piece(b,tip,0xffc42c,0,.33,0,.29,.82,.21,42));
     piece(g,ice,0xffffaf,0,0,.11,.38,.38,.27,-1);
     for(let j=-1;j<=1;j++)fire(-.64,j*.22,1.09-j*j*.38,0xff7431);
-    break
+    break;
+   case 20: // A hornet, sting first.
+    ball(g,0xffc02b,0,0,0,.46,.29,.29,45);
+    for(const x of [-.2,.02,.24])piece(g,cyl,0x2a1d33,x,0,0,.293-.07*Math.abs(x-.02),.1,.293-.07*Math.abs(x-.02),40).rotation.z=PI/2;
+    piece(g,tip,0x2a1d33,.58,0,0,.1,.44,.1,60).rotation.z=-PI/2;
+    ball(g,0x3b2745,-.5,.04,0,.24,.24,.23,50);
+    for(const d of [-1,1]){
+     dot(g,0xfff6cf,-.58,.09,d*.17,.08);
+     ball(g,0xaef3ff,-.02,.36,d*.18,.17,.34,.03,-1).rotation.set(d*.5,0,.35);
+     rod(g,0x2a1d33,[-.6,.2,d*.08],[-.76,.42,d*.14],.025)
+    }break;
+   case 21: // A dripping honey pot.
+    ball(g,0xb8641f,0,-.06,0,.55,.52,.5,30);
+    piece(g,cyl,0xe39a3f,0,.42,0,.42,.16,.4,30);
+    ball(g,0xffc22e,0,.5,0,.36,.13,.34,90);
+    for(const [x,l] of [[-.3,.3],[-.05,.5],[.22,.26]])ball(g,0xffc22e,x,.36-l*.55,.43-.2*Math.abs(x),.09,l,.08,90);
+    for(let i=0;i<6;i++)rod(g,0xffe79a,[.15*cos(i*PI/3)+.02,-.2+.15*sin(i*PI/3),.52],[.15*cos((i+1)*PI/3)+.02,-.2+.15*sin((i+1)*PI/3),.52],.026);break;
+   case 22: // A small volcano that flies head first.
+    piece(g,rock,0x3a2536,0,0,0,.6,.58,.56,20);
+    for(let i=0;i<7;i++)rod(g,mat(i%2?0xffc23d:0xff4b1c,-1),[.18*cos(i*2.4),.18*sin(i*2.4),.53],[.5*cos(i*2.4+.4),.5*sin(i*2.4+.4),.32],.05);
+    ball(g,0xffe28a,0,0,.42,.2,.2,.16,-1);
+    for(let j=-1;j<=1;j++)fire(-.72,j*.27,1.5-j*j*.45,j?0xff5420:0xffc13a);
+    piece(g,band,0xff8a30,0,0,0,.76,.76,.76,-1).rotation.set(1.1,.35,0);break;
+   case 23: // A lava bomb.
+    piece(g,rock,0x46303f,0,0,0,.5,.48,.47,16);
+    for(let i=0;i<6;i++)dot(g,mat(i%2?0xff5a1f:0xffb53a,-1),.32*cos(i*2.5),.3*sin(i*2.5),.31,.12,.09,.11);
+    fire(-.55,.12,.86,0xff4a1c);fire(-.55,-.12,.8,0xffa42e);break;
+   case 24: // The golden sting.
+    rod(g,0xffc83a,[-.66,0,0],[.36,0,0],.055);
+    piece(g,ice,0xfff2a0,.56,0,0,.36,.17,.12,95);
+    piece(g,ice,0xffb81f,.5,0,0,.2,.25,.09,70);
+    for(const d of [-1,1])for(const x of [-.62,-.44])piece(g,cube,x<-.5?0x5fe8ff:0xf5ffff,x,d*.12,0,.24,.05,.03,40).rotation.z=-d*.6;break
   }
   return g
  }
  const models=V.specs.map((_,id)=>model(id));
  // A single small transparent render supplies every inventory thumbnail.
  function thumbnails(){
-  const studio=new G.Scene(),cam=new G.OrthographicCamera(0,10,8,0,.1,15);
+  const SW=560,SH=560,studio=new G.Scene(),cam=new G.OrthographicCamera(0,10,10,0,.1,15);
   cam.position.z=5;
   studio.add(new G.HemisphereLight(0xffffff,0xe8c6f1,1.8));
   const key=new G.DirectionalLight(0xfff8eb,2.25);key.position.set(-3,6,4);studio.add(key);
   models.forEach((m,i)=>{
-   studio.add(m);m.position.set(1+i%5*2,7-2*Math.floor(i/5),0);
-   if([0,5,7,9,11,12,13,18].includes(i))m.rotation.z=.74;
-   m.scale.setScalar([0,1].includes(i)?1.45:[5,7,12,13,18].includes(i)?.83:1.1)
+   studio.add(m);m.position.set(1+i%5*2,9-2*Math.floor(i/5),0);
+   if([0,5,7,9,11,12,13,18,22,23,24].includes(i))m.rotation.z=.74;
+   m.scale.setScalar([0,1].includes(i)?1.45:[5,7,12,13,18,22].includes(i)?.83:[23,24].includes(i)?1.02:1.1)
   });
-  const target=new G.WebGLRenderTarget(320,256,{samples:2,colorSpace:G.SRGBColorSpace});
-  const data=new Uint8Array(320*256*4);
+  const target=new G.WebGLRenderTarget(SW,SH,{samples:2,colorSpace:G.SRGBColorSpace});
+  const data=new Uint8Array(SW*SH*4);
   renderer.setRenderTarget(target);renderer.setClearColor(0,0);renderer.render(studio,cam);
-  renderer.readRenderTargetPixels(target,0,0,320,256,data);
+  renderer.readRenderTargetPixels(target,0,0,SW,SH,data);
   renderer.setRenderTarget(null);target.dispose();
-  const sheet=document.createElement('canvas');sheet.width=320;sheet.height=256;
-  const ctx=sheet.getContext('2d'),pixels=ctx.createImageData(320,256);
-  for(let y=0;y<256;y++)pixels.data.set(data.subarray(y*1280,(y+1)*1280),(255-y)*1280);
+  const sheet=document.createElement('canvas');sheet.width=SW;sheet.height=SH;
+  const ctx=sheet.getContext('2d'),pixels=ctx.createImageData(SW,SH);
+  for(let y=0;y<SH;y++)pixels.data.set(data.subarray(y*SW*4,(y+1)*SW*4),(SH-1-y)*SW*4);
   ctx.putImageData(pixels,0,0);
   document.documentElement.style.setProperty('--rounds','url('+sheet.toDataURL()+')');
   models.forEach(m=>{studio.remove(m);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1)});
@@ -152,10 +183,11 @@ function Ordnance({G,V,renderer,scene,group,piece,rod,ball,dot,mat,batch,tip,roc
   const spin=reduce?0:t;
   holder.position.set(x,y,z);holder.scale.setScalar(size*(fragment?.48:1));
   holder.rotation.set(0,0,0);
-  if([0,5,7,9,12,13,18].includes(id))holder.rotation.z=heading;
+  if([0,5,7,9,12,13,18,20,22,23,24].includes(id))holder.rotation.z=heading;
+  if(id===20)holder.rotation.z+=.16*sin(spin*46);
   if(id===9)holder.rotation.x=spin*18;
   if([2,6,10,17].includes(id))holder.rotation.z=spin*4;
-  if([1,8,11,16].includes(id))holder.rotation.z=-spin*3;
+  if([1,8,11,16,21].includes(id))holder.rotation.z=-spin*3;
   if(id===15)holder.rotation.y=spin*6
  }
  // Cache the patterns separately so a volley can animate several hits at once.
@@ -216,6 +248,18 @@ function Ordnance({G,V,renderer,scene,group,piece,rod,ball,dot,mat,batch,tip,roc
     ball(g,0x270e3d,0,0,0,.56,.56,.52,-1);wave(.61,color);wave(.85,0xffb0fa).rotation.x=1.1;break;
    case 18:
     spokes(g,5,b=>piece(b,tip,gold,0,.45,0,.21,1.15,.15,-1));wave(.75,0xfff6ca);break;
+   case 20:
+    spokes(g,6,(b,i)=>{rod(b,mat(i%2?0xffd23a:0x7fdcff,-1),[0,.1,0],[0,.92,0],.09,tip);dot(b,0x2a1d33,0,.95,0,.09)});wave(.5,0xfff3b0);break;
+   case 21:
+    spokes(g,9,(b,i)=>{ball(b,i%2?0xffb52e:0xffd65a,0,.52+i%3*.12,0,.15,.34,.15,60);dot(b,0xffe9a0,.04,.9+i%2*.16,0,.1)});
+    ball(g,0xfff1b0,0,0,.14,.4,.4,.34,-1);wave(.72,0xffc94a);break;
+   case 22:
+    for(let i=-4;i<=4;i++){const h=group(g);h.rotation.z=i*.24;piece(h,tip,i%2?0xff4b1c:0xffb52e,0,.72-.05*i*i*.4,0,.17,1.5-.12*Math.abs(i),.17,-1);piece(h,rock,0x3a2536,0,1.36-.11*Math.abs(i),0,.13,.13,.13)}
+    ball(g,0xfff0a0,0,.05,.12,.44,.36,.36,-1);wave(.86,0xff6a2b).rotation.x=1.2;break;
+   case 23:
+    spokes(g,9,(b,i)=>{ball(b,i%2?mat(0xff5a1f,-1):mat(0xffb53a,-1),0,.5,0,.16,.3,.16);piece(b,rock,0x46303f,0,.88,0,.12,.12,.12)});ball(g,0xffeeb0,0,0,.14,.33,.33,.3,-1);break;
+   case 24:
+    rays(8,0xffe066,1.1,.09);piece(g,ice,0xffffff,0,0,.12,.2,.72,.2,-1);piece(g,ice,0xffffff,0,0,.12,.72,.2,.2,-1);break;
    case V.DURIAN:
     spokes(g,6,b=>{
      dot(b,0xffdf55,0,.59,0,.13,.28,.11);
@@ -230,9 +274,10 @@ function Ordnance({G,V,renderer,scene,group,piece,rod,ball,dot,mat,batch,tip,roc
   const h=hits[cursor++%hits.length],id=e.type;
   if(!h.cache.has(id))h.cache.set(id,effect(id));
   h.root.clear();h.root.add(h.cache.get(id));
-  h.root.position.set(e.x,e.y,2.1);
+  // Fire stays inside its smoke; everything else is drawn in front.
+  h.root.position.set(e.x,e.y,[5,8,21,22,23].includes(id)?1:2.1);
   h.id=id;h.life=h.duration=id===0?.43:V.isUlt(id)?.95:.71;
-  h.size=Math.min(5.2,e.radius*(id===0?.53:.73))
+  h.size=Math.min(3.5,e.radius*(id===0?.53:.5))
  }
  function animate(dt){
   for(const h of hits){
@@ -246,7 +291,7 @@ function Ordnance({G,V,renderer,scene,group,piece,rod,ball,dot,mat,batch,tip,roc
    root.scale.setScalar(size*h.size);
    root.rotation.set(0,0,0);
    if(!reduce){
-    if([1,6,12,18,19].includes(id))root.rotation.z=k*1.4;
+    if([1,6,12,18,19,20,24].includes(id))root.rotation.z=k*1.4;
     if(id===9||id===15)root.rotation.y=k*8;
     if(id===3||id===14)root.position.y+=dt*1.8;
     if(id===9)root.position.y-=dt*2

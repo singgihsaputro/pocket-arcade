@@ -130,6 +130,7 @@ const actions = {
   start: 'Mulai kampanye', clear: 'Menang kampanye', claim: 'Simpan kemenangan tamu', equip: 'Simpan perlengkapan', dress: 'Ganti kostum',
   duel: 'Mulai duel lokal', 'room-create': 'Buat room', 'room-join': 'Gabung room',
   'room-fire': 'Tembakan online', 'room-leave': 'Keluar room', 'room-match': 'Cari lawan online', 'room-bot': 'Duel lawan bot',
+  mission: 'Ambil hadiah misi', bonus: 'Ambil bonus harian',
 };
 function jakarta(seconds) {
   if (seconds == null) return '—';
@@ -149,7 +150,7 @@ async function rebornPage(db, query) {
     ['Login Google', totals.logins], ['Mulai kampanye', totals.starts],
     ['Menang kampanye', totals.wins], ['Duel lokal', totals.duels],
     ['Room dibuat', totals.rooms], ['Cari lawan online', totals.searches], ['Duel lawan bot', totals.bots],
-    ['Tembakan online', totals.shots],
+    ['Tembakan online', totals.shots], ['Hadiah misi', totals.missions], ['Bonus harian', totals.bonuses],
   ].map(([key, value]) => `<div class="tile"><span>${key}</span><b>${num(value)}</b></div>`).join('');
   const email = row => `<td class="em"><a href="?game=reborn&amp;player=${row.id}">${esc(row.email)}</a></td>`;
   const empty = count => `<tr><td colspan="${count}" class="none">Belum ada aktivitas.</td></tr>`;
@@ -163,11 +164,13 @@ async function rebornPage(db, query) {
   const rate = (a, b) => (b ? Math.round(100 * (a || 0) / b) + '%' : '—');
   const funnelRows = steps.map(r => `<tr><td>${esc(r.day)}</td><td>${r.source === 'meta' ? '<b>Iklan Meta</b>' : 'Lainnya'}</td>
     <td class="n">${num(r.visit)}</td><td class="n">${num(r.play)}</td><td class="n">${rate(r.play, r.visit)}</td>
-    <td class="n">${num(r.win)}</td><td class="n">${num(r.signin)}</td><td class="n">${num(r.claim)}</td></tr>`).join('') || empty(8);
+    <td class="n">${num(r.win)}</td><td class="n">${num(r.signin)}</td><td class="n">${num(r.claim)}</td>
+    <td class="n">${num(r.duel)}</td><td class="n">${num(r.share)}</td><td class="n">${num(r.challenge)}</td></tr>`).join('') || empty(11);
   const funnelTable = member ? '' : `<h2>Corong pengunjung</h2>
-<p class="note">Dihitung per hari tanpa data pribadi. Kunjungan = membuka Reborn sebelum login. Main dan menang = sebagai tamu, tanpa login. Iklan Meta = datang lewat tautan iklan (fbclid atau utm_source=meta).</p>
+<p class="note">Dihitung per hari tanpa data pribadi. Kunjungan = membuka Reborn sebelum login. Main dan menang = sebagai tamu, tanpa login. Tantangan = tautan "kalahkan skorku". Iklan Meta = datang lewat tautan iklan (fbclid atau utm_source=meta).</p>
 <div class="scroll"><table><thead><tr><th>Tanggal (WIB)</th><th>Sumber</th><th class="n">Kunjungan</th><th class="n">Main tamu</th>
-<th class="n">% main</th><th class="n">Menang tamu</th><th class="n">Login Google</th><th class="n">Kemenangan disimpan</th></tr></thead>
+<th class="n">% main</th><th class="n">Menang tamu</th><th class="n">Login Google</th><th class="n">Kemenangan disimpan</th>
+<th class="n">Duel online tamu</th><th class="n">Tantangan dikirim</th><th class="n">Tantangan dibuka</th></tr></thead>
 <tbody>${funnelRows}</tbody></table></div>`;
   const link = n => '?game=reborn' + (member ? '&amp;player=' + member : '') + '&amp;page=' + n;
   const next = players.length > pageSize || events.length > pageSize;

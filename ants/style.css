@@ -158,7 +158,7 @@ h1 em{display:inline-block;font-size:1.14em;letter-spacing:.015em}
 #items span{font:500 13px/1.35 system-ui;color:#cfedfb;grid-column:2/-1}
 #items b{color:#ffe370;font-size:12px}
 #items button:disabled{opacity:.66}
-#equip{font-size:18px;padding:14px}
+#equip{font-size:18px;padding:14px;flex:none}
 #weapons{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr))}
 #weapons button{line-height:1.2;min-height:36px;font-size:11px}
 
@@ -379,7 +379,7 @@ article #detail{overflow-wrap:anywhere}
 }
 #weapons button:before,#ammo:before,#ulti:before,#items i.ammoIcon,#ultInfo:before{
  content:'';display:inline-block;width:25px;height:25px;flex:none;border-radius:0;box-shadow:none;
- background:var(--rounds) var(--tile) / 500% 400% no-repeat;filter:drop-shadow(0 2px 2px #0005);vertical-align:middle
+ background:var(--rounds) var(--tile) / 500% 500% no-repeat;filter:drop-shadow(0 2px 2px #0005);vertical-align:middle
 }
 #items i.ammoIcon{width:34px;height:34px}
 #ulti{gap:3px;padding:0 3px;flex-wrap:wrap;align-content:center}
@@ -573,4 +573,83 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
 @media(prefers-reduced-motion:reduce){
  #shade article,#rooms article,#locker article,#faceoff *,.prime:after,#fire:enabled,.hp i.low,.seeking .unknown,#medal,#faces{animation:none!important}
  .speech{animation:fade 2.9s forwards}
+}
+
+/* Missions and ranking: two round buttons beside the title */
+#extras{position:absolute;right:3vw;top:max(72px,calc(env(safe-area-inset-top) + 72px));display:grid;gap:10px;z-index:2}
+#extras button{position:relative;display:grid;justify-items:center;gap:1px;width:66px;padding:7px 0 6px;border-radius:20px;background:linear-gradient(#24587a,#0d2b43);border:2px solid #ffffff4d;box-shadow:0 6px 16px #0006;font-size:11px;line-height:1.2}
+#extras i{font:400 27px/1.1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui}
+#dot{position:absolute;right:-5px;top:-7px;min-width:23px;height:23px;padding:0 5px;display:grid;place-items:center;border-radius:20px;background:#ff4b3e;border:2px solid white;font-size:12px;animation:bob .7s ease-in-out infinite alternate}
+#daily,#dare{position:absolute;inset:0;background:#031528bd;display:grid;place-items:center;z-index:6;backdrop-filter:blur(7px)}
+#daily article{width:min(460px,94vw);max-height:92dvh;padding:18px;gap:11px;display:flex;flex-direction:column;overflow:hidden;animation:rise .28s cubic-bezier(.2,1.3,.4,1)}
+#daily h2{font-size:27px}
+#daily .switch{box-shadow:none;background:#051627}
+#daily .switch button{font-size:13px;min-height:42px}
+#dailyClose{background:#ffffff19;font-size:22px;line-height:1;padding:8px 12px}
+#dailyList{display:grid;gap:8px;overflow:auto;align-content:start;min-height:0;padding:1px}
+#dailyList p{font-size:13px;margin:0}
+#dailyState{font-size:14px;margin:0;color:var(--mint)}
+#dailyState:empty{display:none}
+#dailySign{font-size:19px;padding:13px;flex:none}
+.bonus{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px 12px;text-align:left;padding:12px;border-radius:18px;background:linear-gradient(120deg,#6b3f9a,#2f2c66);border:1px solid #e0b6ff66}
+.bonus b{font-size:15px;color:#fff3c0}.bonus small{grid-column:1;letter-spacing:0;font-size:12px;color:#e6d3ff}
+.bonus .claim{grid-column:2;grid-row:1/3}
+.week{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.week i{padding:8px 0;border-radius:10px;background:#0003;border:1px solid #ffffff24;font:700 11px/1 Pop,sans-serif;text-align:center;color:#d9c9f5}
+.week .got{background:#86ffce;color:#123348;border-color:#86ffce}
+.week .next{background:var(--gold);color:#4a2b10;border-color:#fff6c0}
+.mission{display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;align-items:center;gap:5px 10px;text-align:left;padding:10px 12px;border-radius:16px;background:#ffffff0f;border:1px solid #ffffff1f}
+.mission em{grid-row:1/3;font:400 24px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui;text-align:center;color:var(--gold)}
+.mission b{grid-column:2/4;font-size:13.5px;line-height:1.3}
+.mission small{letter-spacing:0;font-size:12px}
+.mission .claim{grid-column:4;grid-row:1/3}
+.claim{min-width:74px;min-height:42px;padding:6px 10px;border-radius:13px;background:#ffffff14;border:1px solid #ffffff26;color:#ffe27a;font-size:14px}
+.claim.ready{background:linear-gradient(#fff17c,var(--gold));color:#312344;box-shadow:0 3px #dc841e;opacity:1}
+.rank{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 13px;border-radius:14px;background:#ffffff0f;border:1px solid #ffffff1a;text-align:left;font-size:14px}
+.rank em{font:700 17px/1.2 Pop,"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui;text-align:center;color:#a9c4d4}
+.rank b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank span{color:var(--gold);font-variant-numeric:tabular-nums}
+.rank.me{background:#103d3b;border-color:var(--mint)}
+
+/* A friend's challenge */
+#dare article{animation:rise .3s cubic-bezier(.2,1.3,.4,1)}
+#dare p{margin:0}
+.dareCard{display:grid;justify-items:center;gap:3px;padding:14px;border-radius:20px;background:linear-gradient(120deg,#a8402f,#6b2a45);box-shadow:inset 0 0 0 1px #ffffff30}
+.dareCard canvas{width:78px;height:78px}
+.dareCard b{font:italic 900 23px/1.2 Pop,sans-serif}
+.dareCard span{font-size:13px;color:#ffe3c9}
+#dareGoal{font:700 17px/1.4 Pop,sans-serif;color:white}
+article>#share{display:flex;align-items:center;justify-content:center;gap:9px;background:#1fa855;border-color:#7ff0ac;color:white}
+article>#share:hover{background:#25bd62}
+#share svg{width:22px;height:22px}
+
+/* First battle */
+#coach{position:absolute;left:50%;bottom:calc(max(6px,env(safe-area-inset-bottom)) + 106px);transform:translateX(-50%);width:min(430px,94vw);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:linear-gradient(#fffbe4,#ffe9a3);color:#33254a;box-shadow:0 9px 26px #0008,inset 0 0 0 2px white;z-index:2;animation:rise .3s}
+#coach i{font:400 30px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",system-ui;animation:swipe 1.5s ease-in-out infinite}
+#coach p{margin:0;font:700 14px/1.35 Pop,sans-serif}
+#coach button{padding:8px 10px;font-size:12px;background:#33254a1f;border-radius:11px}
+#coach[data-step=fire] i{animation:none;rotate:120deg}
+@keyframes swipe{0%,100%{transform:translate(-5px,4px)}50%{transform:translate(9px,-8px)}}
+#aimAt{position:absolute;width:62px;height:62px;margin:-31px;border-radius:50%;border:4px dashed #ff5d4a;box-shadow:0 0 0 3px #fff9,0 0 18px #ff5d4a;pointer-events:none;animation:spinRing 6s linear infinite}
+#aimAt.locked{border:4px solid #57f0a5;box-shadow:0 0 0 3px #fff9,0 0 26px #57f0a5}
+@keyframes spinRing{to{transform:rotate(360deg)}}
+#fire.point{animation:pointAt .6s ease-in-out infinite alternate!important}
+@keyframes pointAt{to{transform:scale(1.07);box-shadow:inset 0 2px #fff9ac,0 5px #dc841e,0 0 0 6px #ffde5280,0 0 34px #ffde52}}
+@media(max-width:950px),(max-height:610px){#extras button{width:58px;font-size:10px}#extras i{font-size:23px}}
+@media(max-width:690px) and (orientation:portrait){#extras{right:10px;top:max(60px,calc(env(safe-area-inset-top) + 58px))}}
+@media(min-width:570px) and (max-width:950px),(min-width:570px) and (max-height:610px){#coach{bottom:calc(max(6px,env(safe-area-inset-bottom)) + 66px)}}
+@media(max-height:480px) and (orientation:landscape){
+ #extras{top:46px;gap:6px}
+ #daily article{width:min(700px,94vw);padding:12px 16px;gap:7px}#daily h2{font-size:21px}
+ #dare article{gap:6px;padding:12px 24px}#dare .fine{display:none}#dareTitle{font-size:23px}#dare .prime{padding:11px}.dareCard{padding:6px}.dareCard canvas{width:48px;height:48px}
+ #coach{padding:6px 10px}#coach p{font-size:12px}
+}
+@media(min-width:951px) and (min-height:611px){#coach{bottom:138px}}
+@media(prefers-reduced-motion:reduce){#coach,#coach i,#aimAt,#dot,#daily article,#dare article,#fire.point{animation:none!important}}
+
+/* Five outfits per category: three in a row keep the button in view on a phone. */
+@media(max-aspect-ratio:4/5){
+ #stock{grid-template-columns:repeat(3,1fr);gap:6px}
+ #stock button{padding:9px 8px;font-size:12px;line-height:1.25;align-content:start}
+ #stock button[aria-pressed=true]:after{right:6px;top:4px}
 }

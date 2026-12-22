@@ -60,9 +60,10 @@ export async function purgeActivity(db) {
 }
 
 // The steps from a visit to a saved player, counted per Jakarta day with no identifier:
-// visit (Reborn opened while signed out), play and win (as a guest), signin, claim (guest win saved).
+// visit (Reborn opened while signed out), play and win (as a guest), signin, claim (guest win saved),
+// duel (a guest entered an online duel), share (a challenge link was sent) and challenge (one was opened).
 // source is 'meta' for a visit that came from a Meta ad, otherwise 'other'.
-export const FUNNEL = ['visit', 'play', 'win', 'signin', 'claim'];
+export const FUNNEL = ['visit', 'play', 'win', 'signin', 'claim', 'duel', 'share', 'challenge'];
 const jakartaDay = seconds => new Date((seconds + 7 * 3600) * 1000).toISOString().slice(0, 10);
 export async function funnel(db, source, event) {
   try {
@@ -100,7 +101,8 @@ export async function report(db, member, page) {
       SUM(a.kind = 'login') AS logins, SUM(a.kind = 'start') AS starts,
       SUM(a.kind = 'clear') AS wins, SUM(a.kind = 'duel') AS duels,
       SUM(a.kind = 'room-create') AS rooms, SUM(a.kind = 'room-fire') AS shots,
-      SUM(a.kind = 'room-match') AS searches, SUM(a.kind = 'room-bot') AS bots
+      SUM(a.kind = 'room-match') AS searches, SUM(a.kind = 'room-bot') AS bots,
+      SUM(a.kind = 'mission') AS missions, SUM(a.kind = 'bonus') AS bonuses
       FROM reborn_activity a WHERE a.at >= ?${filter}`).bind(today, ...args),
     db.prepare(`SELECT m.id, m.email, m.last_active, MAX(CASE WHEN a.kind = 'login' THEN a.at END) AS last_login,
       SUM(a.kind = 'login') AS logins, SUM(a.kind = 'start') AS starts,

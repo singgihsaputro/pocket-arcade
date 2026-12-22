@@ -66,8 +66,8 @@ for(const arena of [0,1,2]){
  console.log('PASS arena',arena+1,'wind, craters, ammo, local victory and CPU responses')
 }
 
-assert.equal(V.ULT,13);assert.equal(V.specs.length,20);
-assert.equal(V.capacity(24),15);
+assert.equal(V.ULT,13);assert.equal(V.specs.length,25);
+assert.equal(V.capacity(24),15);assert.equal(V.capacity(40),21);
 assert(!V.loadout(['nova'],23));assert(V.loadout(['nova'],24));
 for(const boots of [false,true]){
  const kit=boots?['boots']:[];
@@ -203,23 +203,23 @@ for(const [i,u] of V.ultimates.entries()){
  const game={...drillGame,ults:[i,0],moves:training};
  const state=V.duel(game),a=state.ants[0],b=state.ants[1];
  assert.equal(a.look.hat,'magic');assert.equal(a.mana,100);assert(V.ready(a));
- assert(!V.move(state,[59,65,V.ULT+(i+1)%6]),'cannot fire another ultimate');
- assert(!V.move(state,[59,65,V.ULT+i,0,1]),'obsolete fifth field rejected');
+ assert(!V.move(state,[59,65,V.ultType((i+1)%V.ultimates.length)]),'cannot fire another ultimate');
+ assert(!V.move(state,[59,65,V.ultType(i),0,1]),'obsolete fifth field rejected');
  a.hp=50;
- const input=u.calm?[55,61,V.ULT+i]:[59,65,V.ULT+i];
+ const input=u.calm?[55,61,V.ultType(i)]:[59,65,V.ultType(i)];
  assert(V.move(state,input));
  assert.equal(a.mana,0);assert.equal(a.contacts,0);
  const events=simulate(state,1/60);
  assert.equal(a.mana,0,'no refill from an ultimate');
- assert.equal(events.filter(e=>e.kind==='burst'||e.kind==='out').length,u.triple?3:1);
- assert.equal(a.hp,u.drain?80:50);
+ assert.equal(events.filter(e=>e.kind==='burst'&&!e.chain&&!e.pod||e.kind==='out').length,u.triple?3:u.swarm?5:1);
+ assert.equal(a.hp,50+(u.drain||0));
  if(u.frost)assert(b.chilled);
  if(u.triple)assert(b.hp+b.armor<225-116,'final salvo outdamages single shots');
  const replayed=V.duel({...game,moves:[...training,input]});
  assert.equal(replayed.ants[1].hp,b.hp);assert.equal(replayed.ants[1].armor,b.armor);
  assert.equal(replayed.ants[0].mana,0)
 }
-console.log('PASS • mana credit, cooldown, six ultimates, outfit and online replay');
+console.log('PASS • mana credit, cooldown, nine ultimates, outfit and online replay');
 
 // Sweep the whole probability range on an unobstructed range. Use real impacts
 // instead of checking just the random threshold, including multi-berry volleys.
@@ -359,7 +359,7 @@ console.log('PASS • hanging hazards, single bounces, room compatibility and is
   assert(Math.max(...s.land)<Math.max(...old.land),'lower hills in arena '+(arena+1));
  }
  // Accuracy never above one in two, and never two hits in a row.
- for(const [stage,expected] of [[1,30],[9,40],[17,50],[24,50],[5,50],[15,50],[25,50]]){
+ for(const [stage,expected] of [[1,30],[9,40],[17,50],[24,50],[5,50],[15,50],[25,50],[33,50],[40,50]]){
   let hits=0;
   for(let j=0;j<100;j++){
    const s=M.create(stage-1,false,M.seeded(j*33919+13),['leaf']);
@@ -450,4 +450,54 @@ console.log('PASS • hanging hazards, single bounces, room compatibility and is
  const calm=settle(safe);
  assert(!calm.some(e=>e.kind==='drown'&&e.i===0));assert(safe.ants[0].hp>0);
  console.log('PASS • version 5 water, drowning, shorelines, safe footing, coin-flip enemies and lighter hits');
+}
+
+// Version 6 of the campaign, and what came with stages 26-40.
+{
+ const settle=(s,events=[])=>{for(let f=0;f<2000&&!['aim','end','bot'].includes(s.phase);f++)M.step(s,1/60,e=>events.push(e));return events};
+ const flat=(arena,version,gear=[],ult=0)=>{
+  const s=M.create(arena,false,M.seeded(3),gear,ult,version);
+  s.cover=[];s.decks=[];s.wind=0;s.land.fill(0);s.sea=-2.4;return s
+ };
+ const drop=(s,foe,type=8)=>{
+  s.phase='aim';s.turn=0;s.ants[0].type=0;assert(M.fire(s));
+  s.shots=[{...M.launch(s,s.ants[0],45,50,type),x0:foe.x-4,y0:.5,vx:0,vy:0}];return settle(s)
+ };
+ // One big bomb sank a boss in version 5. Now it takes at least three, and later guards take two.
+ for(const [arena,boss,least] of [[4,true,3],[24,true,3],[39,true,3],[26,false,2]])for(const version of [5,6]){
+  if(version===5&&arena>24)continue;
+  const s=flat(arena,version),foe=boss?s.ants.at(-1):s.ants[1];
+  s.ants=[s.ants[0],foe];foe.hp=foe.max=5000;if(foe.boss)foe.boss={...foe.boss,id:'giant'};
+  let volleys=0;while(foe.hp&&volleys<14){drop(s,foe);volleys++;s.round=1}
+  assert.equal(foe.hp,0,'sinks in the end');
+  if(version===5)assert.equal(volleys,1);else assert(volleys>=least,'arena '+(arena+1)+' sank in '+volleys)
+ }
+ assert(M.create(4,false,M.seeded(3),[]).ants[1].hp>M.create(4,false,M.seeded(3),[],0,5).ants[1].hp,'tougher first bosses');
+ // Eight bosses, each with its own name and trick.
+ const bosses=M.stages.flatMap(s=>s.boss?[s.boss]:[]);
+ assert.equal(bosses.length,8);assert.equal(new Set(bosses.map(b=>b.id)).size,8);
+ assert.deepEqual(M.stages.flatMap((s,i)=>s.lava?[i+1]:[]),[36,37,38,39,40]);
+ const nextRound=(s,events)=>{s.phase='settle';s.time=9;s.turn=1;M.step(s,1/60,e=>events.push(e))};
+ const tanko=flat(29),shell=tanko.ants.at(-1),seen=[];shell.armor=0;tanko.round=2;nextRound(tanko,seen);
+ assert.equal(shell.armor,35);assert(seen.some(e=>e.kind==='shield'));
+ for(let n=0;n<9;n++)nextRound(tanko,seen);
+ assert.equal(shell.armor,70,'the shell stops at 70');
+ const vespa=flat(34),guard=vespa.ants[1];guard.hp=0;vespa.round=3;seen.length=0;nextRound(vespa,seen);
+ assert.equal(guard.hp,Math.round(guard.max/2));assert(seen.some(e=>e.kind==='revive'&&e.i===1));
+ guard.hp=0;vespa.round=7;vespa.ants.at(-1).chilled=true;nextRound(vespa,seen);assert.equal(guard.hp,0,'frost stops her');
+ const ragna=flat(39),fire=ragna.ants.at(-1);ragna.turn=ragna.ants.length-1;ragna.round=2;
+ assert.notEqual(M.bot(ragna).type,5);fire.hp=fire.max/2;assert.equal(M.bot(ragna).type,5);
+ ragna.round=3;assert.notEqual(M.bot(ragna).type,5);
+ // Passive items and the two late rounds.
+ const kit=flat(38,undefined,['heart','spark','phoenix']),me=kit.ants[0];
+ assert.equal(me.max,130);assert.equal(me.mana,50);
+ kit.turn=1;kit.phase='flight';me.hp=5;
+ kit.shots=[{...M.launch(kit,kit.ants[1],45,50,0),x0:me.x,y0:M.bodyY(kit,me),vx:0,vy:0}];
+ const rise=settle(kit);assert(rise.some(e=>e.kind==='revive'&&e.i===0));assert.equal(me.hp,40);assert(!me.phoenix,'only once');
+ const armed=flat(38,undefined,['magma','arrow']).ants[0];
+ assert.equal(armed.ammo[M.MAGMA],2);assert.equal(armed.ammo[M.ARROW],2);
+ assert(M.replay(0,['leaf','berry'],3,[[78,10,0,0]])===false);
+ // Every clear up to the last stage unlocks something.
+ for(let n=1;n<=M.stages.length;n++)assert(M.items.some(i=>i.unlock===n)||M.ultimates.some(u=>u.unlock===n)||M.capacity(n)>M.capacity(n-1),'reward for stage '+n);
+ console.log('PASS • eight bosses, no one-shot sinking, late items and rewards on all 40 stages');
 }

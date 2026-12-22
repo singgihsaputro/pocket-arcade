@@ -38,7 +38,8 @@ function win(stage,gear,seed,version){
  }
  assert.equal(s.phase,'end');assert.equal(s.turn,0,'stage '+stage);return s.history
 }
-async function test(){
+// A Worker with an empty database, a stand-in for Google's keys, and players with their own cookies.
+async function world(){
  const {default:worker}=await import('../worker/index.js');
  const db=database(),env={GOOGLE_CLIENT_ID:client,DB:db};
  const key=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
@@ -67,6 +68,10 @@ async function test(){
    return data
   }
  }
+ return {worker,db,env,jwt,player,restore:()=>{global.fetch=oldFetch}}
+}
+async function test(){
+ const {worker,db,env,jwt,player,restore}=await world();
  const a=player(),b=player();
  await a('start',{},401);await a('session',{},403,'https://invalid.test');
  const {nonce}=await a('session');
@@ -86,20 +91,20 @@ async function test(){
  await a('dress',{revision:0,slot:'__proto__',item:'cap',buy:true},400);
  await a('equip',{revision:0,gear:[],ult:1},400);
  const gears=[['leaf','berry'],['leaf','berry'],['core','berry'],['core','berry','sap'],['core','berry','sap'],['core','berry','steel'],['core','meteor','berry'],['core','meteor','regen'],['core','meteor','regen']];
- assert.equal(V.stages.length,25);
+ assert.equal(V.stages.length,40);
  const layouts=new Set();
  for(let stage=0;stage<V.stages.length;stage++){
-  const gear=gears[stage]||[stage>=17?'titan':'crown','core',stage>=14?'meteor':'berry'];
+  const gear=gears[stage]||(stage>=27?['aegis','core','amp','berry']:[stage>=17?'titan':'crown','core',stage>=14?'meteor':'berry']);
   assert(V.loadout(gear,stage));
   const s=V.create(stage,false,V.seeded(123),gear);
-  assert(s.width>=52&&s.width<=80);
+  assert(s.width>=52&&s.width<=84);
   assert(s.ants.length>=2&&s.ants.length<=5);
   assert(s.ants[1].x-s.ants[0].x>23);
   layouts.add(JSON.stringify(s.land));
   assert(V.replay(stage,gear,123,win(stage,gear,123)))
  }
- assert.equal(layouts.size,25);
- console.log('PASS 25 distinct arenas with campaign wins and server replay');
+ assert.equal(layouts.size,40);
+ console.log('PASS 40 distinct arenas with campaign wins and server replay');
  for(let stage=0;stage<9;stage++){
   const gear=gears[stage];
   assert(V.loadout(gear,stage));
@@ -184,7 +189,7 @@ async function test(){
  await a('duel',{stage:2,revision:save.revision,gear:save.gear,email:'forged@example.com'});
  const {report,track}=await import('../worker/reborn-activity.js');
  const {players,events,totals}=await report(db,0,0);
- assert.deepEqual({...totals},{players:3,today:3,logins:4,starts:9,wins:9,duels:1,rooms:1,shots:2,searches:0,bots:0});
+ assert.deepEqual({...totals},{players:3,today:3,logins:4,starts:9,wins:9,duels:1,rooms:1,shots:2,searches:0,bots:0,missions:0,bonuses:0});
  const playerOne=players.find(r=>r.email==='updated@example.com');
  assert.equal(playerOne.logins,2);
  assert.equal(events[0].kind,'duel');assert.equal(events[0].stage,3);
@@ -368,8 +373,8 @@ async function test(){
  await a('room-leave',{code:human.code});
  assert.equal(db.prepare('SELECT COUNT(*) n FROM reborn_emotes WHERE code=?').bind(human.code).first().n,0);
  console.log('PASS computer opponent after a minute, players matched first, nicknames, legal answers and emotes');
- global.fetch=oldFetch;
+ restore();
  console.log('PASS Google token checks, sessions, 9 victories, gear, replay, conflicts and account isolation')
 }
-module.exports={database,win};
+module.exports={database,win,world,origin};
 if(require.main===module)test().catch(e=>{console.error(e);process.exitCode=1});

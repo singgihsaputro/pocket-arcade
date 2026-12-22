@@ -1,6 +1,7 @@
 // The Worker behind Pocket Arcade on Cloudflare. It answers the player records, feedback and the
 // analytics page; every other request is a file from the site, served from static assets.
 import { purgeActivity } from './reborn-activity.js';
+import { purgeProgress } from './progress.js';
 import { reborn } from './reborn.js';
 import { savePlayer, savePlay, saveFeedback } from './api.js';
 import { analytics } from './analytics.js';
@@ -10,6 +11,7 @@ const only = method => new Response(null, { status: 405, headers: { allow: metho
 export default {
   async scheduled(_event, env) {
     await purgeActivity(env.DB);
+    await purgeProgress(env.DB);
   },
   async fetch(request, env) {
     const { pathname } = new URL(request.url);

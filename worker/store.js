@@ -57,3 +57,7 @@ export async function readJson(request, max = 2048) {
 export const country = request => (request.cf && typeof request.cf.country === 'string' ? request.cf.country.slice(0, 2) : null);
 export const now = () => new Date().toISOString();
 export const empty = status => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
+export async function hash(raw) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+  return Array.from(new Uint8Array(digest), v => v.toString(16).padStart(2, '0')).join('');
+}
